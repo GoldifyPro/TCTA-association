@@ -6,6 +6,23 @@ export type ISODate = string
 /** Timestamp, ISO 8601 with timezone. */
 export type ISODateTime = string
 
+// ── Auth ─────────────────────────────────────────────────
+
+export type UserRole = 'MEMBER' | 'ADMIN'
+
+export interface AuthUser {
+  email: string
+  name: string
+  role: UserRole
+}
+
+/** Response of `POST /api/auth/login/` with body `{ email, password }`. */
+export interface Session {
+  user: AuthUser
+  accessToken: string
+  refreshToken: string
+}
+
 // ── Traders ──────────────────────────────────────────────
 
 export type TraderStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'SUSPENDED'

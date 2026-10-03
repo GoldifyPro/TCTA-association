@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { Providers } from '../tests/providers'
 import About from './About'
 import AdminDashboard from './AdminDashboard'
 import Announcements from './Announcements'
@@ -20,8 +20,6 @@ import Registration from './Registration'
 import Team from './Team'
 import WhatWeDo from './WhatWeDo'
 
-const noop = () => {}
-
 const pages: [string, ComponentType][] = [
   ['Home', Home],
   ['About', About],
@@ -37,14 +35,14 @@ const pages: [string, ComponentType][] = [
   ['PaymentScreen', PaymentScreen],
   ['MembershipActive', MembershipActive],
   ['CertificateVerify', CertificateVerify],
-  ['Login', () => <Login onLogin={noop} />],
+  ['Login', Login],
   ['Dashboard', Dashboard],
   ['AdminDashboard', AdminDashboard],
 ]
 
 describe('pages render without crashing', () => {
   it.each(pages)('%s', (_name, Page) => {
-    const { container } = render(<Page />, { wrapper: MemoryRouter })
+    const { container } = render(<Page />, { wrapper: Providers })
     expect(container.textContent?.trim().length).toBeGreaterThan(0)
   })
 })

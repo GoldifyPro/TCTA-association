@@ -1,4 +1,5 @@
 import { FaBars, FaTimes } from 'react-icons/fa'
+import { useAuth } from '../../auth/AuthContext'
 import { useNav } from '../../navigation'
 import { NAV_ITEMS } from './navItems'
 import type { AdminSection } from './types'
@@ -15,7 +16,7 @@ export default function AdminHeader({
   onLogout?: () => void
 }) {
   const navigate = useNav()
-  const adminEmail = localStorage.getItem('adminEmail') || 'Admin'
+  const adminEmail = useAuth().user?.email ?? 'Admin'
 
   return (
     <header

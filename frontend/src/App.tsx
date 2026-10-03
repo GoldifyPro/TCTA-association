@@ -1,7 +1,8 @@
-import { useState } from 'react'
 import type { ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppProvider } from './AppContext'
+import { AuthProvider, useAuth } from './auth/AuthContext'
+import RequireRole from './auth/RequireRole'
 import { PAGE_PATHS, useCurrentPage, useNav } from './navigation'
 import { useGlobalReveal } from './hooks/useGlobalReveal'
 import type { Page } from './types'
@@ -22,7 +23,6 @@ import PaymentScreen from './pages/PaymentScreen'
 import MembershipActive from './pages/MembershipActive'
 import CertificateVerify from './pages/CertificateVerify'
 import Dashboard from './pages/Dashboard'
-import Login from './pages/Login'
 import AdminDashboard from './pages/AdminDashboard'
 
 const PUBLIC_PAGES: [Page, ComponentType][] = [
@@ -45,76 +45,61 @@ const PUBLIC_PAGES: [Page, ComponentType][] = [
 const NO_LAYOUT: Page[] = ['dashboard', 'admin-dashboard']
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </AuthProvider>
+  )
+}
+
+function AppShell() {
   const navigate = useNav()
   const page = useCurrentPage()
-  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('memberLoggedIn') === 'true')
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => localStorage.getItem('adminLoggedIn') === 'true')
+  const { logout } = useAuth()
 
   useGlobalReveal()
 
   const handleLogout = () => {
-    localStorage.removeItem('memberLoggedIn')
-    setIsLoggedIn(false)
-    navigate('home')
-  }
-
-  const handleAdminLogout = () => {
-    localStorage.removeItem('adminLoggedIn')
-    localStorage.removeItem('adminEmail')
-    setIsAdminLoggedIn(false)
+    logout()
     navigate('home')
   }
 
   const showLayout = !(page && NO_LAYOUT.includes(page))
 
-  const login = (
-    <Login
-      onLogin={() => {
-        setIsLoggedIn(true)
-        if (page !== 'dashboard') navigate('dashboard')
-      }}
-      onAdminLogin={() => {
-        setIsLoggedIn(true)
-        setIsAdminLoggedIn(true)
-        navigate('admin-dashboard')
-      }}
-    />
-  )
-
   return (
-    <AppProvider>
-      <div className="min-h-screen" style={{ backgroundColor: '#F7F5F0', color: '#1A1714' }}>
-        {showLayout && <Navbar currentPage={page} />}
+    <div className="min-h-screen" style={{ backgroundColor: '#F7F5F0', color: '#1A1714' }}>
+      {showLayout && <Navbar currentPage={page} />}
 
-        <Routes>
-          {PUBLIC_PAGES.map(([key, PageComponent]) => (
-            <Route key={key} path={PAGE_PATHS[key]} element={<PageComponent />} />
-          ))}
-          <Route
-            path={PAGE_PATHS.dashboard}
-            element={isLoggedIn ? <Dashboard onLogout={handleLogout} /> : login}
-          />
-          <Route
-            path={PAGE_PATHS['admin-dashboard']}
-            element={isAdminLoggedIn ? <AdminDashboard onLogout={handleAdminLogout} /> : login}
-          />
-          <Route path="*" element={<Navigate to={PAGE_PATHS.home} replace />} />
-        </Routes>
+      <Routes>
+        {PUBLIC_PAGES.map(([key, PageComponent]) => (
+          <Route key={key} path={PAGE_PATHS[key]} element={<PageComponent />} />
+        ))}
+        <Route
+          path={PAGE_PATHS.dashboard}
+          element={<RequireRole role="MEMBER"><Dashboard onLogout={handleLogout} /></RequireRole>}
+        />
+        <Route
+          path={PAGE_PATHS['admin-dashboard']}
+          element={<RequireRole role="ADMIN"><AdminDashboard onLogout={handleLogout} /></RequireRole>}
+        />
+        <Route path="*" element={<Navigate to={PAGE_PATHS.home} replace />} />
+      </Routes>
 
-        {showLayout && <Footer />}
+      {showLayout && <Footer />}
 
-        {/* Floating WhatsApp Button */}
-        <a
-          href="https://wa.me/255757123456?text=Hello%20TCTA%2C%20I%20need%20assistance."
-          target="_blank"
-          rel="noopener noreferrer"
-          className="fixed bottom-8 right-8 z-40 rounded-full w-20 h-20 flex items-center justify-center text-5xl shadow-xl transition-all hover:scale-110"
-          style={{ backgroundColor: '#25D366' }}
-          title="Chat with us on WhatsApp"
-        >
-          <span>💬</span>
-        </a>
-      </div>
-    </AppProvider>
+      {/* Floating WhatsApp Button */}
+      <a
+        href="https://wa.me/255757123456?text=Hello%20TCTA%2C%20I%20need%20assistance."
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-8 right-8 z-40 rounded-full w-20 h-20 flex items-center justify-center text-5xl shadow-xl transition-all hover:scale-110"
+        style={{ backgroundColor: '#25D366' }}
+        title="Chat with us on WhatsApp"
+      >
+        <span>💬</span>
+      </a>
+    </div>
   )
 }

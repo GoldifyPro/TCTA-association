@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import App from './App'
 import { PAGE_PATHS, pageFromPath } from './navigation'
+import { loadSession } from './auth/session'
+import { signInAs } from './tests/providers'
 
 function LocationProbe() {
   return <div data-testid="location">{useLocation().pathname}</div>
@@ -19,6 +21,13 @@ function renderAt(path: string) {
 }
 
 const currentPath = () => screen.getByTestId('location').textContent
+const LOGIN_TEXT = 'Access your TCTA member dashboard'
+
+function submitLogin(email: string, password: string) {
+  fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: email } })
+  fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: password } })
+  fireEvent.click(screen.getByRole('button', { name: 'Login' }))
+}
 
 describe('App routing', () => {
   it('renders the home page with the site navigation at /', () => {
@@ -43,23 +52,69 @@ describe('App routing', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'About' })[0])
     expect(currentPath()).toBe('/about')
   })
+})
 
+describe('auth', () => {
   it('shows the login form at /dashboard when logged out, without site layout', () => {
     renderAt('/dashboard')
-    expect(screen.getByText('Access your TCTA member dashboard')).toBeInTheDocument()
+    expect(screen.getByText(LOGIN_TEXT)).toBeInTheDocument()
     expect(screen.queryByText('TCTA Limited')).not.toBeInTheDocument()
   })
 
   it('does not grant admin access just by visiting /admin', () => {
     renderAt('/admin')
-    expect(screen.getByText('Access your TCTA member dashboard')).toBeInTheDocument()
-    expect(localStorage.getItem('adminLoggedIn')).toBeNull()
+    expect(screen.getByText(LOGIN_TEXT)).toBeInTheDocument()
+    expect(loadSession()).toBeNull()
   })
 
-  it('shows the member dashboard at /dashboard when logged in', () => {
-    localStorage.setItem('memberLoggedIn', 'true')
+  it('validates the form before calling the login service', () => {
     renderAt('/dashboard')
-    expect(screen.queryByText('Access your TCTA member dashboard')).not.toBeInTheDocument()
+    submitLogin('member@example.com', '')
+    expect(screen.getByText('Please fill in all fields')).toBeInTheDocument()
+    expect(loadSession()).toBeNull()
+  })
+
+  it('logs a member in and shows the member dashboard', async () => {
+    renderAt('/dashboard')
+    submitLogin('member@example.com', 'secret')
+    await waitFor(() => expect(screen.queryByText(LOGIN_TEXT)).not.toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
+    expect(loadSession()?.user.role).toBe('MEMBER')
+  })
+
+  it('sends the demo admin to /admin after logging in from /dashboard', async () => {
+    renderAt('/dashboard')
+    submitLogin('admin@tcta.or.tz', 'admin123')
+    await waitFor(() => expect(currentPath()).toBe('/admin'))
+    expect(screen.getByText('Admin Overview')).toBeInTheDocument()
+    expect(screen.getByText('admin@tcta.or.tz')).toBeInTheDocument()
+  })
+
+  it('keeps members out of the admin dashboard', () => {
+    signInAs('MEMBER')
+    renderAt('/admin')
+    expect(currentPath()).toBe('/dashboard')
+    expect(screen.queryByText('Admin Overview')).not.toBeInTheDocument()
+  })
+
+  it('restores the session on reload', () => {
+    signInAs('MEMBER')
+    renderAt('/dashboard')
+    expect(screen.queryByText(LOGIN_TEXT)).not.toBeInTheDocument()
+  })
+
+  it('signs out, clears the session and returns home', () => {
+    signInAs('ADMIN')
+    renderAt('/admin')
+    fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }))
+    expect(currentPath()).toBe('/')
+    expect(loadSession()).toBeNull()
+  })
+
+  it('ignores a corrupted stored session', () => {
+    localStorage.setItem('tcta.session', '{"user":{"role":"SUPERUSER"}}')
+    renderAt('/admin')
+    expect(screen.getByText(LOGIN_TEXT)).toBeInTheDocument()
   })
 })
 

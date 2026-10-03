@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import { AuthError } from '../api/auth'
+import { useAuth } from '../auth/AuthContext'
+import { USE_MOCKS } from '../config'
 
-const ADMIN_CREDENTIALS = {
-  email: 'admin@tcta.or.tz',
-  password: 'admin123'
-}
-
-export default function Login({ onLogin, onAdminLogin }: { onLogin: () => void; onAdminLogin?: () => void }) {
+export default function Login() {
+  const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitting) return
     setError('')
 
     if (!email || !password) {
@@ -24,18 +25,13 @@ export default function Login({ onLogin, onAdminLogin }: { onLogin: () => void; 
       return
     }
 
-    // Check if admin credentials
-    if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
-      localStorage.setItem('memberLoggedIn', 'true')
-      localStorage.setItem('adminLoggedIn', 'true')
-      localStorage.setItem('adminEmail', email)
-      onAdminLogin?.()
-      return
+    setSubmitting(true)
+    try {
+      await login(email, password)
+    } catch (err) {
+      setError(err instanceof AuthError ? err.message : 'Login failed. Please try again.')
+      setSubmitting(false)
     }
-
-    // Regular member login
-    localStorage.setItem('memberLoggedIn', 'true')
-    onLogin()
   }
 
   return (
@@ -100,9 +96,11 @@ export default function Login({ onLogin, onAdminLogin }: { onLogin: () => void; 
             </button>
           </form>
 
-          <p className="text-xs text-center mt-6" style={{ color: '#746C64' }}>
-            Demo Member: Any email/password | Admin: admin@tcta.or.tz / admin123
-          </p>
+          {USE_MOCKS && (
+            <p className="text-xs text-center mt-6" style={{ color: '#746C64' }}>
+              Demo Member: Any email/password | Admin: admin@tcta.or.tz / admin123
+            </p>
+          )}
         </div>
       </div>
     </div>

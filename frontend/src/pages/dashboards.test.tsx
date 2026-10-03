@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { Providers, signInAs } from '../tests/providers'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
 
@@ -9,7 +9,7 @@ const click = (name: string | RegExp, index = 0) =>
 
 describe('member dashboard', () => {
   it('opens on ongoing auctions and switches sections from the sidebar', () => {
-    render(<Dashboard />, { wrapper: MemoryRouter })
+    render(<Dashboard />, { wrapper: Providers })
     expect(screen.getByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
 
     click('Statistics')
@@ -21,7 +21,7 @@ describe('member dashboard', () => {
   })
 
   it('lodges a claim and lists it under My Claims', () => {
-    render(<Dashboard />, { wrapper: MemoryRouter })
+    render(<Dashboard />, { wrapper: Providers })
     click(/Lodge a Claim/)
 
     const submit = screen.getByRole('button', { name: 'Submit Claim' })
@@ -39,7 +39,7 @@ describe('member dashboard', () => {
   })
 
   it('opens and closes the document preview', () => {
-    render(<Dashboard />, { wrapper: MemoryRouter })
+    render(<Dashboard />, { wrapper: Providers })
     click(/^Profile/)
     click('Documents')
     click('Preview')
@@ -51,7 +51,7 @@ describe('member dashboard', () => {
 
 describe('admin dashboard', () => {
   it('opens on the overview and switches sections, updating the page title', () => {
-    render(<AdminDashboard />, { wrapper: MemoryRouter })
+    render(<AdminDashboard />, { wrapper: Providers })
     expect(screen.getByText('Admin Overview')).toBeInTheDocument()
 
     click(/^Settings$/)
@@ -60,15 +60,15 @@ describe('admin dashboard', () => {
   })
 
   it('shows the auction sub-sections from the expandable sidebar menu', () => {
-    render(<AdminDashboard />, { wrapper: MemoryRouter })
+    render(<AdminDashboard />, { wrapper: Providers })
     click(/^Auctions/)
     click('Auction History')
     expect(screen.getByRole('heading', { level: 2, name: 'Auction History' })).toBeInTheDocument()
   })
 
   it('shows the signed-in admin email', () => {
-    localStorage.setItem('adminEmail', 'admin@tcta.or.tz')
-    render(<AdminDashboard />, { wrapper: MemoryRouter })
+    signInAs('ADMIN', 'admin@tcta.or.tz')
+    render(<AdminDashboard />, { wrapper: Providers })
     expect(screen.getByText('admin@tcta.or.tz')).toBeInTheDocument()
   })
 })
