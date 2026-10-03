@@ -1,5 +1,5 @@
 import { FaBars, FaTimes } from 'react-icons/fa'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 import { useNav } from '../../navigation'
 import { NAV_ITEMS } from './navItems'
 import type { AdminSection } from './types'

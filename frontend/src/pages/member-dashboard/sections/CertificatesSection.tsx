@@ -1,4 +1,4 @@
-import { useAppCtx } from '../../../AppContext'
+import { useAppCtx } from '../../../appState'
 import type { CertificateType } from '../types'
 
 export default function CertificatesSection({ onView }: { onView: (type: NonNullable<CertificateType>) => void }) {

@@ -3,7 +3,7 @@ import { Navigate } from 'react-router'
 import type { UserRole } from '../api/types'
 import { PAGE_PATHS } from '../navigation'
 import Login from '../pages/Login'
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 
 const HOME_BY_ROLE: Record<UserRole, string> = {
   MEMBER: PAGE_PATHS.dashboard,

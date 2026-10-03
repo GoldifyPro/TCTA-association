@@ -18,7 +18,6 @@ export function useResource<T>(resource: Resource<T>): ResourceState<T> & { relo
   useEffect(() => {
     if (USE_MOCKS) return
     const controller = new AbortController()
-    setState({ status: 'loading' })
     const request = resource.list
       ? (apiList(resource.path, controller.signal) as Promise<T>)
       : apiRequest<T>(resource.path, { signal: controller.signal })
@@ -35,6 +34,9 @@ export function useResource<T>(resource: Resource<T>): ResourceState<T> & { relo
     return () => controller.abort()
   }, [resource, attempt])
 
-  const reload = useCallback(() => setAttempt(a => a + 1), [])
+  const reload = useCallback(() => {
+    setState({ status: 'loading' })
+    setAttempt(a => a + 1)
+  }, [])
   return { ...state, reload }
 }

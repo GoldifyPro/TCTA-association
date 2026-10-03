@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react'
-import { useAppCtx } from '../AppContext'
+import { useState } from 'react'
 
 type Tab = 'news' | 'events'
 
@@ -94,14 +93,8 @@ const events = [
 ]
 
 export default function Announcements() {
-  const { announcementsTab } = useAppCtx()
-  const [tab, setTab] = useState<Tab>(announcementsTab)
+  const [tab, setTab] = useState<Tab>('news')
   const [activeCategory, setActiveCategory] = useState('All')
-
-  // Sync when the context tab changes (e.g. clicking dropdown again)
-  useEffect(() => {
-    setTab(announcementsTab)
-  }, [announcementsTab])
 
   const filtered = activeCategory === 'All' ? articles : articles.filter(a => a.category === activeCategory)
 
