@@ -1,7 +1,10 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useNav } from '../navigation'
 import { useAppCtx } from '../AppContext'
-import type { Director } from '../types'
+import { ApiError } from '../api/client'
+import { submitApplication } from '../api/applications'
+import { USE_MOCKS } from '../config'
+import type { Director, RegFormData } from '../types'
 
 const steps = ['Company Information', 'Directors', 'Documents', 'Review & Submit']
 
@@ -13,25 +16,45 @@ const requiredDocs = [
   { key: 'other', label: 'Other Relevant Documents' },
 ]
 
-function DocUploadStep({ regData, requiredDocs, toggleDoc }: {
-  regData: any, requiredDocs: { key: string; label: string }[], toggleDoc: (key: string) => void
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const ALLOWED_FILE = /\.(pdf|jpe?g|png)$/i
+
+function validateFile(file: File): string | null {
+  if (!ALLOWED_FILE.test(file.name)) return 'Only PDF, JPEG or PNG files are accepted.'
+  if (file.size > MAX_FILE_BYTES) return 'This file is larger than 10MB.'
+  return null
+}
+
+function DocUploadStep({ regData, requiredDocs, onFileSelected, onRemove, onSimulate }: {
+  regData: RegFormData
+  requiredDocs: { key: string; label: string }[]
+  onFileSelected: (key: string, file: File) => void
+  onRemove: (key: string) => void
+  onSimulate: (key: string) => void
 }) {
   const [activeKey, setActiveKey] = useState<string | null>(null)
-  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({})
+  const [fileError, setFileError] = useState('')
 
-  const handleUploadClick = (key: string) => {
+  const openUploadZone = (key: string) => {
     setActiveKey(key)
+    setFileError('')
   }
 
   const handleFileChange = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      toggleDoc(key)
-      setActiveKey(null)
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const error = validateFile(file)
+    if (error) {
+      setFileError(error)
+      return
     }
+    onFileSelected(key, file)
+    setActiveKey(null)
   }
 
   const handleSimulatedConfirm = (key: string) => {
-    toggleDoc(key)
+    onSimulate(key)
     setActiveKey(null)
   }
 
@@ -84,7 +107,7 @@ function DocUploadStep({ regData, requiredDocs, toggleDoc }: {
                   </span>
                 )}
                 <button
-                  onClick={() => regData.docs[doc.key] ? toggleDoc(doc.key) : handleUploadClick(doc.key)}
+                  onClick={() => regData.docs[doc.key] ? onRemove(doc.key) : openUploadZone(doc.key)}
                   className="text-xs px-4 py-2 rounded font-medium"
                   style={{
                     backgroundColor: regData.docs[doc.key] ? '#F4F4F4' : '#1B3D2B',
@@ -114,17 +137,19 @@ function DocUploadStep({ regData, requiredDocs, toggleDoc }: {
                   </div>
                   <p className="text-sm font-medium" style={{ color: '#1B3D2B' }}>Click to upload file</p>
                   <p className="text-xs" style={{ color: '#746C64' }}>PDF, JPEG or PNG · max 10MB</p>
+                  {fileError && (
+                    <p role="alert" className="text-xs font-medium" style={{ color: '#991B1B' }}>{fileError}</p>
+                  )}
                   <input
                     id={`file-${doc.key}`}
                     type="file"
                     className="hidden"
                     accept=".pdf,.jpg,.jpeg,.png"
-                    ref={el => { fileRefs.current[doc.key] = el }}
                     onChange={e => handleFileChange(doc.key, e)}
                   />
                 </label>
-                <div className="flex items-center justify-between px-5 py-3" style={{ backgroundColor: '#F0F0EE', borderTop: '1px solid #E0D8CE' }}>
-                  <p className="text-xs" style={{ color: '#746C64' }}>No backend — click below to simulate</p>
+                <div className={`flex items-center ${USE_MOCKS ? 'justify-between' : 'justify-end'} px-5 py-3`} style={{ backgroundColor: '#F0F0EE', borderTop: '1px solid #E0D8CE' }}>
+                  {USE_MOCKS && <p className="text-xs" style={{ color: '#746C64' }}>No backend — click below to simulate</p>}
                   <div className="flex gap-2">
                     <button
                       onClick={() => setActiveKey(null)}
@@ -133,13 +158,15 @@ function DocUploadStep({ regData, requiredDocs, toggleDoc }: {
                     >
                       Cancel
                     </button>
-                    <button
-                      onClick={() => handleSimulatedConfirm(doc.key)}
-                      className="text-xs px-3 py-1.5 rounded font-medium text-white"
-                      style={{ backgroundColor: '#1B3D2B' }}
-                    >
-                      Upload
-                    </button>
+                    {USE_MOCKS && (
+                      <button
+                        onClick={() => handleSimulatedConfirm(doc.key)}
+                        className="text-xs px-3 py-1.5 rounded font-medium text-white"
+                        style={{ backgroundColor: '#1B3D2B' }}
+                      >
+                        Upload
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -147,14 +174,16 @@ function DocUploadStep({ regData, requiredDocs, toggleDoc }: {
           </div>
         ))}
       </div>
-      <div className="mt-6 rounded-lg p-4 flex items-center gap-3" style={{ backgroundColor: '#FAF0D4', border: '1px solid #D9B060' }}>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A5C10" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        <p className="text-xs" style={{ color: '#7A5C10' }}>
-          This is a prototype — clicking "Upload" opens the upload zone. Use "Simulate Upload" to confirm without a real file.
-        </p>
-      </div>
+      {USE_MOCKS && (
+        <div className="mt-6 rounded-lg p-4 flex items-center gap-3" style={{ backgroundColor: '#FAF0D4', border: '1px solid #D9B060' }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A5C10" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <p className="text-xs" style={{ color: '#7A5C10' }}>
+            This is a prototype — clicking "Upload" opens the upload zone. Use "Simulate Upload" to confirm without a real file.
+          </p>
+        </div>
+      )}
     </div>
   )
 }
@@ -186,16 +215,33 @@ export default function Registration() {
     setRegData({ ...regData, directors: dirs.length ? dirs : [{ name: '', contact: '' }] })
   }
 
-  const toggleDoc = (key: string) => {
-    const docs = { ...regData.docs }
-    if (docs[key]) delete docs[key]
-    else docs[key] = `document-${key}.pdf`
-    setRegData({ ...regData, docs })
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+
+  const attachFile = (key: string, file: File) =>
+    setRegData({ ...regData, docs: { ...regData.docs, [key]: file.name }, files: { ...regData.files, [key]: file } })
+
+  const simulateUpload = (key: string) =>
+    setRegData({ ...regData, docs: { ...regData.docs, [key]: `document-${key}.pdf` } })
+
+  const removeDoc = (key: string) => {
+    const { [key]: _removedName, ...docs } = regData.docs
+    const { [key]: _removedFile, ...files } = regData.files
+    setRegData({ ...regData, docs, files })
   }
 
-  const handleSubmit = () => {
-    setAppStage('submitted')
-    navigate('app-status')
+  const handleSubmit = async () => {
+    if (submitting) return
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      await submitApplication(regData)
+      setAppStage('submitted')
+      navigate('app-status')
+    } catch (err) {
+      setSubmitError(err instanceof ApiError ? err.message : 'Could not submit your application. Please try again.')
+      setSubmitting(false)
+    }
   }
 
   const inputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -411,7 +457,9 @@ export default function Registration() {
           <DocUploadStep
             regData={regData}
             requiredDocs={requiredDocs}
-            toggleDoc={toggleDoc}
+            onFileSelected={attachFile}
+            onRemove={removeDoc}
+            onSimulate={simulateUpload}
           />
         )}
 
@@ -508,6 +556,12 @@ export default function Registration() {
                 contact you regarding the outcome.
               </p>
             </div>
+          </div>
+        )}
+
+        {submitError && (
+          <div role="alert" className="mt-8 p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
+            {submitError}
           </div>
         )}
 

@@ -21,5 +21,8 @@ export interface RegFormData {
   contactPhone: string
   contactEmail: string
   directors: Director[]
+  /** Uploaded file name per required-document key, for display. */
   docs: Record<string, string>
+  /** The selected files themselves (kept in memory until the application is submitted). */
+  files: Record<string, File>
 }

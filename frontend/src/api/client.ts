@@ -23,14 +23,16 @@ export interface RequestOptions {
 }
 
 async function send(path: string, { method = 'GET', body, signal }: RequestOptions, token?: string) {
+  const isForm = body instanceof FormData
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // FormData sets its own multipart Content-Type with the boundary.
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
   try {
     return await fetch(`${API_BASE_URL}/api${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(snakeizeKeys(body)),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(snakeizeKeys(body)),
       signal,
     })
   } catch (err) {

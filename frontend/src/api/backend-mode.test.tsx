@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { Providers, signInAs } from '../tests/providers'
 import TradersSection from '../pages/admin-dashboard/sections/TradersSection'
 import { login } from './auth'
+import { submitApplication } from './applications'
 
 vi.mock('../config', () => ({ USE_MOCKS: false, API_BASE_URL: 'http://api.test' }))
 
@@ -44,6 +45,21 @@ describe('backend mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Registered Traders')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('submits the registration as multipart form data without a JSON content type', async () => {
+    fetchMock.mockResolvedValueOnce(json({ id: 'APP-1' }, 201))
+    const file = new File(['x'], 'cert.pdf', { type: 'application/pdf' })
+
+    await submitApplication({
+      companyName: 'A', brelaNumber: '', tinNumber: '', location: '', contactPhone: '', contactEmail: '',
+      directors: [], docs: { cert: 'cert.pdf' }, files: { cert: file },
+    })
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('http://api.test/api/traders/applications/')
+    expect(init.body).toBeInstanceOf(FormData)
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined()
   })
 
   it('logs in against the backend and maps bad credentials to a friendly message', async () => {

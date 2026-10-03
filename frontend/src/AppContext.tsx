@@ -31,6 +31,7 @@ const defaultRegData: RegFormData = {
   contactEmail: '',
   directors: [{ name: '', contact: '' }],
   docs: {},
+  files: {},
 }
 
 const AppCtx = createContext<AppCtxType>({
