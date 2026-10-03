@@ -1,9 +1,10 @@
 """
 Certificate models - Two independent certificate system
 """
-from django.db import models
-from django.conf import settings
+
 import uuid
+
+from django.db import models
 
 
 class Certificate(models.Model):
@@ -26,11 +27,7 @@ class Certificate(models.Model):
     certificate_number = models.CharField(max_length=50, unique=True)
 
     # Relationship
-    trader = models.ForeignKey(
-        "traders.Trader",
-        on_delete=models.CASCADE,
-        related_name="certificates"
-    )
+    trader = models.ForeignKey("traders.Trader", on_delete=models.CASCADE, related_name="certificates")
 
     # Type & Status
     certificate_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
@@ -62,5 +59,6 @@ class Certificate(models.Model):
         """Auto-generate certificate number if not set"""
         if not self.certificate_number:
             import uuid
+
             self.certificate_number = f"CERT-{self.certificate_type[0]}-{uuid.uuid4().hex[:8].upper()}"
         super().save(*args, **kwargs)

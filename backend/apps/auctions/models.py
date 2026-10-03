@@ -1,10 +1,10 @@
 """
 Auction and Bidding models
 """
-from django.db import models
+
 from django.conf import settings
+from django.db import models
 from django.utils import timezone
-from datetime import timedelta
 
 
 class Auction(models.Model):
@@ -37,10 +37,13 @@ class Auction(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="UPCOMING")
 
     # Management
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="auctions_created")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="auctions_created"
+    )
 
     # External Integration
-    external_id = models.CharField(max_length=255, blank=True, unique=True)
+    # NULL (not "") when absent, so manually entered auctions don't collide on the unique constraint.
+    external_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
     external_source = models.CharField(max_length=100, blank=True)
 
     # Metadata

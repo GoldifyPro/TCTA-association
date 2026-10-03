@@ -1,8 +1,9 @@
 """
 News and bulletin models
 """
-from django.db import models
+
 from django.conf import settings
+from django.db import models
 
 
 class Bulletin(models.Model):
@@ -32,10 +33,7 @@ class Bulletin(models.Model):
 
     # Creator
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="bulletins_created"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="bulletins_created"
     )
 
     # External Source (if from data pipeline)

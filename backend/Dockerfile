@@ -1,24 +1,25 @@
 FROM python:3.11-slim
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    postgresql-client \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements and install
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# docker-compose builds with requirements-dev.txt for local development.
+ARG REQUIREMENTS=requirements.txt
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install --no-cache-dir -r ${REQUIREMENTS}
 
-# Copy project
 COPY . .
 
-# Create necessary directories
-RUN mkdir -p staticfiles media logs
+RUN useradd --create-home app && mkdir -p staticfiles media && chown -R app:app /app
+USER app
 
-# Collect static files
-RUN python manage.py collectstatic --noinput || true
+EXPOSE 8000
 
-# Run gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "4", "config.wsgi:application"]
+# Static files are collected at start-up because the production settings need runtime secrets.
+CMD ["sh", "-c", "python manage.py collectstatic --noinput --settings=config.settings.production && gunicorn --bind 0.0.0.0:8000 --workers 4 config.wsgi:application"]

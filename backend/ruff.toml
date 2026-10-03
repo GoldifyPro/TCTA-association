@@ -1,0 +1,9 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["**/migrations/*"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+
+[lint.per-file-ignores]
+"config/settings/*.py" = ["F405"]

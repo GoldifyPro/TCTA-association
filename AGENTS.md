@@ -60,13 +60,27 @@ Tests: `src/pages/pages.test.tsx` renders every page (inside a `MemoryRouter`); 
 
 ```
 cd backend
-cp .env.example .env     # then fill in values
-docker compose up        # postgres :5432, redis :6379, django :8000, celery worker
+docker compose up                 # postgres :5432, redis :6379, django :8000 (runs migrate), celery
+
+# or without Docker (Python 3.11):
+py -3.11 -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
+cp .env.example .env              # set DB_ENGINE=django.db.backends.sqlite3 for a quick run without Postgres
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py createsuperuser   # email + password; becomes role ADMIN
+.venv\Scripts\python manage.py runserver
+
+.venv\Scripts\python -m pytest    # tests (config.settings.test: in-memory SQLite)
+.venv\Scripts\ruff check . ; .venv\Scripts\ruff format .
 ```
 
-- `manage.py` and Celery default to `config.settings.development`; `config/wsgi.py` defaults to `config.settings.production`. Shared settings are in `config/settings/base.py`, read from `.env` via python-decouple.
-- Domain apps live in `apps/`: `auth`, `traders`, `auctions`, `certificates`, `unions`, `payments`, `bulletins`, `statistics`. Each is registered as `apps.<name>` and routed at `/api/<name>/` in `config/urls.py`.
-- Python 3.11 (see `Dockerfile`). Tooling: pytest + pytest-django, black, isort, flake8.
+- Django 5.2 LTS + DRF + SimpleJWT. Runtime deps in `requirements.txt`, dev/test tools in `requirements-dev.txt` (pytest, factory-boy, ruff, debug toolbar, django-extensions).
+- Settings: `config/settings/base.py` (everything read from env/.env via python-decouple), `development.py` (DEBUG, browsable API, debug toolbar if installed), `test.py` (SQLite in memory, fast hashing, locmem email), `production.py` (requires `SECRET_KEY`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `EMAIL_*`; HTTPS/HSTS, WhiteNoise, Redis cache). `manage.py`/Celery default to development, `wsgi.py` to production.
+- Apps in `apps/`, each registered as `apps.<name>`. `apps.accounts` holds the custom `User` (`accounts.User`, `AUTH_USER_MODEL`): email is the login (no username), `role` is `ADMIN` or `MEMBER`, `display_name` is the trader's business name for members. Permissions `IsMember` / `IsAdminRole` in `apps/accounts/permissions.py`.
+- API defaults: JWT bearer auth, `IsAuthenticated` unless a view says otherwise, page-number pagination (`{count, results}`), JSON only (browsable API in development). Only `api/auth/` is routed so far; add each app's `urls.py` to `config/urls.py` as it gets endpoints.
+- Auth endpoints (`apps/accounts/views.py`) ignore the `Authorization` header so an expired access token never blocks login/refresh/logout. Refresh tokens rotate and the old one is blacklisted; logout blacklists the given token. Login is rate-limited (`LOGIN_THROTTLE_RATE`, default 10/min per IP).
+- Migrations exist for every app. Until the first production deploy they may be regenerated when Phase 2–4 models change (no real data yet).
+- Tests live in `apps/<app>/tests/` (pytest + pytest-django, factories in `tests/factories.py`); `conftest.py` provides `api_client` and clears the cache (rate limits) per test.
+- CI (`.github/workflows/ci.yml`): frontend `npm run check` + both builds (and checks no mock data ships); backend ruff, pytest, migrations against Postgres, and `check --deploy` on production settings.
 
 ### Endpoints the frontend calls
 
@@ -101,16 +115,12 @@ Lists may be plain arrays or DRF-paginated (`{count, results}`). Errors: DRF's d
 `frontend/src/api/types.ts` is the reference for what the API must return. Gaps in the current models:
 
 - **Missing models:** Claim (member claims — no app exists), Exhibition, CatalogueProduct, UnionSales (quantity sold per union), TraderVerification / MemberDocument (registration documents), MemberUpdate / Announcement (bulletins may cover these), staff users with roles.
-- **Field/enum mismatches:** payments default `currency="USD"` but the UI is TZS-only; payment types need `REGISTRATION_FEE` (model has `MEMBERSHIP_FEE`); auction `quantity` + `unit="kg"` vs UI tonnes; auction status `CLOSED` vs UI result `SOLD`/`UNSOLD`; user roles are `ADMIN`/`MEMBER` but the admin UI manages `ADMIN`/`MANAGER`/`EDITOR` staff; bulletin types (`NEWS`, `MARKET_UPDATE`, …) don't cover the UI categories (Regulatory, Opportunity, Standards, Training).
+- **Field/enum mismatches:** payment types need `REGISTRATION_FEE` (model has `MEMBERSHIP_FEE`) and the payment model still has Stripe fields (Stripe doesn't operate in Tanzania — replace with the chosen mobile-money provider); auction `quantity` + `unit="kg"` vs UI tonnes; auction status `CLOSED` vs UI result `SOLD`/`UNSOLD`; user roles are `ADMIN`/`MEMBER` but the admin UI manages `ADMIN`/`MANAGER`/`EDITOR` staff; bulletin types (`NEWS`, `MARKET_UPDATE`, …) don't cover the UI categories (Regulatory, Opportunity, Standards, Training).
 - **Naming:** the frontend API client converts snake_case ↔ camelCase, so serializers should use plain DRF snake_case. Don't add `djangorestframework-camel-case` (keys would be converted twice).
 
-### Backend status — early scaffold, does not start yet
+### Backend status
 
-Only `models.py` is written in each app; `views.py`, `serializers.py`, `urls.py`, `admin.py`, `tests.py` are empty. Known blockers:
-
-- `apps.auth` has the default app label `auth`, which collides with `django.contrib.auth`. `AUTH_USER_MODEL = "auth.User"` is ambiguous for the same reason. Fix by renaming the app or giving it a unique `label` in an `apps.py`.
-- `config/urls.py` includes each app's `urls.py`, but those files are empty (and `apps/auth/urls.py` doesn't exist).
-- The debug toolbar include uses `django_debug_toolbar.urls`; the module is `debug_toolbar`.
+Phase 0 (foundation) and Phase 1 (auth) are done: login/refresh/logout work end to end with the frontend's API client. All other apps have models and migrations only; their `views.py`/`serializers.py`/`urls.py` are still empty. Next: Phase 2 (membership application → admin approval → payment → certificates), which needs decisions on the payment provider, email/SMS provider and document storage.
 
 ## Conventions
 

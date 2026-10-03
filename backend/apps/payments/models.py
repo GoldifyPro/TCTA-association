@@ -1,9 +1,10 @@
 """
 Payment and transaction models
 """
-from django.db import models
-from django.conf import settings
+
 import uuid
+
+from django.db import models
 
 
 class Transaction(models.Model):
@@ -28,16 +29,12 @@ class Transaction(models.Model):
     transaction_id = models.CharField(max_length=100, unique=True)
 
     # Relationship
-    trader = models.ForeignKey(
-        "traders.Trader",
-        on_delete=models.CASCADE,
-        related_name="transactions"
-    )
+    trader = models.ForeignKey("traders.Trader", on_delete=models.CASCADE, related_name="transactions")
 
     # Details
     transaction_type = models.CharField(max_length=50, choices=TRANSACTION_TYPES)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
-    currency = models.CharField(max_length=10, default="USD")
+    currency = models.CharField(max_length=10, default="TZS")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
 
     # Payment Gateway

@@ -1,8 +1,8 @@
 """
 Statistics and metrics models
 """
+
 from django.db import models
-from django.contrib.postgres.fields import ArrayField
 
 
 class CachedMetric(models.Model):
@@ -27,7 +27,9 @@ class CachedMetric(models.Model):
     value = models.DecimalField(max_digits=15, decimal_places=2, default=0)
 
     # For trend data
-    trend = models.CharField(max_length=10, choices=[("UP", "Up"), ("DOWN", "Down"), ("STABLE", "Stable")], default="STABLE")
+    trend = models.CharField(
+        max_length=10, choices=[("UP", "Up"), ("DOWN", "Down"), ("STABLE", "Stable")], default="STABLE"
+    )
     trend_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0)
 
     # Color for dashboard display

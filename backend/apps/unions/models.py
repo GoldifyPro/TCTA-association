@@ -1,6 +1,7 @@
 """
 Cooperative Union models
 """
+
 from django.db import models
 
 
