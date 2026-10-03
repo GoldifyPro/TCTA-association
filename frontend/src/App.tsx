@@ -130,7 +130,6 @@ export default function App() {
 
   const isDashboard = NO_LAYOUT.includes(page)
   const showLogin = page === 'dashboard' && !isLoggedIn
-  const showAdminDashboard = page === 'admin-dashboard' && isAdminLoggedIn
 
   const handleSetCertificateState = (state: { membershipCertIssued?: boolean; clearanceCertIssued?: boolean }) => {
     setCertificateState(prev => ({ ...prev, ...state }))

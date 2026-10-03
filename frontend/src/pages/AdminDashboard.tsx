@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNav } from '../App'
-import { FaUsers, FaGavel, FaNewspaper, FaCamera, FaFileAlt, FaChartLine, FaSignOutAlt, FaBars, FaTimes, FaClipboard, FaBook, FaBuilding, FaBoxes, FaEnvelope, FaFile, FaCog, FaPhone } from 'react-icons/fa'
+import { FaUsers, FaGavel, FaNewspaper, FaCamera, FaFileAlt, FaChartLine, FaBars, FaTimes, FaClipboard, FaBook, FaBuilding, FaBoxes, FaCog } from 'react-icons/fa'
 
 type AdminSection =
   | 'overview'
   | 'verification'
   | 'traders'
   | 'catalogue'
+  | 'auctions'
+  | 'ongoing-auctions'
   | 'upcoming-auctions'
   | 'auction-history'
   | 'unions'
@@ -20,7 +22,7 @@ type AdminSection =
   | 'users'
   | 'settings'
 
-const navItems: { key: AdminSection | string; label: string; icon: React.ReactNode }[] = [
+const navItems: { key: AdminSection; label: string; icon: React.ReactNode }[] = [
   { key: 'overview', label: 'Dashboard', icon: <FaChartLine /> },
   { key: 'verification', label: 'Document Verification', icon: <FaFileAlt /> },
   { key: 'traders', label: 'Registered Traders', icon: <FaUsers /> },
@@ -108,7 +110,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
                       if (item.label === 'Auctions') {
                         setAuctionExpanded(!auctionExpanded)
                       } else {
-                        setSection(item.key as AdminSection)
+                        setSection(item.key)
                         setMobileMenuOpen(false)
                       }
                     }}
@@ -547,39 +549,6 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
                             {exhibition.status}
                           </span>
                         </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* News & Events */}
-            {section === 'news-events' && (
-              <div>
-                <h2 className="text-2xl font-bold mb-6" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
-                  News & Events
-                </h2>
-                <div className="space-y-4">
-                  {[
-                    { id: 'NW-2026-001', title: 'TCTA Launches New Digital Platform', date: '25 Sep 2026', category: 'News', status: 'Published' },
-                    { id: 'EV-2026-001', title: 'Annual Members Meeting', date: '30 Oct 2026', category: 'Event', status: 'Scheduled' },
-                    { id: 'NW-2026-002', title: 'Cashew Market Analysis 2026', date: '20 Sep 2026', category: 'News', status: 'Published' },
-                  ].map((item, i) => (
-                    <div key={i} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded" style={{ backgroundColor: item.category === 'Event' ? '#fef9c3' : '#dbeafe', color: '#1B3D2B' }}>
-                              {item.category}
-                            </span>
-                          </div>
-                          <h3 className="text-sm font-bold mb-1" style={{ color: '#1B3D2B' }}>{item.title}</h3>
-                          <p className="text-xs" style={{ color: '#746C64' }}>{item.date}</p>
-                        </div>
-                        <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: item.status === 'Published' || item.status === 'Scheduled' ? '#C9E5D4' : '#FAF0D4', color: '#1B3D2B' }}>
-                          {item.status}
-                        </span>
                       </div>
                     </div>
                   ))}

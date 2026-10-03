@@ -14,23 +14,31 @@ Monorepo with a React frontend and a Django REST backend. They are separate proj
 cd frontend
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # outputs dist/
+npm run typecheck  # tsc --noEmit (strict, no unused locals/params)
+npm run build      # typecheck + vite build -> dist/
 npm test           # vitest
 ```
 
+**The design is client-approved.** Refactors must not change what renders. Before/after a refactor, compare the rendered HTML of affected pages (e.g. `renderToStaticMarkup`) to prove it is identical.
+
 - `src/main.tsx` mounts `src/App.tsx`; `index.html` is the HTML shell (title and meta tags live there).
-- Navigation is state-based: `App.tsx` holds `page` in `useState` and renders the matching component from `src/pages/`. There is no router library — to add a page, extend the `Page` union in `src/types.ts` and add a `{page === '...' && <NewPage />}` line in `App.tsx`. Components navigate via the `NavCtx` context exported from `App.tsx`.
-- `src/components/shared/` — reusable UI (Button, Card, Modal, Input, AdminTable, Charts, Navigation), exported via `shared/index.ts`.
-- `src/components/AdminDashboard/`, `MemberDashboard/`, `Public/` — page-specific sections.
-- `src/types/` — TypeScript types by area (admin, auth, member, public).
-- `src/constants/` — strings and theme tokens.
-- `src/data/sample*.ts` — mock data; there is no API client yet and the frontend does not call the backend.
+- Navigation is state-based: `App.tsx` holds `page` in `useState` and renders the matching component from `src/pages/`. There is no router library — to add a page, extend the `Page` union in `src/types.ts` and add a `{page === '...' && <NewPage />}` line in `App.tsx`. Components navigate via `useNav()` and read shared state via `useAppCtx()`, both exported from `App.tsx`.
+- `src/pages/` — one file per page. Data is hard-coded inside each page; there is no API client yet and the frontend does not call the backend.
+- `src/components/` — `Navbar`, `Footer` (site layout) and `Reveal` (scroll-in animation). `src/hooks/useGlobalReveal.ts` animates `.reveal-section` / `.reveal-card` elements.
+- `src/types.ts` — shared types (`Page`, `AppStage`, `RegFormData`, `Director`).
 - `public/` — static files served from `/` (images are referenced as `/cahsnuts_image1.webp`, etc.).
 - `@` is aliased to `src/` in both `vite.config.ts` and `vitest.config.ts`.
 
-Styling: Tailwind utility classes in JSX. Global CSS and Tailwind v4 theme customization go in `src/index.css` (keep `@import 'tailwindcss';` first). There is no Tailwind or PostCSS config file.
+Styling: Tailwind utility classes plus many inline `style={{}}` objects with hard-coded brand colours (e.g. `#1B3D2B` green, `#E0D8CE` border). Global CSS goes in `src/index.css` (keep `@import 'tailwindcss';` first). There is no Tailwind or PostCSS config file.
 
-Tests sit next to components as `*.test.tsx`; setup is `src/tests/setup.ts`. 26 tests currently fail (pre-existing); don't assume a red suite was caused by your change — compare against the failing list.
+Tests: `src/pages/pages.test.tsx` renders every page; `src/App.test.tsx` renders the app shell. Setup (`src/tests/setup.ts`) mocks `matchMedia`, `IntersectionObserver` and `scrollTo`, and clears `localStorage` after each test. The suite must stay green.
+
+### Known frontend issues (not yet fixed)
+
+- **Auth is a client-side demo.** `App.tsx` logs anyone in as admin when the URL path contains `/admin`; `Login.tsx` hard-codes `admin@tcta.or.tz` / `admin123`; login state lives in `localStorage`. Replace with backend auth before going live.
+- `Dashboard.tsx` (~1,340 lines) and `AdminDashboard.tsx` (~1,030 lines) hold every section inline; split into per-section components without changing markup.
+- No URLs per page: refresh returns to Home and the browser back button leaves the site.
+- On mobile, the admin "Auctions" menu item shows an empty section (no submenu, unlike desktop).
 
 ## Backend (`backend/`)
 

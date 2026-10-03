@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNav } from '../App'
 
 const ADMIN_CREDENTIALS = {
   email: 'admin@tcta.or.tz',

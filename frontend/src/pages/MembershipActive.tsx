@@ -7,7 +7,7 @@ type CertificateType = 'membership' | 'clearance' | null
 
 export default function MembershipActive() {
   const navigate = useNav()
-  const { setAppStage, regData, certificateState } = useAppCtx()
+  const { regData, certificateState } = useAppCtx()
   const [showCert, setShowCert] = useState<CertificateType>(null)
 
   const companyName = regData.companyName || 'Coastal Cashew Traders Ltd'
