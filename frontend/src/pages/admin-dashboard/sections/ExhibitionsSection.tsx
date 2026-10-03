@@ -1,3 +1,6 @@
+import { MOCK_ADMIN_EXHIBITIONS } from '../../../mocks/content'
+import { EXHIBITION_STATUS_LABELS, formatDateRange } from '../../../lib/format'
+
 export default function ExhibitionsSection() {
   return (
     <div>
@@ -13,10 +16,7 @@ export default function ExhibitionsSection() {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {[
-          { id: 'EXH-2026-001', name: 'East Africa Trade Fair', location: 'Dar es Salaam', date: '15-18 Oct 2026', status: 'Upcoming' },
-          { id: 'EXH-2026-002', name: 'International Cashew Summit', location: 'Mombasa', date: '22-25 Oct 2026', status: 'Upcoming' },
-        ].map((exhibition, i) => (
+        {MOCK_ADMIN_EXHIBITIONS.map((exhibition, i) => (
           <div key={i} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
             <h3 className="text-sm font-bold mb-2" style={{ color: '#1B3D2B' }}>{exhibition.name}</h3>
             <div className="space-y-2 text-xs">
@@ -26,12 +26,12 @@ export default function ExhibitionsSection() {
               </div>
               <div className="flex justify-between">
                 <span style={{ color: '#746C64' }}>Dates:</span>
-                <span style={{ color: '#1A1714' }}>{exhibition.date}</span>
+                <span style={{ color: '#1A1714' }}>{formatDateRange(exhibition.startDate, exhibition.endDate)}</span>
               </div>
               <div className="flex justify-between pt-2" style={{ borderTop: '1px solid #E0D8CE' }}>
                 <span style={{ color: '#746C64' }}>Status:</span>
                 <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: '#C9E5D4', color: '#1B3D2B' }}>
-                  {exhibition.status}
+                  {EXHIBITION_STATUS_LABELS[exhibition.status]}
                 </span>
               </div>
             </div>

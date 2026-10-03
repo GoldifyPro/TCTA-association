@@ -1,5 +1,6 @@
 import StatusBadge from '../StatusBadge'
-import type { Claim } from '../types'
+import type { Claim } from '../../../api/types'
+import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS, formatDateLong } from '../../../lib/format'
 
 export default function ClaimsSection({ claims, onLodgeClaim }: { claims: Claim[]; onLodgeClaim: () => void }) {
   return (
@@ -30,25 +31,25 @@ export default function ClaimsSection({ claims, onLodgeClaim }: { claims: Claim[
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
                 <div>
                   <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>{claim.id}</p>
-                  <h3 className="font-semibold" style={{ color: '#1A1714' }}>{claim.type}</h3>
+                  <h3 className="font-semibold" style={{ color: '#1A1714' }}>{CLAIM_TYPE_LABELS[claim.type]}</h3>
                 </div>
-                <StatusBadge status={claim.status} />
+                <StatusBadge status={CLAIM_STATUS_LABELS[claim.status]} />
               </div>
               <p className="text-sm mb-3" style={{ color: '#3D3830' }}>{claim.description}</p>
-              <p className="text-xs" style={{ color: '#746C64' }}>Submitted: {claim.submitted}</p>
+              <p className="text-xs" style={{ color: '#746C64' }}>Submitted: {formatDateLong(claim.submittedAt)}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {(['Submitted', 'Under Review', 'In Progress', 'Resolved'] as const).map((s, i) => (
+                {CLAIM_STATUS_ORDER.map((s, i) => (
                   <span
                     key={s}
                     className="text-xs px-2 py-0.5 rounded-full"
                     style={{
                       backgroundColor: claim.status === s ? '#1B3D2B' :
-                        ['Submitted', 'Under Review', 'In Progress', 'Resolved'].indexOf(claim.status) > i ? '#C9E5D4' : '#F4F4F4',
+                        CLAIM_STATUS_ORDER.indexOf(claim.status) > i ? '#C9E5D4' : '#F4F4F4',
                       color: claim.status === s ? 'white' :
-                        ['Submitted', 'Under Review', 'In Progress', 'Resolved'].indexOf(claim.status) > i ? '#1B3D2B' : '#746C64',
+                        CLAIM_STATUS_ORDER.indexOf(claim.status) > i ? '#1B3D2B' : '#746C64',
                     }}
                   >
-                    {s}
+                    {CLAIM_STATUS_LABELS[s]}
                   </span>
                 ))}
               </div>

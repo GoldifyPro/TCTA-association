@@ -1,0 +1,166 @@
+import type {
+  AnnouncementType,
+  AuctionResult,
+  ClaimStatus,
+  ClaimType,
+  DocumentStatus,
+  ExhibitionStatus,
+  ISODate,
+  ISODateTime,
+  PaymentStatus,
+  PaymentType,
+  ProductStatus,
+  PublicationStatus,
+  StaffRole,
+  StaffStatus,
+  VerificationStatus,
+} from '../api/types'
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_LONG = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+// Parsed by hand rather than with `new Date(iso)` so a date never shifts with the viewer's timezone.
+function parseDate(iso: ISODate) {
+  const [year, month, day] = iso.split('-').map(Number)
+  return { year, month, day }
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** `2026-09-05` → `05 Sep 2026` */
+export function formatDateShort(iso: ISODate): string {
+  const { year, month, day } = parseDate(iso)
+  return `${pad2(day)} ${MONTHS_SHORT[month - 1]} ${year}`
+}
+
+/** `2026-09-05` → `5 September 2026` */
+export function formatDateLong(iso: ISODate): string {
+  const { year, month, day } = parseDate(iso)
+  return `${day} ${MONTHS_LONG[month - 1]} ${year}`
+}
+
+/** `2026-09-05` → `September 2026` */
+export function formatMonthYear(iso: ISODate): string {
+  const { year, month } = parseDate(iso)
+  return `${MONTHS_LONG[month - 1]} ${year}`
+}
+
+/** `2026-09-28` → `Monday` */
+export function formatWeekday(iso: ISODate): string {
+  const { year, month, day } = parseDate(iso)
+  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+}
+
+/** Same month: `15-18 Oct 2026`; otherwise both dates in full. */
+export function formatDateRange(start: ISODate, end: ISODate): string {
+  const s = parseDate(start)
+  const e = parseDate(end)
+  if (s.year === e.year && s.month === e.month) {
+    return `${pad2(s.day)}-${pad2(e.day)} ${MONTHS_SHORT[s.month - 1]} ${s.year}`
+  }
+  return `${formatDateShort(start)} - ${formatDateShort(end)}`
+}
+
+/** Remaining time rounded up to the minute: `2h 45m`. */
+export function formatTimeLeft(endsAt: ISODateTime, now: number = Date.now()): string {
+  const minutes = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 60000))
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
+
+/** `8500` → `8,500` */
+export function formatNumber(n: number): string {
+  return n.toLocaleString('en-US')
+}
+
+/** `500` → `500 MT` */
+export const formatTonnes = (n: number) => `${formatNumber(n)} MT`
+
+/** `8200` → `8,200 TZS/kg` */
+export const formatPricePerKg = (n: number) => `${formatNumber(n)} TZS/kg`
+
+/** `2000000` → `TZS 2,000,000` */
+export const formatTzs = (n: number) => `TZS ${formatNumber(n)}`
+
+export const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
+  QUALITY_ISSUE: 'Quality Issue',
+  QUANTITY_SHORTAGE: 'Quantity Shortage',
+  FRAUD: 'Fraud',
+  WAREHOUSE_OPERATOR_ISSUE: 'Warehouse Operator Issue',
+  POST_PURCHASE_ISSUE: 'Post-Purchase Issue',
+  OTHER: 'Other',
+}
+
+export const CLAIM_STATUS_ORDER: ClaimStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROGRESS', 'RESOLVED']
+
+export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
+  SUBMITTED: 'Submitted',
+  UNDER_REVIEW: 'Under Review',
+  IN_PROGRESS: 'In Progress',
+  RESOLVED: 'Resolved',
+}
+
+export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
+  DRAFT: 'Draft',
+  PUBLISHED: 'Published',
+  ARCHIVED: 'Archived',
+}
+
+export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
+  ALERT: 'Alert',
+  INFO: 'Info',
+  UPDATE: 'Update',
+}
+
+export const EXHIBITION_STATUS_LABELS: Record<ExhibitionStatus, string> = {
+  PLANNING: 'Planning',
+  REGISTRATION_OPEN: 'Registration Open',
+  UPCOMING: 'Upcoming',
+  COMPLETED: 'Completed',
+}
+
+export const VERIFICATION_STATUS_LABELS: Record<VerificationStatus, string> = {
+  VERIFIED: 'Verified',
+  PENDING: 'Pending',
+}
+
+export const AUCTION_RESULT_LABELS: Record<AuctionResult, string> = {
+  SOLD: 'Sold',
+  UNSOLD: 'Unsold',
+}
+
+export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
+  AVAILABLE: 'Available',
+  OUT_OF_STOCK: 'Out of Stock',
+}
+
+export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, string> = {
+  UPLOADED: 'Uploaded',
+  MISSING: 'Missing',
+}
+
+export const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
+  REGISTRATION_FEE: 'Registration Fee',
+  ANNUAL_FEE: 'Annual Membership Fee',
+}
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  PENDING: 'Pending',
+  SUCCESS: 'Paid',
+  FAILED: 'Failed',
+  CANCELLED: 'Cancelled',
+}
+
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
+  ADMIN: 'Admin',
+  MANAGER: 'Manager',
+  EDITOR: 'Editor',
+}
+
+export const STAFF_STATUS_LABELS: Record<StaffStatus, string> = {
+  ACTIVE: 'Active',
+  REVOKED: 'Revoked',
+}

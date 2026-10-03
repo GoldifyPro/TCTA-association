@@ -1,3 +1,6 @@
+import { MOCK_STAFF_USERS } from '../../../mocks/accounts'
+import { STAFF_ROLE_LABELS, STAFF_STATUS_LABELS } from '../../../lib/format'
+
 export default function UsersSection() {
   return (
     <div>
@@ -21,18 +24,14 @@ export default function UsersSection() {
             </tr>
           </thead>
           <tbody>
-            {[
-              { name: 'John Mwale', email: 'john@tcta.or.tz', role: 'Admin', status: 'Active' },
-              { name: 'Sarah Mkumbwa', email: 'sarah@tcta.or.tz', role: 'Manager', status: 'Active' },
-              { name: 'David Khambi', email: 'david@tcta.or.tz', role: 'Editor', status: 'Active' },
-            ].map((user, i) => (
+            {MOCK_STAFF_USERS.map((user, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{user.name}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{user.email}</td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{user.role}</td>
+                <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{STAFF_ROLE_LABELS[user.role]}</td>
                 <td className="px-6 py-4 text-sm">
                   <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: '#C9E5D4', color: '#1B3D2B' }}>
-                    {user.status}
+                    {STAFF_STATUS_LABELS[user.status]}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-center">

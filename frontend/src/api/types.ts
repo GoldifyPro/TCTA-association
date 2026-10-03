@@ -1,0 +1,187 @@
+// Shapes the frontend expects from the backend API. Values are raw (numbers,
+// ISO dates, enum codes); formatting for display lives in src/lib/format.ts.
+
+/** Calendar date, `YYYY-MM-DD`. */
+export type ISODate = string
+/** Timestamp, ISO 8601 with timezone. */
+export type ISODateTime = string
+
+// ── Traders ──────────────────────────────────────────────
+
+export type TraderStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'SUSPENDED'
+
+export interface Trader {
+  memberId: string
+  businessName: string
+  contactPerson: string
+  phone: string
+  location: string
+  status: TraderStatus
+  joinDate: ISODate
+}
+
+export type VerificationStatus = 'VERIFIED' | 'PENDING'
+
+export interface TraderVerification {
+  memberId: string
+  businessName: string
+  documentsSubmitted: number
+  documentsRequired: number
+  status: VerificationStatus
+  verifiedAt: ISODate | null
+}
+
+export type DocumentStatus = 'UPLOADED' | 'MISSING'
+
+export interface MemberDocument {
+  name: string
+  fileName: string
+  status: DocumentStatus
+}
+
+// ── Auctions & market ────────────────────────────────────
+
+export interface OngoingAuction {
+  id: string
+  productName: string
+  quantityTonnes: number
+  currentBidPerKg: number
+  bidCount: number
+  endsAt: ISODateTime
+  imageUrl: string
+}
+
+export interface UpcomingAuction {
+  association: string
+  startsAt: ISODate
+}
+
+export type AuctionResult = 'SOLD' | 'UNSOLD'
+
+export interface CompletedAuction {
+  id: string
+  association: string
+  quantityTonnes: number
+  finalPricePerKg: number
+  result: AuctionResult
+  closedAt: ISODate
+}
+
+export interface CooperativeUnion {
+  name: string
+  location: string
+  memberCount: number
+}
+
+export interface UnionSales {
+  unionName: string
+  volumeTonnes: number
+  pricePerKg: number
+  soldTonnes: number
+  totalValueTzs: number
+  remainingTonnes: number
+  saleDate: ISODate
+}
+
+export type ProductStatus = 'AVAILABLE' | 'OUT_OF_STOCK'
+
+export interface CatalogueProduct {
+  name: string
+  category: string
+  grade: string
+  pricePerKg: number
+  availableTonnes: number
+  status: ProductStatus
+}
+
+// ── Claims ───────────────────────────────────────────────
+
+export type ClaimType =
+  | 'QUALITY_ISSUE'
+  | 'QUANTITY_SHORTAGE'
+  | 'FRAUD'
+  | 'WAREHOUSE_OPERATOR_ISSUE'
+  | 'POST_PURCHASE_ISSUE'
+  | 'OTHER'
+
+export type ClaimStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'IN_PROGRESS' | 'RESOLVED'
+
+export interface Claim {
+  id: string
+  memberId: string
+  memberName: string
+  product: string
+  type: ClaimType
+  status: ClaimStatus
+  description: string
+  details: string
+  submittedAt: ISODate
+}
+
+// ── Content ──────────────────────────────────────────────
+
+export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+
+export interface Bulletin {
+  id: string
+  title: string
+  category: string
+  content: string
+  status: PublicationStatus
+  publishedAt: ISODate
+}
+
+export type AnnouncementType = 'ALERT' | 'INFO' | 'UPDATE'
+
+export interface Announcement {
+  id: string
+  title: string
+  type: AnnouncementType
+  publishedAt: ISODate
+}
+
+export interface MemberUpdate {
+  category: string
+  title: string
+  body: string
+  publishedAt: ISODate
+}
+
+export type ExhibitionStatus = 'PLANNING' | 'REGISTRATION_OPEN' | 'UPCOMING' | 'COMPLETED'
+
+export interface Exhibition {
+  id: string
+  name: string
+  location: string
+  startDate: ISODate
+  endDate: ISODate
+  status: ExhibitionStatus
+  booth: string
+  contact: string
+  imageUrl: string
+}
+
+// ── Payments ─────────────────────────────────────────────
+
+export type PaymentType = 'REGISTRATION_FEE' | 'ANNUAL_FEE'
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED'
+
+export interface Payment {
+  reference: string
+  type: PaymentType
+  amountTzs: number
+  status: PaymentStatus
+  paidAt: ISODate
+}
+
+// ── Staff ────────────────────────────────────────────────
+
+export type StaffRole = 'ADMIN' | 'MANAGER' | 'EDITOR'
+export type StaffStatus = 'ACTIVE' | 'REVOKED'
+
+export interface StaffUser {
+  name: string
+  email: string
+  role: StaffRole
+  status: StaffStatus
+}

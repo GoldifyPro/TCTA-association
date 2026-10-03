@@ -1,3 +1,6 @@
+import { MOCK_CLAIMS } from '../../../mocks/claims'
+import { CLAIM_STATUS_LABELS, CLAIM_TYPE_LABELS, formatDateShort } from '../../../lib/format'
+
 export default function ClaimsSection() {
   return (
     <div>
@@ -7,11 +10,7 @@ export default function ClaimsSection() {
         </h2>
       </div>
       <div className="space-y-4">
-        {[
-          { id: 'TCTA-CLM-2026-00001', product: 'Raw Cashew Kernels (W240)', type: 'Quality Issue', status: 'Under Review', date: '20 Sep 2026', member: 'Coastal Traders' },
-          { id: 'TCTA-CLM-2026-00002', product: 'Roasted Cashews', type: 'Quantity Shortage', status: 'Submitted', date: '18 Sep 2026', member: 'Global Traders' },
-          { id: 'TCTA-CLM-2026-00003', product: 'Cashew Pieces', type: 'Fraud', status: 'In Progress', date: '15 Sep 2026', member: 'Premium Foods' },
-        ].map((claim, i) => (
+        {MOCK_CLAIMS.map((claim, i) => (
           <div key={i} className="rounded-lg p-5" style={{ border: '1px solid #E0D8CE', backgroundColor: 'white' }}>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex-1">
@@ -20,20 +19,20 @@ export default function ClaimsSection() {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                   <div>
                     <span style={{ color: '#746C64' }}>Type:</span>
-                    <p style={{ color: '#1A1714' }}>{claim.type}</p>
+                    <p style={{ color: '#1A1714' }}>{CLAIM_TYPE_LABELS[claim.type]}</p>
                   </div>
                   <div>
                     <span style={{ color: '#746C64' }}>Member:</span>
-                    <p style={{ color: '#1A1714' }}>{claim.member}</p>
+                    <p style={{ color: '#1A1714' }}>{claim.memberName}</p>
                   </div>
                   <div>
                     <span style={{ color: '#746C64' }}>Date:</span>
-                    <p style={{ color: '#1A1714' }}>{claim.date}</p>
+                    <p style={{ color: '#1A1714' }}>{formatDateShort(claim.submittedAt)}</p>
                   </div>
                   <div>
                     <span style={{ color: '#746C64' }}>Status:</span>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold inline-block" style={{ backgroundColor: claim.status === 'Under Review' ? '#dbeafe' : claim.status === 'In Progress' ? '#fef9c3' : '#FAF0D4', color: '#1B3D2B' }}>
-                      {claim.status}
+                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold inline-block" style={{ backgroundColor: claim.status === 'UNDER_REVIEW' ? '#dbeafe' : claim.status === 'IN_PROGRESS' ? '#fef9c3' : '#FAF0D4', color: '#1B3D2B' }}>
+                      {CLAIM_STATUS_LABELS[claim.status]}
                     </span>
                   </div>
                 </div>

@@ -1,3 +1,6 @@
+import { MOCK_ADMIN_BULLETINS } from '../../../mocks/content'
+import { PUBLICATION_STATUS_LABELS, formatDateShort } from '../../../lib/format'
+
 export default function BulletinsSection() {
   return (
     <div>
@@ -13,19 +16,15 @@ export default function BulletinsSection() {
         </button>
       </div>
       <div className="space-y-4">
-        {[
-          { id: 'BULL-2026-001', title: 'September Market Update', date: '25 Sep 2026', status: 'Published' },
-          { id: 'BULL-2026-002', title: 'Upcoming Auction Schedule', date: '20 Sep 2026', status: 'Published' },
-          { id: 'BULL-2026-003', title: 'Price Trend Analysis', date: '15 Sep 2026', status: 'Draft' },
-        ].map((bulletin, i) => (
+        {MOCK_ADMIN_BULLETINS.map((bulletin, i) => (
           <div key={i} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
             <div className="flex items-center justify-between">
               <div className="flex-1">
                 <h3 className="text-sm font-bold mb-1" style={{ color: '#1B3D2B' }}>{bulletin.title}</h3>
-                <p className="text-xs" style={{ color: '#746C64' }}>Published: {bulletin.date}</p>
+                <p className="text-xs" style={{ color: '#746C64' }}>Published: {formatDateShort(bulletin.publishedAt)}</p>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: bulletin.status === 'Published' ? '#C9E5D4' : '#FAF0D4', color: '#1B3D2B' }}>
-                {bulletin.status}
+              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: bulletin.status === 'PUBLISHED' ? '#C9E5D4' : '#FAF0D4', color: '#1B3D2B' }}>
+                {PUBLICATION_STATUS_LABELS[bulletin.status]}
               </span>
             </div>
           </div>

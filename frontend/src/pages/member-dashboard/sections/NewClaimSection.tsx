@@ -1,8 +1,12 @@
+import type { ClaimType } from '../../../api/types'
 import type { ClaimForm } from '../types'
+import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS } from '../../../lib/format'
 
-const claimTypes = [
-  'Quality Issue', 'Quantity Shortage', 'Fraud', 'Warehouse Operator Issue', 'Post-Purchase Issue', 'Other',
-]
+const claimTypes = Object.values(CLAIM_TYPE_LABELS)
+const claimTypeByLabel = Object.fromEntries(
+  (Object.entries(CLAIM_TYPE_LABELS) as [ClaimType, string][]).map(([type, label]) => [label, type]),
+) as Record<string, ClaimType | undefined>
+const claimSteps = CLAIM_STATUS_ORDER.map(status => CLAIM_STATUS_LABELS[status])
 
 export default function NewClaimSection({
   form,
@@ -50,7 +54,7 @@ export default function NewClaimSection({
           <div className="bg-white rounded-lg p-6 mb-6" style={{ border: '1px solid #E0D8CE' }}>
             <h4 className="font-semibold mb-4" style={{ color: '#1B3D2B' }}>Claim Progress</h4>
             <div className="flex flex-wrap gap-2">
-              {['Submitted', 'Under Review', 'In Progress', 'Resolved'].map((s, i) => (
+              {claimSteps.map((s, i) => (
                 <div key={s} className="flex items-center gap-2">
                   <span
                     className="px-3 py-1.5 rounded-full text-xs font-semibold"
@@ -91,8 +95,8 @@ export default function NewClaimSection({
                 Claim Type *
               </label>
               <select
-                value={form.type}
-                onChange={e => onChange({ ...form, type: e.target.value })}
+                value={form.type && CLAIM_TYPE_LABELS[form.type]}
+                onChange={e => onChange({ ...form, type: claimTypeByLabel[e.target.value] ?? '' })}
                 className="w-full px-4 py-3 rounded text-sm outline-none"
                 style={{ border: '1.5px solid #E0D8CE', backgroundColor: 'white' }}
                 onFocus={e => (e.target.style.borderColor = '#1B3D2B')}

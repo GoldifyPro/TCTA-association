@@ -1,3 +1,6 @@
+import { MOCK_UPCOMING_AUCTIONS } from '../../../mocks/market'
+import { formatDateLong, formatWeekday } from '../../../lib/format'
+
 export default function UpcomingAuctionsSection() {
   return (
     <div>
@@ -13,17 +16,11 @@ export default function UpcomingAuctionsSection() {
             </tr>
           </thead>
           <tbody>
-            {[
-              { association: 'Mtwara Cashew Traders Association', day: 'Monday', date: '28 September 2026' },
-              { association: 'Coastal Cashew Exporters', day: 'Wednesday', date: '30 September 2026' },
-              { association: 'Southern Region Producers Union', day: 'Sunday', date: '5 October 2026' },
-              { association: 'Tanzanian Cashew Cooperative', day: 'Sunday', date: '12 October 2026' },
-              { association: 'Lindi District Traders Group', day: 'Saturday', date: '18 October 2026' },
-            ].map((item, i) => (
+            {MOCK_UPCOMING_AUCTIONS.map((item, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.association}</td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.day}</td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.date}</td>
+                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatWeekday(item.startsAt)}</td>
+                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatDateLong(item.startsAt)}</td>
               </tr>
             ))}
           </tbody>

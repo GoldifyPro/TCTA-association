@@ -4,8 +4,11 @@ import DashboardSidebar from './member-dashboard/DashboardSidebar'
 import MobileSectionSelector from './member-dashboard/MobileSectionSelector'
 import DocumentPreviewModal from './member-dashboard/DocumentPreviewModal'
 import CertificateModal from './member-dashboard/CertificateModal'
-import { today } from './member-dashboard/constants'
-import type { CertificateType, Claim, ClaimForm, Section } from './member-dashboard/types'
+import { todayISO } from './member-dashboard/constants'
+import type { CertificateType, ClaimForm, Section } from './member-dashboard/types'
+import type { Claim } from '../api/types'
+import { MOCK_CLAIMS } from '../mocks/claims'
+import { CURRENT_MEMBER_ID, MOCK_TRADERS } from '../mocks/traders'
 import AccountSection from './member-dashboard/sections/AccountSection'
 import CertificatesSection from './member-dashboard/sections/CertificatesSection'
 import SalesCatalogueSection from './member-dashboard/sections/SalesCatalogueSection'
@@ -25,15 +28,8 @@ import UpdatesSection from './member-dashboard/sections/UpdatesSection'
 
 const EMPTY_CLAIM_FORM: ClaimForm = { type: '', description: '', details: '' }
 
-const INITIAL_CLAIMS: Claim[] = [
-  {
-    id: 'TCTA-CLM-2026-00001',
-    type: 'Quality Issue',
-    submitted: '20 September 2026',
-    status: 'Under Review',
-    description: 'Quality of cashew received did not match expected grading standards.',
-  },
-]
+const currentMember = MOCK_TRADERS.find(t => t.memberId === CURRENT_MEMBER_ID)!
+const INITIAL_CLAIMS = MOCK_CLAIMS.filter(c => c.memberId === CURRENT_MEMBER_ID)
 
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<Section>('ongoing-auctions')
@@ -55,10 +51,14 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
       ...claims,
       {
         id,
-        type: claimForm.type || 'General',
-        submitted: today,
-        status: 'Submitted',
+        memberId: currentMember.memberId,
+        memberName: currentMember.businessName,
+        product: '',
+        type: claimForm.type || 'OTHER',
+        status: 'SUBMITTED',
         description: claimForm.description,
+        details: claimForm.details,
+        submittedAt: todayISO,
       },
     ])
     setLatestClaimId(id)

@@ -26,7 +26,9 @@ npm test           # vitest
 - Components navigate with `useNav()` (`navigate('about')` — takes a `Page` key, not a URL, and scrolls to top) and get the current page with `useCurrentPage()`, both from `src/navigation.ts`. Shared registration/certificate state comes from `useAppCtx()` in `src/AppContext.tsx`. Don't import from `App.tsx` (avoids circular imports).
 - `/dashboard` and `/admin` render without Navbar/Footer and show `Login` when the user isn't logged in.
 - Production hosting must serve `index.html` for every path (SPA fallback), otherwise deep links like `/about` 404 on refresh. Vite's dev and preview servers already do this.
-- `src/pages/` — one file per page. Data is hard-coded inside each page/section; there is no API client yet and the frontend does not call the backend.
+- `src/pages/` — one file per page. There is no API client yet and the frontend does not call the backend.
+- **Data contract:** `src/api/types.ts` defines the shapes the frontend expects from the API (camelCase fields, raw values: numbers, `YYYY-MM-DD` dates, UPPER_SNAKE enum codes). Dashboard sections read typed sample data from `src/mocks/*.ts` (grouped by domain: traders, market, claims, content, accounts); these imports are what the API client will replace. Never put display strings like `'8,500 TZS/kg'` or `'15 Sep 2026'` in data — format at render time with `src/lib/format.ts` (date/number/currency formatters and enum → label maps such as `CLAIM_STATUS_LABELS`). Dates are parsed by hand so they don't shift with the viewer's timezone.
+- Not yet typed (still literal JSX/arrays): dashboard statistics and admin overview cards, the member Account section, and the public pages' content (news, events, team, etc. — defined as arrays at the top of each page file).
 - Dashboards are split by section. `pages/Dashboard.tsx` (member) and `pages/AdminDashboard.tsx` hold only the selected-section state and layout; the pieces live in `pages/member-dashboard/` and `pages/admin-dashboard/`: `sections/*Section.tsx` (one per sidebar entry), header, sidebar, mobile menu/selector, modals, `navItems.tsx` (sidebar entries) and `types.ts` (the `Section` / `AdminSection` unions). To add a dashboard section: add the key to the union, an entry to `navItems.tsx`, a `sections/` component, and a `{section === '...' && <X />}` line in the parent. Sections are presentational; state shared between sections (e.g. member claims) stays in the parent and is passed as props.
 - `src/components/` — `Navbar`, `Footer` (site layout) and `Reveal` (scroll-in animation). `src/hooks/useGlobalReveal.ts` animates `.reveal-section` / `.reveal-card` elements.
 - `src/types.ts` — shared types (`Page`, `AppStage`, `RegFormData`, `Director`).
@@ -56,6 +58,14 @@ docker compose up        # postgres :5432, redis :6379, django :8000, celery wor
 - `manage.py` and Celery default to `config.settings.development`; `config/wsgi.py` defaults to `config.settings.production`. Shared settings are in `config/settings/base.py`, read from `.env` via python-decouple.
 - Domain apps live in `apps/`: `auth`, `traders`, `auctions`, `certificates`, `unions`, `payments`, `bulletins`, `statistics`. Each is registered as `apps.<name>` and routed at `/api/<name>/` in `config/urls.py`.
 - Python 3.11 (see `Dockerfile`). Tooling: pytest + pytest-django, black, isort, flake8.
+
+### Frontend contract vs. current Django models
+
+`frontend/src/api/types.ts` is the reference for what the API must return. Gaps in the current models:
+
+- **Missing models:** Claim (member claims — no app exists), Exhibition, CatalogueProduct, UnionSales (quantity sold per union), TraderVerification / MemberDocument (registration documents), MemberUpdate / Announcement (bulletins may cover these), staff users with roles.
+- **Field/enum mismatches:** payments default `currency="USD"` but the UI is TZS-only; payment types need `REGISTRATION_FEE` (model has `MEMBERSHIP_FEE`); auction `quantity` + `unit="kg"` vs UI tonnes; auction status `CLOSED` vs UI result `SOLD`/`UNSOLD`; user roles are `ADMIN`/`MEMBER` but the admin UI manages `ADMIN`/`MANAGER`/`EDITOR` staff; bulletin types (`NEWS`, `MARKET_UPDATE`, …) don't cover the UI categories (Regulatory, Opportunity, Standards, Training).
+- **Naming:** DRF returns snake_case by default; the frontend types are camelCase. Either add `djangorestframework-camel-case` on the backend or convert in the frontend API client — decide once, before writing serializers.
 
 ### Backend status — early scaffold, does not start yet
 

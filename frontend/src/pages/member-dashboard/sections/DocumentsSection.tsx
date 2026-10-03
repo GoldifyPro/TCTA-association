@@ -1,3 +1,5 @@
+import { MOCK_MEMBER_DOCUMENTS } from '../../../mocks/traders'
+import { DOCUMENT_STATUS_LABELS } from '../../../lib/format'
 import StatusBadge from '../StatusBadge'
 
 export default function DocumentsSection({ onPreview }: { onPreview: (file: string) => void }) {
@@ -7,14 +9,7 @@ export default function DocumentsSection({ onPreview }: { onPreview: (file: stri
         Documents
       </h1>
       <div className="space-y-3">
-        {[
-          { name: 'Certificate of Registration', file: 'cert-of-registration.pdf', status: 'Uploaded' },
-          { name: 'TIN Certificate', file: 'tin-certificate.pdf', status: 'Uploaded' },
-          { name: 'Business License', file: 'business-license.pdf', status: 'Uploaded' },
-          { name: 'Tax Clearance Certificate', file: 'tax-clearance.pdf', status: 'Uploaded' },
-          { name: 'Director Identification', file: 'director-id.pdf', status: 'Uploaded' },
-          { name: 'Director Photo', file: 'director-photo.jpg', status: 'Uploaded' },
-        ].map((doc, i) => (
+        {MOCK_MEMBER_DOCUMENTS.map((doc, i) => (
           <div
             key={i}
             className="bg-white rounded-lg p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
@@ -24,14 +19,14 @@ export default function DocumentsSection({ onPreview }: { onPreview: (file: stri
               <span className="text-2xl">📄</span>
               <div>
                 <p className="text-sm font-medium" style={{ color: '#1A1714' }}>{doc.name}</p>
-                <p className="text-xs" style={{ color: '#746C64' }}>{doc.file}</p>
+                <p className="text-xs" style={{ color: '#746C64' }}>{doc.fileName}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <StatusBadge status={doc.status} />
+              <StatusBadge status={DOCUMENT_STATUS_LABELS[doc.status]} />
               <div className="flex gap-2">
                 <button
-                  onClick={() => onPreview(doc.file)}
+                  onClick={() => onPreview(doc.fileName)}
                   className="px-3 py-1.5 rounded text-xs font-semibold text-white transition-all"
                   style={{ backgroundColor: '#746C64' }}
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#5A4F47')}

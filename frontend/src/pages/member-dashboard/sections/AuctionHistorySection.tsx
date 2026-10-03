@@ -1,3 +1,6 @@
+import { MOCK_COMPLETED_AUCTIONS } from '../../../mocks/market'
+import { AUCTION_RESULT_LABELS, formatDateShort, formatPricePerKg, formatTonnes } from '../../../lib/format'
+
 export default function AuctionHistorySection() {
   return (
     <div>
@@ -16,22 +19,18 @@ export default function AuctionHistorySection() {
             </tr>
           </thead>
           <tbody>
-            {[
-              { id: 'AUC-2026-PLT-001', association: 'Mtwara Cashew Traders Association', qty: '400 MT', result: 'Sold', finalPrice: '8,150 TZS/kg', date: '15 Sep 2026' },
-              { id: 'AUC-2026-PLT-002', association: 'Coastal Cashew Exporters', qty: '250 MT', result: 'Sold', finalPrice: '11,900 TZS/kg', date: '10 Sep 2026' },
-              { id: 'AUC-2026-PLT-003', association: 'Southern Region Producers Union', qty: '600 MT', result: 'Sold', finalPrice: '4,300 TZS/kg', date: '05 Sep 2026' },
-            ].map((auction, i) => (
+            {MOCK_COMPLETED_AUCTIONS.map((auction, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#C49228', fontWeight: 'bold' }}>{auction.id}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{auction.association}</td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{auction.qty}</td>
-                <td className="px-6 py-4 text-sm font-medium" style={{ color: '#1B3D2B' }}>{auction.finalPrice}</td>
+                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatTonnes(auction.quantityTonnes)}</td>
+                <td className="px-6 py-4 text-sm font-medium" style={{ color: '#1B3D2B' }}>{formatPricePerKg(auction.finalPricePerKg)}</td>
                 <td className="px-6 py-4 text-sm">
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: '#C9E5D4', color: '#1B3D2B' }}>
-                    {auction.result}
+                    {AUCTION_RESULT_LABELS[auction.result]}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{auction.date}</td>
+                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatDateShort(auction.closedAt)}</td>
               </tr>
             ))}
           </tbody>
