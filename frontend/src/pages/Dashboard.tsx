@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNav, useAppCtx } from '../App'
+import { useNav } from '../navigation'
+import { useAppCtx } from '../AppContext'
 import { MembershipCertificate, ClearanceCertificate } from './MembershipActive'
 import { FaUser, FaBook, FaGavel, FaBuilding, FaBox, FaChartLine, FaNewspaper, FaCamera, FaFileAlt } from 'react-icons/fa'
 

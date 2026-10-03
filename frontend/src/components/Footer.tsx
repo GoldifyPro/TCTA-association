@@ -1,4 +1,4 @@
-import { useNav } from '../App'
+import { useNav } from '../navigation'
 import type { Page } from '../types'
 
 const quickLinks: { label: string; page: Page }[] = [

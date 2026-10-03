@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
-import { useNav, useAppCtx } from '../App'
+import { useNav } from '../navigation'
+import { useAppCtx } from '../AppContext'
 import type { Director } from '../types'
 
 const steps = ['Company Information', 'Directors', 'Documents', 'Review & Submit']

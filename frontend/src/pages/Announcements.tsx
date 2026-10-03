@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useAppCtx } from '../App'
+import { useAppCtx } from '../AppContext'
 
 type Tab = 'news' | 'events'
 

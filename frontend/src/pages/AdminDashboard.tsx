@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNav } from '../App'
+import { useNav } from '../navigation'
 import { FaUsers, FaGavel, FaNewspaper, FaCamera, FaFileAlt, FaChartLine, FaBars, FaTimes, FaClipboard, FaBook, FaBuilding, FaBoxes, FaCog } from 'react-icons/fa'
 
 type AdminSection =

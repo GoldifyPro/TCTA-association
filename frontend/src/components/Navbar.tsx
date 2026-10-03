@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { useNav } from '../App'
+import { useNav } from '../navigation'
 import type { Page } from '../types'
 
 const navItems: { label: string; page: Page }[] = [
@@ -16,7 +16,7 @@ const announcementItems: { label: string; page: Page; desc: string }[] = [
   { label: 'Events', page: 'events', desc: 'Member meetings, training and industry events' },
 ]
 
-export default function Navbar({ currentPage }: { currentPage: Page }) {
+export default function Navbar({ currentPage }: { currentPage?: Page }) {
   const navigate = useNav()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)

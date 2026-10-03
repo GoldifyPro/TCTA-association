@@ -1,4 +1,5 @@
-import { useNav, useAppCtx } from '../App'
+import { useNav } from '../navigation'
+import { useAppCtx } from '../AppContext'
 import Reveal from '../components/Reveal'
 import { useState, useEffect } from 'react'
 

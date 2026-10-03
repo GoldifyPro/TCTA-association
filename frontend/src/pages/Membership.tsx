@@ -1,5 +1,5 @@
 import Reveal from '../components/Reveal'
-import { useNav } from '../App'
+import { useNav } from '../navigation'
 
 const benefits = [
   {

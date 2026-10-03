@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNav, useAppCtx } from '../App'
+import { useNav } from '../navigation'
+import { useAppCtx } from '../AppContext'
 
 const stages = ['Submitted', 'Verification', 'Approved', 'Payment', 'Active']
 

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import About from './About'
 import AdminDashboard from './AdminDashboard'
 import Announcements from './Announcements'
@@ -43,7 +44,7 @@ const pages: [string, ComponentType][] = [
 
 describe('pages render without crashing', () => {
   it.each(pages)('%s', (_name, Page) => {
-    const { container } = render(<Page />)
+    const { container } = render(<Page />, { wrapper: MemoryRouter })
     expect(container.textContent?.trim().length).toBeGreaterThan(0)
   })
 })
