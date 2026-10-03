@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import AuctionSubmenu from './AuctionSubmenu'
 import { NAV_ITEMS } from './navItems'
 import type { AdminSection } from './types'
 
@@ -12,6 +14,8 @@ export default function AdminMobileMenu({
   onSelect: (section: AdminSection) => void
   onClose: () => void
 }) {
+  const [auctionExpanded, setAuctionExpanded] = useState(false)
+
   return (
     <>
       {open && (
@@ -28,23 +32,28 @@ export default function AdminMobileMenu({
       >
         <div className="p-6">
           <nav className="space-y-1">
-            {NAV_ITEMS.map(item => (
-              <button
-                key={item.key}
-                onClick={() => {
-                  onSelect(item.key)
-                }}
-                className="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm transition-colors text-left"
-                style={{
-                  backgroundColor: section === item.key ? '#EBF4EE' : 'transparent',
-                  color: section === item.key ? '#1B3D2B' : '#3D3830',
-                  fontWeight: section === item.key ? 600 : 400,
-                }}
-              >
-                <span className="text-lg">{item.icon}</span>
-                {item.label}
-              </button>
-            ))}
+            {NAV_ITEMS.map(item => {
+              const isAuctions = item.key === 'auctions'
+              const active = section === item.key || (isAuctions && auctionExpanded)
+              return (
+                <div key={item.key}>
+                  <button
+                    onClick={() => (isAuctions ? setAuctionExpanded(!auctionExpanded) : onSelect(item.key))}
+                    className="flex items-center gap-3 w-full px-3 py-2.5 rounded text-sm transition-colors text-left"
+                    style={{
+                      backgroundColor: active ? '#EBF4EE' : 'transparent',
+                      color: active ? '#1B3D2B' : '#3D3830',
+                      fontWeight: active ? 600 : 400,
+                    }}
+                  >
+                    <span className="text-lg">{item.icon}</span>
+                    {item.label}
+                    {isAuctions && <span className="ml-auto text-xs">{auctionExpanded ? '▼' : '▶'}</span>}
+                  </button>
+                  {isAuctions && auctionExpanded && <AuctionSubmenu section={section} onSelect={onSelect} />}
+                </div>
+              )
+            })}
           </nav>
         </div>
       </aside>

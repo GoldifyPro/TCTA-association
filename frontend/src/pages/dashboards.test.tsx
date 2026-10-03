@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Providers, signInAs } from '../tests/providers'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
@@ -38,6 +38,18 @@ describe('member dashboard', () => {
     expect(screen.getByText('TCTA-CLM-2026-00001')).toBeInTheDocument()
   })
 
+  it('reaches every section from the mobile selector, including profile and auction sub-sections', () => {
+    const { container } = render(<Dashboard />, { wrapper: Providers })
+    const selector = container.querySelector('main .lg\\:hidden') as HTMLElement
+    const chip = (name: string) => within(selector).getByRole('button', { name })
+
+    fireEvent.click(chip('Payments'))
+    expect(screen.getByText('2026 Season Payments')).toBeInTheDocument()
+    fireEvent.click(chip('Auction History'))
+    expect(screen.getByRole('heading', { name: 'Auction History' })).toBeInTheDocument()
+    expect(within(selector).queryByRole('button', { name: 'Profile' })).not.toBeInTheDocument()
+  })
+
   it('opens and closes the document preview', () => {
     render(<Dashboard />, { wrapper: Providers })
     click(/^Profile/)
@@ -64,6 +76,17 @@ describe('admin dashboard', () => {
     click(/^Auctions/)
     click('Auction History')
     expect(screen.getByRole('heading', { level: 2, name: 'Auction History' })).toBeInTheDocument()
+  })
+
+  it('expands the auction sub-sections in the mobile menu instead of opening an empty section', () => {
+    const { container } = render(<AdminDashboard />, { wrapper: Providers })
+    const mobileMenu = container.querySelectorAll('aside')[1] as HTMLElement
+
+    fireEvent.click(within(mobileMenu).getByRole('button', { name: /^Auctions/ }))
+    expect(screen.getByText('Admin Overview')).toBeInTheDocument()
+
+    fireEvent.click(within(mobileMenu).getByRole('button', { name: 'Upcoming Auctions' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Upcoming Auctions' })).toBeInTheDocument()
   })
 
   it('shows the signed-in admin email', () => {

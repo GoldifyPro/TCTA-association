@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AuctionSubmenu from './AuctionSubmenu'
 import { NAV_ITEMS } from './navItems'
 import type { AdminSection } from './types'
 
@@ -41,41 +42,7 @@ export default function AdminSidebar({ section, onSelect }: { section: AdminSect
 
               {/* Auction Submenu */}
               {item.label === 'Auctions' && auctionExpanded && (
-                <div className="pl-6 space-y-1 mt-1">
-                  <button
-                    onClick={() => onSelect('ongoing-auctions')}
-                    className="flex items-center gap-2 w-full px-3 py-2 rounded text-xs transition-colors text-left"
-                    style={{
-                      backgroundColor: section === 'ongoing-auctions' ? '#EBF4EE' : 'transparent',
-                      color: section === 'ongoing-auctions' ? '#1B3D2B' : '#3D3830',
-                      fontWeight: section === 'ongoing-auctions' ? 600 : 400,
-                    }}
-                  >
-                    Ongoing Auctions
-                  </button>
-                  <button
-                    onClick={() => onSelect('upcoming-auctions')}
-                    className="flex items-center gap-2 w-full px-3 py-2 rounded text-xs transition-colors text-left"
-                    style={{
-                      backgroundColor: section === 'upcoming-auctions' ? '#EBF4EE' : 'transparent',
-                      color: section === 'upcoming-auctions' ? '#1B3D2B' : '#3D3830',
-                      fontWeight: section === 'upcoming-auctions' ? 600 : 400,
-                    }}
-                  >
-                    Upcoming Auctions
-                  </button>
-                  <button
-                    onClick={() => onSelect('auction-history')}
-                    className="flex items-center gap-2 w-full px-3 py-2 rounded text-xs transition-colors text-left"
-                    style={{
-                      backgroundColor: section === 'auction-history' ? '#EBF4EE' : 'transparent',
-                      color: section === 'auction-history' ? '#1B3D2B' : '#3D3830',
-                      fontWeight: section === 'auction-history' ? 600 : 400,
-                    }}
-                  >
-                    Auction History
-                  </button>
-                </div>
+                <AuctionSubmenu section={section} onSelect={onSelect} />
               )}
             </div>
           ))}

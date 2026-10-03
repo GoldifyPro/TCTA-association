@@ -76,9 +76,9 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
       <div className="flex flex-1">
         <DashboardSidebar section={section} onSelect={selectSection} />
 
-        <main className="flex-1 overflow-y-auto hidden lg:block ml-64">
+        <main className="flex-1 overflow-y-auto lg:ml-64">
           <div className="max-w-4xl mx-auto px-6 py-8">
-            <MobileSectionSelector section={section} onSelect={setSection} />
+            <MobileSectionSelector section={section} onSelect={selectSection} />
 
             {section === 'account' && <AccountSection />}
             {section === 'certificates' && <CertificatesSection onView={setShowCert} />}
