@@ -17,14 +17,17 @@ npm run dev        # http://localhost:5173
 npm run typecheck  # tsc --noEmit (strict, no unused locals/params)
 npm run build      # typecheck + vite build -> dist/
 npm test           # vitest
+npm run lint       # eslint (typescript-eslint, react-hooks, react-refresh)
+npm run check      # typecheck + lint + tests — run before committing
 ```
 
 **The design is client-approved.** Refactors must not change what renders. Before/after a refactor, compare the rendered HTML of affected pages (e.g. `renderToStaticMarkup`) to prove it is identical.
 
 - `src/main.tsx` wraps `src/App.tsx` in React Router's `BrowserRouter`; `index.html` is the HTML shell (title and meta tags live there).
 - Routing (React Router 7, imported from `react-router`): `src/navigation.ts` maps each `Page` key to a URL in `PAGE_PATHS` (e.g. `app-status` → `/application-status`, `admin-dashboard` → `/admin`). `App.tsx` declares the `<Routes>`; unknown paths redirect to `/`. To add a page: extend the `Page` union in `src/types.ts`, add its path to `PAGE_PATHS`, and add it to `PUBLIC_PAGES` (or a guarded `<Route>`) in `App.tsx`.
-- Components navigate with `useNav()` (`navigate('about')` — takes a `Page` key, not a URL, and scrolls to top) and get the current page with `useCurrentPage()`, both from `src/navigation.ts`. Shared registration/certificate state comes from `useAppCtx()` in `src/AppContext.tsx`. Don't import from `App.tsx` (avoids circular imports).
-- `/dashboard` and `/admin` render without Navbar/Footer.
+- Components navigate with `useNav()` (`navigate('about')` — takes a `Page` key, not a URL, and scrolls to top) and get the current page with `useCurrentPage()`, both from `src/navigation.ts`. Shared registration/certificate state comes from `useAppCtx()` in `src/appState.ts`. Don't import from `App.tsx` (avoids circular imports).
+- `/dashboard` and `/admin` render without Navbar/Footer. Both dashboards are lazy-loaded (`React.lazy` in `App.tsx`) so public visitors don't download them; tests that open a dashboard through `App` must `await screen.findBy…`.
+- Context hooks live apart from their providers (for fast refresh): `useAppCtx` in `src/appState.ts` (provider `AppProvider` in `src/AppContext.tsx`), `useAuth` in `src/auth/useAuth.ts` (provider in `src/auth/AuthContext.tsx`).
 - **Auth:** `src/auth/AuthContext.tsx` (`AuthProvider`, `useAuth()` → `{ user, login, logout }`) holds the signed-in `AuthUser` (`role: 'MEMBER' | 'ADMIN'`). The session (`{ user, accessToken, refreshToken }`) is stored under the single `localStorage` key `tcta.session` via `src/auth/session.ts`, which validates it on load. `src/auth/RequireRole.tsx` guards `/dashboard` (MEMBER) and `/admin` (ADMIN): signed out → shows `Login` in place; wrong role → redirects to that role's dashboard. `src/api/auth.ts` does the login call — `POST {VITE_API_URL}/api/auth/login/` with `{ email, password }`, expecting a `Session` — or, in mock mode, `src/mocks/auth.ts` (demo admin `admin@tcta.or.tz` / `admin123`, any other credentials → member). Token refresh/expiry is not handled yet.
 - **Environment** (`frontend/.env.example`): `VITE_API_URL` (backend origin) and `VITE_USE_MOCKS` (default on; `false` = use the backend). With mocks off, `vite.config.ts` replaces every module in `src/mocks/` with empty stubs and the login page hides the demo-credentials line, so neither sample data nor demo credentials ship. Import mock data only through `RESOURCES` or `USE_MOCKS`-guarded functions, never directly in components.
 - Production hosting must serve `index.html` for every path (SPA fallback), otherwise deep links like `/about` 404 on refresh. Vite's dev and preview servers already do this.
@@ -51,7 +54,6 @@ Tests: `src/pages/pages.test.tsx` renders every page (inside a `MemoryRouter`); 
 
 - **Backend mode is untested against a real server.** Login, token refresh, logout and every `RESOURCES` path are covered by tests with a mocked `fetch` only; the endpoints don't exist in Django yet. Tokens live in `localStorage` (readable by any script on the page) — consider httpOnly cookies when designing backend auth.
 - Dashboard sections are not yet in the URL (refresh returns to the default section).
-- The JS bundle is ~520 KB (one chunk); add route-level code splitting (`React.lazy`) when convenient.
 - Below `lg` (1024px) the member dashboard shows `MobileSectionSelector` (chips for every section, sub-sections expanded) above the content, and the admin dashboard uses the slide-in `AdminMobileMenu` (Auctions expands `AuctionSubmenu`, shared with the desktop sidebar). The mobile layouts were not part of the approved design — check them on a phone.
 
 ## Backend (`backend/`)

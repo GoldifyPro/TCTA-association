@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import type { ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppProvider } from './AppContext'
@@ -23,8 +24,10 @@ import ApplicationStatus from './pages/ApplicationStatus'
 import PaymentScreen from './pages/PaymentScreen'
 import MembershipActive from './pages/MembershipActive'
 import CertificateVerify from './pages/CertificateVerify'
-import Dashboard from './pages/Dashboard'
-import AdminDashboard from './pages/AdminDashboard'
+
+// Dashboards are only reachable after login, so they load as separate chunks.
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 
 const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['home', Home],
@@ -79,11 +82,23 @@ function AppShell() {
         ))}
         <Route
           path={PAGE_PATHS.dashboard}
-          element={<RequireRole role="MEMBER"><Dashboard onLogout={handleLogout} /></RequireRole>}
+          element={
+            <RequireRole role="MEMBER">
+              <Suspense fallback={null}>
+                <Dashboard onLogout={handleLogout} />
+              </Suspense>
+            </RequireRole>
+          }
         />
         <Route
           path={PAGE_PATHS['admin-dashboard']}
-          element={<RequireRole role="ADMIN"><AdminDashboard onLogout={handleLogout} /></RequireRole>}
+          element={
+            <RequireRole role="ADMIN">
+              <Suspense fallback={null}>
+                <AdminDashboard onLogout={handleLogout} />
+              </Suspense>
+            </RequireRole>
+          }
         />
         <Route path="*" element={<Navigate to={PAGE_PATHS.home} replace />} />
       </Routes>

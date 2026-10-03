@@ -77,8 +77,8 @@ describe('auth', () => {
   it('logs a member in and shows the member dashboard', async () => {
     renderAt('/dashboard')
     submitLogin('member@example.com', 'secret')
-    await waitFor(() => expect(screen.queryByText(LOGIN_TEXT)).not.toBeInTheDocument())
-    expect(screen.getByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
+    expect(screen.queryByText(LOGIN_TEXT)).not.toBeInTheDocument()
     expect(loadSession()?.user.role).toBe('MEMBER')
   })
 
@@ -86,7 +86,7 @@ describe('auth', () => {
     renderAt('/dashboard')
     submitLogin('admin@tcta.or.tz', 'admin123')
     await waitFor(() => expect(currentPath()).toBe('/admin'))
-    expect(screen.getByText('Admin Overview')).toBeInTheDocument()
+    expect(await screen.findByText('Admin Overview')).toBeInTheDocument()
     expect(screen.getByText('admin@tcta.or.tz')).toBeInTheDocument()
   })
 
@@ -97,16 +97,17 @@ describe('auth', () => {
     expect(screen.queryByText('Admin Overview')).not.toBeInTheDocument()
   })
 
-  it('restores the session on reload', () => {
+  it('restores the session on reload', async () => {
     signInAs('MEMBER')
     renderAt('/dashboard')
+    expect(await screen.findByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
     expect(screen.queryByText(LOGIN_TEXT)).not.toBeInTheDocument()
   })
 
-  it('signs out, clears the session and returns home', () => {
+  it('signs out, clears the session and returns home', async () => {
     signInAs('ADMIN')
     renderAt('/admin')
-    fireEvent.click(screen.getByRole('button', { name: 'Sign Out' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign Out' }))
     expect(currentPath()).toBe('/')
     expect(loadSession()).toBeNull()
   })
