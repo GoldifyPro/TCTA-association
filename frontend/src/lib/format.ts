@@ -13,6 +13,7 @@ import type {
   PublicationStatus,
   StaffRole,
   StaffStatus,
+  TraderStatus,
   VerificationStatus,
 } from '../api/types'
 
@@ -84,6 +85,23 @@ export const formatPricePerKg = (n: number) => `${formatNumber(n)} TZS/kg`
 
 /** `2000000` → `TZS 2,000,000` */
 export const formatTzs = (n: number) => `TZS ${formatNumber(n)}`
+
+/** `Coastal Cashew Traders Ltd` → `CC` */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word[0].toUpperCase())
+    .join('')
+}
+
+export const MEMBER_STATUS_LABELS: Record<TraderStatus, string> = {
+  ACTIVE: 'Active Member',
+  PENDING: 'Pending Approval',
+  INACTIVE: 'Inactive Member',
+  SUSPENDED: 'Suspended Member',
+}
 
 export const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
   QUALITY_ISSUE: 'Quality Issue',

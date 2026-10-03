@@ -10,8 +10,8 @@ import type { Claim } from '../api/types'
 import { ApiError } from '../api/client'
 import { createClaim } from '../api/claims'
 import { RESOURCES } from '../api/resources'
-import { useList } from '../api/useList'
-import { ListStatus } from '../components/Loaded'
+import { useResource } from '../api/useResource'
+import { ResourceStatus } from '../components/Loaded'
 import AccountSection from './member-dashboard/sections/AccountSection'
 import CertificatesSection from './member-dashboard/sections/CertificatesSection'
 import SalesCatalogueSection from './member-dashboard/sections/SalesCatalogueSection'
@@ -35,7 +35,9 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<Section>('ongoing-auctions')
   const [showCert, setShowCert] = useState<CertificateType>(null)
   const [previewDoc, setPreviewDoc] = useState<string | null>(null)
-  const myClaims = useList(RESOURCES.myClaims)
+  const profile = useResource(RESOURCES.myProfile)
+  const businessName = profile.status === 'success' ? profile.data.businessName : ''
+  const myClaims = useResource(RESOURCES.myClaims)
   const [newClaims, setNewClaims] = useState<Claim[]>([])
   const [claimForm, setClaimForm] = useState<ClaimForm>(EMPTY_CLAIM_FORM)
   const [claimSubmitted, setClaimSubmitted] = useState(false)
@@ -71,7 +73,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#ffffff' }}>
-      <DashboardHeader onLogout={onLogout} />
+      <DashboardHeader memberName={businessName} onLogout={onLogout} />
 
       <div className="flex flex-1">
         <DashboardSidebar section={section} onSelect={selectSection} />
@@ -80,7 +82,11 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
           <div className="max-w-4xl mx-auto px-6 py-8">
             <MobileSectionSelector section={section} onSelect={selectSection} />
 
-            {section === 'account' && <AccountSection />}
+            {section === 'account' && (
+              <ResourceStatus state={profile} onRetry={profile.reload}>
+                {data => <AccountSection profile={data} />}
+              </ResourceStatus>
+            )}
             {section === 'certificates' && <CertificatesSection onView={setShowCert} />}
             {section === 'sales-catalogue' && <SalesCatalogueSection />}
             {section === 'upcoming-auctions' && <UpcomingAuctionsSection />}
@@ -94,9 +100,9 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
             {section === 'documents' && <DocumentsSection onPreview={setPreviewDoc} />}
             {section === 'payments' && <PaymentsSection />}
             {section === 'claims' && (
-              <ListStatus state={myClaims} onRetry={myClaims.reload}>
+              <ResourceStatus state={myClaims} onRetry={myClaims.reload}>
                 {loaded => <ClaimsSection claims={[...loaded, ...newClaims]} onLodgeClaim={() => selectSection('new-claim')} />}
-              </ListStatus>
+              </ResourceStatus>
             )}
             {section === 'new-claim' && (
               <NewClaimSection
@@ -119,7 +125,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
       </div>
 
       {previewDoc && <DocumentPreviewModal file={previewDoc} onClose={() => setPreviewDoc(null)} />}
-      {showCert && <CertificateModal type={showCert} onClose={() => setShowCert(null)} />}
+      {showCert && <CertificateModal type={showCert} companyName={businessName} onClose={() => setShowCert(null)} />}
     </div>
   )
 }

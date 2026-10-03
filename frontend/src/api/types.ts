@@ -37,6 +37,18 @@ export interface Trader {
   joinDate: ISODate
 }
 
+/** The signed-in member's own record (`GET /api/traders/me/`). */
+export interface MemberProfile {
+  memberId: string
+  businessName: string
+  status: TraderStatus
+  season: number
+  validUntil: ISODate
+  location: string
+  country: string
+  joinDate: ISODate
+}
+
 export type VerificationStatus = 'VERIFIED' | 'PENDING'
 
 export interface TraderVerification {

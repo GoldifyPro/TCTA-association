@@ -1,4 +1,7 @@
-export default function AccountSection() {
+import type { MemberProfile } from '../../../api/types'
+import { MEMBER_STATUS_LABELS, formatDateLong, formatMonthYear, initials } from '../../../lib/format'
+
+export default function AccountSection({ profile }: { profile: MemberProfile }) {
   return (
     <div>
       <h1
@@ -18,11 +21,11 @@ export default function AccountSection() {
             className="w-20 h-20 rounded-full flex items-center justify-center text-white font-bold text-3xl"
             style={{ backgroundColor: '#C49228' }}
           >
-            CC
+            {initials(profile.businessName)}
           </div>
           <div>
-            <h2 className="text-xl font-bold mb-1">Coastal Cashew Traders Ltd</h2>
-            <p style={{ color: '#80B295' }}>Active Member • 2026 Season</p>
+            <h2 className="text-xl font-bold mb-1">{profile.businessName}</h2>
+            <p style={{ color: '#80B295' }}>{MEMBER_STATUS_LABELS[profile.status]} • {profile.season} Season</p>
           </div>
         </div>
       </div>
@@ -36,20 +39,20 @@ export default function AccountSection() {
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Status</p>
               <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ backgroundColor: '#C9E5D4', color: '#1B3D2B' }}>
-                ACTIVE
+                {profile.status}
               </span>
             </div>
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Member ID</p>
-              <p className="text-sm" style={{ color: '#1A1714' }}>TCTA-MEM-2026-00025</p>
+              <p className="text-sm" style={{ color: '#1A1714' }}>{profile.memberId}</p>
             </div>
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Season</p>
-              <p className="text-sm" style={{ color: '#1A1714' }}>2026 Season</p>
+              <p className="text-sm" style={{ color: '#1A1714' }}>{profile.season} Season</p>
             </div>
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Valid Until</p>
-              <p className="text-sm" style={{ color: '#1A1714' }}>31 December 2026</p>
+              <p className="text-sm" style={{ color: '#1A1714' }}>{formatDateLong(profile.validUntil)}</p>
             </div>
           </div>
         </div>
@@ -60,15 +63,15 @@ export default function AccountSection() {
           <div className="space-y-4">
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Business Name</p>
-              <p className="text-sm" style={{ color: '#1A1714' }}>Coastal Cashew Traders Ltd</p>
+              <p className="text-sm" style={{ color: '#1A1714' }}>{profile.businessName}</p>
             </div>
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Location</p>
-              <p className="text-sm" style={{ color: '#1A1714' }}>Mtwara, Tanzania</p>
+              <p className="text-sm" style={{ color: '#1A1714' }}>{profile.location}, {profile.country}</p>
             </div>
             <div>
               <p className="text-xs font-semibold mb-1" style={{ color: '#746C64' }}>Join Date</p>
-              <p className="text-sm" style={{ color: '#1A1714' }}>January 2026</p>
+              <p className="text-sm" style={{ color: '#1A1714' }}>{formatMonthYear(profile.joinDate)}</p>
             </div>
           </div>
         </div>

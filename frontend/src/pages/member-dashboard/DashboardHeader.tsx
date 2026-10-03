@@ -1,6 +1,7 @@
 import { useNav } from '../../navigation'
+import { initials } from '../../lib/format'
 
-export default function DashboardHeader({ onLogout }: { onLogout?: () => void }) {
+export default function DashboardHeader({ memberName, onLogout }: { memberName: string; onLogout?: () => void }) {
   const navigate = useNav()
 
   return (
@@ -32,7 +33,7 @@ export default function DashboardHeader({ onLogout }: { onLogout?: () => void })
           className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold"
           style={{ backgroundColor: '#1B3D2B' }}
         >
-          CC
+          {initials(memberName)}
         </div>
         <button
           onClick={onLogout}

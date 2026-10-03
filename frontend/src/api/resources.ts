@@ -8,6 +8,7 @@ import type {
   CooperativeUnion,
   Exhibition,
   MemberDocument,
+  MemberProfile,
   MemberUpdate,
   OngoingAuction,
   Payment,
@@ -18,17 +19,20 @@ import type {
   UpcomingAuction,
 } from './types'
 
-/** A collection endpoint (path under `/api`) plus the sample data used in mock mode. */
-export interface ListResource<T> {
+/** An endpoint (path under `/api`) plus the sample data used in mock mode. `list` endpoints may be paginated. */
+export interface Resource<T> {
   path: string
-  mock: () => T[]
+  mock: () => T
+  list: boolean
 }
 
-const list = <T>(path: string, mock: () => T[]): ListResource<T> => ({ path, mock })
+const list = <T>(path: string, mock: () => T[]): Resource<T[]> => ({ path, mock, list: true })
+const item = <T>(path: string, mock: () => T): Resource<T> => ({ path, mock, list: false })
 
 // Some admin resources share an endpoint with the member one but use the
 // approved design's own sample rows in mock mode.
 export const RESOURCES = {
+  myProfile: item<MemberProfile>('/traders/me/', () => mocks.MOCK_MEMBER_PROFILE),
   traders: list<Trader>('/traders/', () => mocks.MOCK_TRADERS),
   verifications: list<TraderVerification>('/traders/verifications/', () => mocks.MOCK_VERIFICATIONS),
   myDocuments: list<MemberDocument>('/traders/me/documents/', () => mocks.MOCK_MEMBER_DOCUMENTS),

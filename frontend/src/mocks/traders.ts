@@ -1,6 +1,17 @@
-import type { MemberDocument, Trader, TraderVerification } from '../api/types'
+import type { MemberDocument, MemberProfile, Trader, TraderVerification } from '../api/types'
 
 export const CURRENT_MEMBER_ID = 'TCTA-MEM-2026-00025'
+
+export const MOCK_MEMBER_PROFILE: MemberProfile = {
+  memberId: CURRENT_MEMBER_ID,
+  businessName: 'Coastal Cashew Traders Ltd',
+  status: 'ACTIVE',
+  season: 2026,
+  validUntil: '2026-12-31',
+  location: 'Mtwara',
+  country: 'Tanzania',
+  joinDate: '2026-01-15',
+}
 
 export const MOCK_TRADERS: Trader[] = [
   { memberId: 'TCTA-MEM-2026-00025', businessName: 'Coastal Cashew Traders Ltd', contactPerson: 'Ahmed Hassan', phone: '+255 654 321 098', location: 'Mtwara', status: 'ACTIVE', joinDate: '2026-01-15' },

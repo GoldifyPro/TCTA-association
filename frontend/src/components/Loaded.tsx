@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
-import type { ListResource } from '../api/resources'
-import { useList } from '../api/useList'
-import type { ListState } from '../api/useList'
+import type { Resource } from '../api/resources'
+import { useResource } from '../api/useResource'
+import type { ResourceState } from '../api/useResource'
 
-export function ListStatus<T>({
+export function ResourceStatus<T>({
   state,
   onRetry,
   children,
 }: {
-  state: ListState<T>
+  state: ResourceState<T>
   onRetry: () => void
-  children: (items: T[]) => ReactNode
+  children: (data: T) => ReactNode
 }) {
   if (state.status === 'success') return children(state.data)
   if (state.status === 'loading') {
@@ -30,8 +30,8 @@ export function ListStatus<T>({
   )
 }
 
-/** Loads a list resource and renders `children` with the items, or a loading/error state. */
-export default function Loaded<T>({ resource, children }: { resource: ListResource<T>; children: (items: T[]) => ReactNode }) {
-  const state = useList(resource)
-  return <ListStatus state={state} onRetry={state.reload}>{children}</ListStatus>
+/** Loads a resource and renders `children` with its data, or a loading/error state. */
+export default function Loaded<T>({ resource, children }: { resource: Resource<T>; children: (data: T) => ReactNode }) {
+  const state = useResource(resource)
+  return <ResourceStatus state={state} onRetry={state.reload}>{children}</ResourceStatus>
 }
