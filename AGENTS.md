@@ -26,7 +26,8 @@ npm test           # vitest
 - Components navigate with `useNav()` (`navigate('about')` — takes a `Page` key, not a URL, and scrolls to top) and get the current page with `useCurrentPage()`, both from `src/navigation.ts`. Shared registration/certificate state comes from `useAppCtx()` in `src/AppContext.tsx`. Don't import from `App.tsx` (avoids circular imports).
 - `/dashboard` and `/admin` render without Navbar/Footer and show `Login` when the user isn't logged in.
 - Production hosting must serve `index.html` for every path (SPA fallback), otherwise deep links like `/about` 404 on refresh. Vite's dev and preview servers already do this.
-- `src/pages/` — one file per page. Data is hard-coded inside each page; there is no API client yet and the frontend does not call the backend.
+- `src/pages/` — one file per page. Data is hard-coded inside each page/section; there is no API client yet and the frontend does not call the backend.
+- Dashboards are split by section. `pages/Dashboard.tsx` (member) and `pages/AdminDashboard.tsx` hold only the selected-section state and layout; the pieces live in `pages/member-dashboard/` and `pages/admin-dashboard/`: `sections/*Section.tsx` (one per sidebar entry), header, sidebar, mobile menu/selector, modals, `navItems.tsx` (sidebar entries) and `types.ts` (the `Section` / `AdminSection` unions). To add a dashboard section: add the key to the union, an entry to `navItems.tsx`, a `sections/` component, and a `{section === '...' && <X />}` line in the parent. Sections are presentational; state shared between sections (e.g. member claims) stays in the parent and is passed as props.
 - `src/components/` — `Navbar`, `Footer` (site layout) and `Reveal` (scroll-in animation). `src/hooks/useGlobalReveal.ts` animates `.reveal-section` / `.reveal-card` elements.
 - `src/types.ts` — shared types (`Page`, `AppStage`, `RegFormData`, `Director`).
 - `public/` — static files served from `/` (images are referenced as `/cahsnuts_image1.webp`, etc.).
@@ -34,12 +35,13 @@ npm test           # vitest
 
 Styling: Tailwind utility classes plus many inline `style={{}}` objects with hard-coded brand colours (e.g. `#1B3D2B` green, `#E0D8CE` border). Global CSS goes in `src/index.css` (keep `@import 'tailwindcss';` first). There is no Tailwind or PostCSS config file.
 
-Tests: `src/pages/pages.test.tsx` renders every page (inside a `MemoryRouter`); `src/App.test.tsx` covers routing (deep links, unknown-path redirect, navbar navigation, login gates). Setup (`src/tests/setup.ts`) mocks `matchMedia`, `IntersectionObserver` and `scrollTo`, and clears `localStorage` after each test. The suite must stay green.
+Tests: `src/pages/pages.test.tsx` renders every page (inside a `MemoryRouter`); `src/App.test.tsx` covers routing (deep links, unknown-path redirect, navbar navigation, login gates); `src/pages/dashboards.test.tsx` covers dashboard section switching, the claim flow and the document preview. Setup (`src/tests/setup.ts`) mocks `matchMedia`, `IntersectionObserver` and `scrollTo`, and clears `localStorage` after each test. The suite must stay green.
 
 ### Known frontend issues (not yet fixed)
 
 - **Auth is a client-side demo.** `Login.tsx` hard-codes `admin@tcta.or.tz` / `admin123` and accepts any other email/password as a member; login state is `localStorage` flags read in `App.tsx`. Replace with backend auth before going live.
-- `Dashboard.tsx` (~1,340 lines) and `AdminDashboard.tsx` (~1,030 lines) hold every section inline; split into per-section components without changing markup. Dashboard sections are not yet in the URL.
+- **Member dashboard is blank below the top bar on screens narrower than `lg` (1024px):** its sidebar and `<main>` both have `hidden lg:block`, so the `MobileSectionSelector` inside `<main>` is never visible either. Needs a design decision before fixing.
+- Dashboard sections are not yet in the URL (refresh returns to the default section).
 - The JS bundle is ~520 KB (one chunk); add route-level code splitting (`React.lazy`) when convenient.
 - On mobile, the admin "Auctions" menu item shows an empty section (no submenu, unlike desktop).
 

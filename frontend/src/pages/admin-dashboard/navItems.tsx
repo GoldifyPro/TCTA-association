@@ -1,0 +1,21 @@
+import type { ReactNode } from 'react'
+import { FaBook, FaBoxes, FaBuilding, FaCamera, FaChartLine, FaClipboard, FaCog, FaFileAlt, FaGavel, FaNewspaper, FaUsers } from 'react-icons/fa'
+import type { AdminSection } from './types'
+
+export const NAV_ITEMS: { key: AdminSection; label: string; icon: ReactNode }[] = [
+  { key: 'overview', label: 'Dashboard', icon: <FaChartLine /> },
+  { key: 'verification', label: 'Document Verification', icon: <FaFileAlt /> },
+  { key: 'traders', label: 'Registered Traders', icon: <FaUsers /> },
+  { key: 'claims', label: 'Claims', icon: <FaFileAlt /> },
+  { key: 'catalogue', label: 'Sales Catalogue', icon: <FaBook /> },
+  { key: 'auctions', label: 'Auctions', icon: <FaGavel /> },
+  { key: 'unions', label: 'Cooperative Unions', icon: <FaBuilding /> },
+  { key: 'quantity-sold', label: 'Quantity Sold', icon: <FaBoxes /> },
+  { key: 'statistics', label: 'Statistics', icon: <FaChartLine /> },
+  { key: 'bulletins', label: 'Marketing Bulletins', icon: <FaNewspaper /> },
+  { key: 'exhibitions', label: 'Exhibitions', icon: <FaCamera /> },
+  { key: 'announcements', label: 'Announcements', icon: <FaNewspaper /> },
+  { key: 'reports', label: 'Reports', icon: <FaClipboard /> },
+  { key: 'users', label: 'User Management', icon: <FaUsers /> },
+  { key: 'settings', label: 'Settings', icon: <FaCog /> },
+]
