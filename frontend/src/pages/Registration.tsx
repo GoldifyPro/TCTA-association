@@ -1,0 +1,543 @@
+import { useState, useRef } from 'react'
+import { useNav, useAppCtx } from '../App'
+import type { Director } from '../types'
+
+const steps = ['Company Information', 'Directors', 'Documents', 'Review & Submit']
+
+const requiredDocs = [
+  { key: 'cert', label: 'Certificate of Registration' },
+  { key: 'tin', label: 'TIN Certificate' },
+  { key: 'license', label: 'Business License' },
+  { key: 'dirId', label: 'Director Identification Document' },
+  { key: 'other', label: 'Other Relevant Documents' },
+]
+
+function DocUploadStep({ regData, requiredDocs, toggleDoc }: {
+  regData: any, requiredDocs: { key: string; label: string }[], toggleDoc: (key: string) => void
+}) {
+  const [activeKey, setActiveKey] = useState<string | null>(null)
+  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({})
+
+  const handleUploadClick = (key: string) => {
+    setActiveKey(key)
+  }
+
+  const handleFileChange = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      toggleDoc(key)
+      setActiveKey(null)
+    }
+  }
+
+  const handleSimulatedConfirm = (key: string) => {
+    toggleDoc(key)
+    setActiveKey(null)
+  }
+
+  return (
+    <div>
+      <h2 className="text-xl font-bold mb-2" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
+        Step 3 — Required Documents
+      </h2>
+      <p className="text-sm mb-8" style={{ color: '#3D3830' }}>
+        Upload the required documents. All marked documents must be provided.
+      </p>
+      <div className="space-y-4">
+        {requiredDocs.map(doc => (
+          <div key={doc.key}>
+            <div
+              className="flex items-center justify-between p-5 rounded-lg transition-colors"
+              style={{
+                border: `1.5px solid ${regData.docs[doc.key] ? '#1B3D2B' : '#E0D8CE'}`,
+                backgroundColor: regData.docs[doc.key] ? '#EBF4EE' : 'white',
+              }}
+            >
+              <div className="flex items-start gap-4">
+                <div className="shrink-0 mt-0.5">
+                  {regData.docs[doc.key] ? (
+                    <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ backgroundColor: '#C9E5D4' }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1B3D2B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    </div>
+                  ) : (
+                    <div className="w-7 h-7 rounded flex items-center justify-center" style={{ backgroundColor: '#F4F4F4' }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#746C64" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                      </svg>
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-medium" style={{ color: '#1A1714' }}>{doc.label}</p>
+                  {regData.docs[doc.key] && (
+                    <p className="text-xs mt-0.5" style={{ color: '#2D6045' }}>{regData.docs[doc.key]}</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                {regData.docs[doc.key] && (
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ backgroundColor: '#C9E5D4', color: '#1B3D2B' }}>
+                    Uploaded ✓
+                  </span>
+                )}
+                <button
+                  onClick={() => regData.docs[doc.key] ? toggleDoc(doc.key) : handleUploadClick(doc.key)}
+                  className="text-xs px-4 py-2 rounded font-medium"
+                  style={{
+                    backgroundColor: regData.docs[doc.key] ? '#F4F4F4' : '#1B3D2B',
+                    color: regData.docs[doc.key] ? '#3D3830' : 'white',
+                    border: regData.docs[doc.key] ? '1px solid #E0D8CE' : 'none',
+                  }}
+                >
+                  {regData.docs[doc.key] ? 'Remove' : 'Upload'}
+                </button>
+              </div>
+            </div>
+
+            {/* Inline upload zone */}
+            {activeKey === doc.key && (
+              <div className="mt-2 rounded-lg overflow-hidden" style={{ border: '1.5px dashed #1B3D2B' }}>
+                <label
+                  htmlFor={`file-${doc.key}`}
+                  className="flex flex-col items-center justify-center gap-2 py-8 cursor-pointer transition-colors"
+                  style={{ backgroundColor: '#F7FAF8' }}
+                >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center mb-1" style={{ backgroundColor: '#EBF4EE' }}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B3D2B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                      <polyline points="14 2 14 8 20 8"/>
+                      <path d="M12 18v-6M9 15l3-3 3 3"/>
+                    </svg>
+                  </div>
+                  <p className="text-sm font-medium" style={{ color: '#1B3D2B' }}>Click to upload file</p>
+                  <p className="text-xs" style={{ color: '#746C64' }}>PDF, JPEG or PNG · max 10MB</p>
+                  <input
+                    id={`file-${doc.key}`}
+                    type="file"
+                    className="hidden"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    ref={el => { fileRefs.current[doc.key] = el }}
+                    onChange={e => handleFileChange(doc.key, e)}
+                  />
+                </label>
+                <div className="flex items-center justify-between px-5 py-3" style={{ backgroundColor: '#F0F0EE', borderTop: '1px solid #E0D8CE' }}>
+                  <p className="text-xs" style={{ color: '#746C64' }}>No backend — click below to simulate</p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setActiveKey(null)}
+                      className="text-xs px-3 py-1.5 rounded font-medium"
+                      style={{ border: '1px solid #E0D8CE', color: '#3D3830' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => handleSimulatedConfirm(doc.key)}
+                      className="text-xs px-3 py-1.5 rounded font-medium text-white"
+                      style={{ backgroundColor: '#1B3D2B' }}
+                    >
+                      Upload
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-6 rounded-lg p-4 flex items-center gap-3" style={{ backgroundColor: '#FAF0D4', border: '1px solid #D9B060' }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A5C10" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <p className="text-xs" style={{ color: '#7A5C10' }}>
+          This is a prototype — clicking "Upload" opens the upload zone. Use "Simulate Upload" to confirm without a real file.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+const inputClass = "w-full px-4 py-3 rounded text-sm outline-none transition-colors bg-white"
+const inputStyle = { border: '1.5px solid #E0D8CE' }
+const labelClass = "block text-xs font-semibold mb-2"
+const labelStyle = { color: '#3D3830' }
+
+export default function Registration() {
+  const navigate = useNav()
+  const { regData, setRegData, setAppStage } = useAppCtx()
+  const [step, setStep] = useState(0)
+
+  const updateField = (field: string, value: string) =>
+    setRegData({ ...regData, [field]: value })
+
+  const updateDirector = (i: number, field: keyof Director, val: string) => {
+    const dirs = [...regData.directors]
+    dirs[i] = { ...dirs[i], [field]: val }
+    setRegData({ ...regData, directors: dirs })
+  }
+
+  const addDirector = () =>
+    setRegData({ ...regData, directors: [...regData.directors, { name: '', contact: '' }] })
+
+  const removeDirector = (i: number) => {
+    const dirs = regData.directors.filter((_, idx) => idx !== i)
+    setRegData({ ...regData, directors: dirs.length ? dirs : [{ name: '', contact: '' }] })
+  }
+
+  const toggleDoc = (key: string) => {
+    const docs = { ...regData.docs }
+    if (docs[key]) delete docs[key]
+    else docs[key] = `document-${key}.pdf`
+    setRegData({ ...regData, docs })
+  }
+
+  const handleSubmit = () => {
+    setAppStage('submitted')
+    navigate('app-status')
+  }
+
+  const inputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    (e.target.style.borderColor = '#1B3D2B')
+  const inputBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    (e.target.style.borderColor = '#E0D8CE')
+
+  return (
+    <div className="pt-16 min-h-screen" style={{ backgroundColor: '#ffffff' }}>
+      {/* Header */}
+      <div style={{ backgroundColor: '#1B3D2B' }} className="py-14">
+        <div className="max-w-3xl mx-auto px-6">
+          <h1 className="text-3xl font-bold text-white mb-2" style={{ fontFamily: 'Lora, Georgia, serif' }}>
+            Membership Application
+          </h1>
+          <p className="text-sm" style={{ color: '#A2CCB5' }}>
+            TCTA Limited — Complete all steps to submit your application
+          </p>
+        </div>
+      </div>
+
+      {/* Progress */}
+      <div className="bg-white border-b" style={{ borderColor: '#E0D8CE' }}>
+        <div className="max-w-3xl mx-auto px-6 py-5">
+          <div className="flex items-center justify-between">
+            {steps.map((s, i) => (
+              <div key={i} className="flex items-center gap-2 flex-1">
+                <div className="flex items-center gap-2 shrink-0">
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                    style={{
+                      backgroundColor: i < step ? '#1B3D2B' : i === step ? '#C49228' : '#E0D8CE',
+                      color: i <= step ? 'white' : '#746C64',
+                    }}
+                  >
+                    {i < step ? '✓' : i + 1}
+                  </div>
+                  <span
+                    className="text-xs font-medium hidden sm:block"
+                    style={{ color: i === step ? '#1B3D2B' : '#746C64' }}
+                  >
+                    {s}
+                  </span>
+                </div>
+                {i < steps.length - 1 && (
+                  <div
+                    className="flex-1 h-0.5 mx-2"
+                    style={{ backgroundColor: i < step ? '#1B3D2B' : '#E0D8CE' }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-3xl mx-auto px-6 py-12">
+
+        {/* STEP 1: Company Info */}
+        {step === 0 && (
+          <div>
+            <h2 className="text-xl font-bold mb-2" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
+              Step 1 — Company Information
+            </h2>
+            <p className="text-sm mb-8" style={{ color: '#3D3830' }}>
+              Enter the details of the company applying for TCTA membership.
+            </p>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="md:col-span-2">
+                  <label className={labelClass} style={labelStyle}>Company Name *</label>
+                  <input
+                    type="text" value={regData.companyName}
+                    onChange={e => updateField('companyName', e.target.value)}
+                    onFocus={inputFocus} onBlur={inputBlur}
+                    className={inputClass} style={inputStyle}
+                    placeholder="e.g. Coastal Cashew Traders Ltd"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} style={labelStyle}>BRELA Registration Number *</label>
+                  <input
+                    type="text" value={regData.brelaNumber}
+                    onChange={e => updateField('brelaNumber', e.target.value)}
+                    onFocus={inputFocus} onBlur={inputBlur}
+                    className={inputClass} style={inputStyle}
+                    placeholder="e.g. 12345678"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} style={labelStyle}>TIN Number *</label>
+                  <input
+                    type="text" value={regData.tinNumber}
+                    onChange={e => updateField('tinNumber', e.target.value)}
+                    onFocus={inputFocus} onBlur={inputBlur}
+                    className={inputClass} style={inputStyle}
+                    placeholder="e.g. 123-456-789"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className={labelClass} style={labelStyle}>Office Location / Address *</label>
+                  <input
+                    type="text" value={regData.location}
+                    onChange={e => updateField('location', e.target.value)}
+                    onFocus={inputFocus} onBlur={inputBlur}
+                    className={inputClass} style={inputStyle}
+                    placeholder="e.g. Mtwara, Tanzania"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} style={labelStyle}>Company Phone Number *</label>
+                  <input
+                    type="tel" value={regData.contactPhone}
+                    onChange={e => updateField('contactPhone', e.target.value)}
+                    onFocus={inputFocus} onBlur={inputBlur}
+                    className={inputClass} style={inputStyle}
+                    placeholder="+255 ..."
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} style={labelStyle}>Company Email Address</label>
+                  <input
+                    type="email" value={regData.contactEmail}
+                    onChange={e => updateField('contactEmail', e.target.value)}
+                    onFocus={inputFocus} onBlur={inputBlur}
+                    className={inputClass} style={inputStyle}
+                    placeholder="company@email.com"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: Directors */}
+        {step === 1 && (
+          <div>
+            <h2 className="text-xl font-bold mb-2" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
+              Step 2 — Directors
+            </h2>
+            <p className="text-sm mb-8" style={{ color: '#3D3830' }}>
+              Provide details of the company's directors.
+            </p>
+            <div className="space-y-6">
+              {regData.directors.map((dir, i) => (
+                <div
+                  key={i}
+                  className="rounded-lg p-6"
+                  style={{ backgroundColor: 'white', border: '1px solid #E0D8CE' }}
+                >
+                  <div className="flex items-center justify-between mb-5">
+                    <h3 className="font-semibold text-sm" style={{ color: '#1B3D2B' }}>
+                      Director {i + 1}
+                    </h3>
+                    {regData.directors.length > 1 && (
+                      <button
+                        onClick={() => removeDirector(i)}
+                        className="text-xs px-3 py-1 rounded"
+                        style={{ color: '#dc2626', border: '1px solid #fecaca', backgroundColor: '#fff5f5' }}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                      <label className={labelClass} style={labelStyle}>Full Name *</label>
+                      <input
+                        type="text" value={dir.name}
+                        onChange={e => updateDirector(i, 'name', e.target.value)}
+                        onFocus={inputFocus} onBlur={inputBlur}
+                        className={inputClass} style={inputStyle}
+                        placeholder="Director's full name"
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass} style={labelStyle}>Contact Number *</label>
+                      <input
+                        type="tel" value={dir.contact}
+                        onChange={e => updateDirector(i, 'contact', e.target.value)}
+                        onFocus={inputFocus} onBlur={inputBlur}
+                        className={inputClass} style={inputStyle}
+                        placeholder="+255 ..."
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-5">
+                    <label className={labelClass} style={labelStyle}>Director Photo</label>
+                    <div
+                      className="rounded-lg p-6 text-center cursor-pointer transition-colors"
+                      style={{ border: '2px dashed #E0D8CE', backgroundColor: '#F4F4F4' }}
+                    >
+                      <div className="text-2xl mb-2">📷</div>
+                      <p className="text-xs font-medium" style={{ color: '#3D3830' }}>Click to upload photo</p>
+                      <p className="text-xs mt-1" style={{ color: '#746C64' }}>JPEG or PNG, max 5MB</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <button
+                onClick={addDirector}
+                className="flex items-center gap-2 px-5 py-3 rounded text-sm font-semibold"
+                style={{ border: '1.5px dashed #1B3D2B', color: '#1B3D2B', backgroundColor: '#EBF4EE' }}
+              >
+                + Add Another Director
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: Documents */}
+        {step === 2 && (
+          <DocUploadStep
+            regData={regData}
+            requiredDocs={requiredDocs}
+            toggleDoc={toggleDoc}
+          />
+        )}
+
+        {/* STEP 4: Review */}
+        {step === 3 && (
+          <div>
+            <h2 className="text-xl font-bold mb-2" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
+              Step 4 — Review Your Application
+            </h2>
+            <p className="text-sm mb-8" style={{ color: '#3D3830' }}>
+              Review all information before submitting. You can edit any section before submitting.
+            </p>
+            <div className="space-y-5">
+              {/* Company */}
+              <div className="rounded-lg p-6 bg-white" style={{ border: '1px solid #E0D8CE' }}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold" style={{ color: '#1B3D2B' }}>Company Information</h3>
+                  <button onClick={() => setStep(0)} className="text-xs font-medium" style={{ color: '#C49228' }}>Edit</button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  {[
+                    ['Company Name', regData.companyName || '—'],
+                    ['BRELA Number', regData.brelaNumber || '—'],
+                    ['TIN Number', regData.tinNumber || '—'],
+                    ['Location', regData.location || '—'],
+                    ['Phone', regData.contactPhone || '—'],
+                    ['Email', regData.contactEmail || '—'],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <p className="text-xs font-medium mb-0.5" style={{ color: '#746C64' }}>{k}</p>
+                      <p className="font-medium" style={{ color: '#1A1714' }}>{v}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {/* Directors */}
+              <div className="rounded-lg p-6 bg-white" style={{ border: '1px solid #E0D8CE' }}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold" style={{ color: '#1B3D2B' }}>Directors ({regData.directors.length})</h3>
+                  <button onClick={() => setStep(1)} className="text-xs font-medium" style={{ color: '#C49228' }}>Edit</button>
+                </div>
+                <div className="space-y-3">
+                  {regData.directors.map((d, i) => (
+                    <div key={i} className="flex items-center gap-4 text-sm">
+                      <div
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+                        style={{ backgroundColor: '#1B3D2B' }}
+                      >
+                        {i + 1}
+                      </div>
+                      <div>
+                        <p className="font-medium" style={{ color: '#1A1714' }}>{d.name || '—'}</p>
+                        <p className="text-xs" style={{ color: '#746C64' }}>{d.contact || '—'}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {/* Documents */}
+              <div className="rounded-lg p-6 bg-white" style={{ border: '1px solid #E0D8CE' }}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold" style={{ color: '#1B3D2B' }}>Documents</h3>
+                  <button onClick={() => setStep(2)} className="text-xs font-medium" style={{ color: '#C49228' }}>Edit</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {requiredDocs.map(doc => (
+                    <div key={doc.key} className="flex items-center gap-2 text-sm">
+                      {regData.docs[doc.key] ? (
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1B3D2B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                          <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                      ) : (
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#BFBAB4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                          <circle cx="12" cy="12" r="9"/>
+                        </svg>
+                      )}
+                      <span style={{ color: regData.docs[doc.key] ? '#1B3D2B' : '#746C64' }}>{doc.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div
+              className="mt-8 rounded-lg p-5 flex items-start gap-3"
+              style={{ backgroundColor: '#F4F4F4', border: '1px solid #E0D8CE' }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#746C64" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5">
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+              </svg>
+              <p className="text-xs leading-relaxed" style={{ color: '#3D3830' }}>
+                By submitting this application, you confirm that all information provided is accurate
+                and complete to the best of your knowledge. TCTA will review your application and
+                contact you regarding the outcome.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation Buttons */}
+        <div className="flex items-center justify-between mt-10 pt-8" style={{ borderTop: '1px solid #E0D8CE' }}>
+          <button
+            onClick={() => step > 0 ? setStep(step - 1) : navigate('membership')}
+            className="px-6 py-3 rounded text-sm font-medium"
+            style={{ border: '1.5px solid #E0D8CE', color: '#3D3830' }}
+          >
+            {step === 0 ? '← Back to Membership' : '← Previous'}
+          </button>
+          {step < steps.length - 1 ? (
+            <button
+              onClick={() => setStep(step + 1)}
+              className="px-8 py-3 rounded text-white font-semibold text-sm"
+              style={{ backgroundColor: '#1B3D2B' }}
+            >
+              Next: {steps[step + 1]} →
+            </button>
+          ) : (
+            <button
+              onClick={handleSubmit}
+              className="px-8 py-3 rounded text-white font-semibold text-sm"
+              style={{ backgroundColor: '#C49228' }}
+            >
+              Submit Application
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

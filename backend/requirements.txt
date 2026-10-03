@@ -1,0 +1,41 @@
+# Core Django
+Django==4.2.0
+djangorestframework==3.14.0
+django-cors-headers==4.0.0
+python-decouple==3.8
+
+# Database
+psycopg2-binary==2.9.6
+django-extensions==3.2.3
+
+# Authentication
+djangorestframework-simplejwt==5.2.2
+django-filter==23.1
+
+# Payments
+stripe==5.1.1
+
+# Certificate Generation
+weasyprint==59.0
+Pillow==9.5.0
+
+# Background Tasks
+celery==5.2.7
+redis==4.5.4
+
+# Testing
+pytest==7.3.1
+pytest-django==4.5.2
+pytest-cov==4.0.1
+factory-boy==3.2.1
+
+# Development
+black==23.3.0
+flake8==6.0.0
+isort==5.12.0
+django-debug-toolbar==4.0.0
+
+# Production
+gunicorn==20.1.0
+whitenoise==6.4.0
+python-dotenv==1.0.0
