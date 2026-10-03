@@ -1,7 +1,9 @@
-import { MOCK_ADMIN_EXHIBITIONS } from '../../../mocks/content'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Exhibition } from '../../../api/types'
 import { EXHIBITION_STATUS_LABELS, formatDateRange } from '../../../lib/format'
 
-export default function ExhibitionsSection() {
+function ExhibitionsView({ items }: { items: Exhibition[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -16,7 +18,7 @@ export default function ExhibitionsSection() {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {MOCK_ADMIN_EXHIBITIONS.map((exhibition, i) => (
+        {items.map((exhibition, i) => (
           <div key={i} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
             <h3 className="text-sm font-bold mb-2" style={{ color: '#1B3D2B' }}>{exhibition.name}</h3>
             <div className="space-y-2 text-xs">
@@ -40,4 +42,8 @@ export default function ExhibitionsSection() {
       </div>
     </div>
   )
+}
+
+export default function ExhibitionsSection() {
+  return <Loaded resource={RESOURCES.adminExhibitions}>{items => <ExhibitionsView items={items} />}</Loaded>
 }

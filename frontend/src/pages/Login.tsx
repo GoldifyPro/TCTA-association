@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AuthError } from '../api/auth'
+import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import { USE_MOCKS } from '../config'
 
@@ -29,7 +29,7 @@ export default function Login() {
     try {
       await login(email, password)
     } catch (err) {
-      setError(err instanceof AuthError ? err.message : 'Login failed. Please try again.')
+      setError(err instanceof ApiError ? err.message : 'Login failed. Please try again.')
       setSubmitting(false)
     }
   }

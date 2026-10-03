@@ -1,15 +1,17 @@
-import { MOCK_MEMBER_DOCUMENTS } from '../../../mocks/traders'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { MemberDocument } from '../../../api/types'
 import { DOCUMENT_STATUS_LABELS } from '../../../lib/format'
 import StatusBadge from '../StatusBadge'
 
-export default function DocumentsSection({ onPreview }: { onPreview: (file: string) => void }) {
+function DocumentsView({ items, onPreview }: { items: MemberDocument[]; onPreview: (file: string) => void }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
         Documents
       </h1>
       <div className="space-y-3">
-        {MOCK_MEMBER_DOCUMENTS.map((doc, i) => (
+        {items.map((doc, i) => (
           <div
             key={i}
             className="bg-white rounded-lg p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
@@ -49,4 +51,8 @@ export default function DocumentsSection({ onPreview }: { onPreview: (file: stri
       </div>
     </div>
   )
+}
+
+export default function DocumentsSection({ onPreview }: { onPreview: (file: string) => void }) {
+  return <Loaded resource={RESOURCES.myDocuments}>{items => <DocumentsView items={items} onPreview={onPreview} />}</Loaded>
 }

@@ -1,18 +1,26 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import fs from 'node:fs'
 import path from 'node:path'
 
-// Rollup still emits chunks for dynamic imports in dead branches, so with mocks
-// off the demo-login module is swapped for a stub to keep credentials out of dist/.
-function stubMockAuth(): Plugin {
-  const target = path.resolve(__dirname, 'src/mocks/auth.ts')
+// With mocks off, every module in src/mocks is replaced by same-named empty
+// stubs so sample data and demo credentials never reach dist/ (Rollup would
+// otherwise still bundle them, e.g. as chunks for dynamic imports in dead code).
+function stubMocks(): Plugin {
+  const mocksDir = path.resolve(__dirname, 'src/mocks') + path.sep
   return {
-    name: 'stub-mock-auth',
+    name: 'stub-mocks',
     enforce: 'pre',
     load(id) {
-      if (path.resolve(id) !== target) return null
-      return "export function mockLogin() { throw new Error('Mock login is disabled') }"
+      const file = path.resolve(id.split('?')[0])
+      if (!file.startsWith(mocksDir) || path.basename(file) === 'index.ts') return null
+      const source = fs.readFileSync(file, 'utf8')
+      const constants = [...source.matchAll(/^export const (\w+)/gm)].map(m => `export const ${m[1]} = undefined`)
+      const functions = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(
+        m => `export function ${m[1]}() { throw new Error('Mock data is disabled') }`,
+      )
+      return [...constants, ...functions].join('\n')
     },
   }
 }
@@ -22,7 +30,7 @@ export default defineConfig(({ mode }) => {
   const useMocks = env.VITE_USE_MOCKS !== 'false'
 
   return {
-    plugins: [react(), tailwindcss(), ...(useMocks ? [] : [stubMockAuth()])],
+    plugins: [react(), tailwindcss(), ...(useMocks ? [] : [stubMocks()])],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

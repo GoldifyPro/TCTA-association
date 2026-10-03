@@ -1,7 +1,9 @@
-import { MOCK_ADMIN_BULLETINS } from '../../../mocks/content'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Bulletin } from '../../../api/types'
 import { PUBLICATION_STATUS_LABELS, formatDateShort } from '../../../lib/format'
 
-export default function BulletinsSection() {
+function BulletinsView({ items }: { items: Bulletin[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -16,7 +18,7 @@ export default function BulletinsSection() {
         </button>
       </div>
       <div className="space-y-4">
-        {MOCK_ADMIN_BULLETINS.map((bulletin, i) => (
+        {items.map((bulletin, i) => (
           <div key={i} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
             <div className="flex items-center justify-between">
               <div className="flex-1">
@@ -32,4 +34,8 @@ export default function BulletinsSection() {
       </div>
     </div>
   )
+}
+
+export default function BulletinsSection() {
+  return <Loaded resource={RESOURCES.adminBulletins}>{items => <BulletinsView items={items} />}</Loaded>
 }

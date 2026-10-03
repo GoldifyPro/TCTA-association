@@ -1,7 +1,9 @@
-import { MOCK_STAFF_USERS } from '../../../mocks/accounts'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { StaffUser } from '../../../api/types'
 import { STAFF_ROLE_LABELS, STAFF_STATUS_LABELS } from '../../../lib/format'
 
-export default function UsersSection() {
+function UsersView({ items }: { items: StaffUser[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -24,7 +26,7 @@ export default function UsersSection() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_STAFF_USERS.map((user, i) => (
+            {items.map((user, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{user.name}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{user.email}</td>
@@ -49,4 +51,8 @@ export default function UsersSection() {
       </div>
     </div>
   )
+}
+
+export default function UsersSection() {
+  return <Loaded resource={RESOURCES.staffUsers}>{items => <UsersView items={items} />}</Loaded>
 }

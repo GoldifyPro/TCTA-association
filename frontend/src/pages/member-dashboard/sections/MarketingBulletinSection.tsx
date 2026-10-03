@@ -1,12 +1,14 @@
-import { MOCK_BULLETINS } from '../../../mocks/content'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Bulletin } from '../../../api/types'
 import { PUBLICATION_STATUS_LABELS, formatDateShort } from '../../../lib/format'
 
-export default function MarketingBulletinSection() {
+function MarketingBulletinView({ items }: { items: Bulletin[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>Marketing Bulletin</h1>
       <div className="space-y-5">
-        {MOCK_BULLETINS.map((bulletin, i) => (
+        {items.map((bulletin, i) => (
           <div key={i} className="bg-white rounded-lg p-6" style={{ border: '1px solid #E5E0D8' }}>
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-3">
               <div className="flex-1">
@@ -45,4 +47,8 @@ export default function MarketingBulletinSection() {
       </div>
     </div>
   )
+}
+
+export default function MarketingBulletinSection() {
+  return <Loaded resource={RESOURCES.bulletins}>{items => <MarketingBulletinView items={items} />}</Loaded>
 }

@@ -20,7 +20,7 @@ describe('member dashboard', () => {
     expect(screen.getByText('2026 Season Payments')).toBeInTheDocument()
   })
 
-  it('lodges a claim and lists it under My Claims', () => {
+  it('lodges a claim and lists it under My Claims', async () => {
     render(<Dashboard />, { wrapper: Providers })
     click(/Lodge a Claim/)
 
@@ -31,7 +31,7 @@ describe('member dashboard', () => {
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Short delivery' } })
     fireEvent.click(submit)
 
-    expect(screen.getByText('Claim ID: TCTA-CLM-2026-00002')).toBeInTheDocument()
+    expect(await screen.findByText('Claim ID: TCTA-CLM-2026-00002')).toBeInTheDocument()
 
     click('View All Claims')
     expect(screen.getByText('Short delivery')).toBeInTheDocument()

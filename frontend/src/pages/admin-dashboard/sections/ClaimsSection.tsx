@@ -1,7 +1,9 @@
-import { MOCK_CLAIMS } from '../../../mocks/claims'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Claim } from '../../../api/types'
 import { CLAIM_STATUS_LABELS, CLAIM_TYPE_LABELS, formatDateShort } from '../../../lib/format'
 
-export default function ClaimsSection() {
+function ClaimsView({ items }: { items: Claim[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -10,7 +12,7 @@ export default function ClaimsSection() {
         </h2>
       </div>
       <div className="space-y-4">
-        {MOCK_CLAIMS.map((claim, i) => (
+        {items.map((claim, i) => (
           <div key={i} className="rounded-lg p-5" style={{ border: '1px solid #E0D8CE', backgroundColor: 'white' }}>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex-1">
@@ -46,4 +48,8 @@ export default function ClaimsSection() {
       </div>
     </div>
   )
+}
+
+export default function ClaimsSection() {
+  return <Loaded resource={RESOURCES.claims}>{items => <ClaimsView items={items} />}</Loaded>
 }

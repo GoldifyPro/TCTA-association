@@ -7,8 +7,11 @@ import CertificateModal from './member-dashboard/CertificateModal'
 import { todayISO } from './member-dashboard/constants'
 import type { CertificateType, ClaimForm, Section } from './member-dashboard/types'
 import type { Claim } from '../api/types'
-import { MOCK_CLAIMS } from '../mocks/claims'
-import { CURRENT_MEMBER_ID, MOCK_TRADERS } from '../mocks/traders'
+import { ApiError } from '../api/client'
+import { createClaim } from '../api/claims'
+import { RESOURCES } from '../api/resources'
+import { useList } from '../api/useList'
+import { ListStatus } from '../components/Loaded'
 import AccountSection from './member-dashboard/sections/AccountSection'
 import CertificatesSection from './member-dashboard/sections/CertificatesSection'
 import SalesCatalogueSection from './member-dashboard/sections/SalesCatalogueSection'
@@ -28,16 +31,16 @@ import UpdatesSection from './member-dashboard/sections/UpdatesSection'
 
 const EMPTY_CLAIM_FORM: ClaimForm = { type: '', description: '', details: '' }
 
-const currentMember = MOCK_TRADERS.find(t => t.memberId === CURRENT_MEMBER_ID)!
-const INITIAL_CLAIMS = MOCK_CLAIMS.filter(c => c.memberId === CURRENT_MEMBER_ID)
-
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<Section>('ongoing-auctions')
   const [showCert, setShowCert] = useState<CertificateType>(null)
   const [previewDoc, setPreviewDoc] = useState<string | null>(null)
-  const [claims, setClaims] = useState<Claim[]>(INITIAL_CLAIMS)
+  const myClaims = useList(RESOURCES.myClaims)
+  const [newClaims, setNewClaims] = useState<Claim[]>([])
   const [claimForm, setClaimForm] = useState<ClaimForm>(EMPTY_CLAIM_FORM)
   const [claimSubmitted, setClaimSubmitted] = useState(false)
+  const [submittingClaim, setSubmittingClaim] = useState(false)
+  const [claimError, setClaimError] = useState('')
   const [latestClaimId, setLatestClaimId] = useState('')
 
   const selectSection = (next: Section) => {
@@ -45,25 +48,25 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
     setClaimSubmitted(false)
   }
 
-  const submitClaim = () => {
-    const id = `TCTA-CLM-2026-${String(claims.length + 1).padStart(5, '0')}`
-    setClaims([
-      ...claims,
-      {
-        id,
-        memberId: currentMember.memberId,
-        memberName: currentMember.businessName,
-        product: '',
-        type: claimForm.type || 'OTHER',
-        status: 'SUBMITTED',
-        description: claimForm.description,
-        details: claimForm.details,
-        submittedAt: todayISO,
-      },
-    ])
-    setLatestClaimId(id)
-    setClaimSubmitted(true)
-    setClaimForm(EMPTY_CLAIM_FORM)
+  const submitClaim = async () => {
+    if (!claimForm.type || submittingClaim) return
+    const loadedCount = myClaims.status === 'success' ? myClaims.data.length : 0
+    setSubmittingClaim(true)
+    setClaimError('')
+    try {
+      const claim = await createClaim(
+        { type: claimForm.type, description: claimForm.description, details: claimForm.details },
+        { existingCount: loadedCount + newClaims.length, today: todayISO },
+      )
+      setNewClaims(prev => [...prev, claim])
+      setLatestClaimId(claim.id)
+      setClaimSubmitted(true)
+      setClaimForm(EMPTY_CLAIM_FORM)
+    } catch (err) {
+      setClaimError(err instanceof ApiError ? err.message : 'Could not submit your claim. Please try again.')
+    } finally {
+      setSubmittingClaim(false)
+    }
   }
 
   return (
@@ -90,13 +93,18 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
             {section === 'exhibitions' && <ExhibitionsSection />}
             {section === 'documents' && <DocumentsSection onPreview={setPreviewDoc} />}
             {section === 'payments' && <PaymentsSection />}
-            {section === 'claims' && <ClaimsSection claims={claims} onLodgeClaim={() => selectSection('new-claim')} />}
+            {section === 'claims' && (
+              <ListStatus state={myClaims} onRetry={myClaims.reload}>
+                {loaded => <ClaimsSection claims={[...loaded, ...newClaims]} onLodgeClaim={() => selectSection('new-claim')} />}
+              </ListStatus>
+            )}
             {section === 'new-claim' && (
               <NewClaimSection
                 form={claimForm}
                 onChange={setClaimForm}
                 submitted={claimSubmitted}
                 claimId={latestClaimId}
+                error={claimError}
                 onSubmit={submitClaim}
                 onViewAll={() => setSection('claims')}
                 onLodgeAnother={() => {

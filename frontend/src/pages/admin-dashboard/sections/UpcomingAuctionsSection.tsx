@@ -1,7 +1,9 @@
-import { MOCK_UPCOMING_AUCTIONS } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { UpcomingAuction } from '../../../api/types'
 import { formatDateLong, formatWeekday } from '../../../lib/format'
 
-export default function UpcomingAuctionsSection() {
+function UpcomingAuctionsView({ items }: { items: UpcomingAuction[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -26,7 +28,7 @@ export default function UpcomingAuctionsSection() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_UPCOMING_AUCTIONS.map((item, i) => (
+            {items.map((item, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.association}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatWeekday(item.startsAt)}</td>
@@ -38,4 +40,8 @@ export default function UpcomingAuctionsSection() {
       </div>
     </div>
   )
+}
+
+export default function UpcomingAuctionsSection() {
+  return <Loaded resource={RESOURCES.upcomingAuctions}>{items => <UpcomingAuctionsView items={items} />}</Loaded>
 }

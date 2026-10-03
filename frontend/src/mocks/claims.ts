@@ -1,4 +1,5 @@
-import type { Claim } from '../api/types'
+import type { Claim, NewClaim } from '../api/types'
+import { CURRENT_MEMBER_ID, MOCK_TRADERS } from './traders'
 
 export const MOCK_CLAIMS: Claim[] = [
   {
@@ -35,3 +36,16 @@ export const MOCK_CLAIMS: Claim[] = [
     submittedAt: '2026-09-15',
   },
 ]
+
+export function mockCreateClaim(input: NewClaim, existingCount: number, submittedAt: string): Claim {
+  const member = MOCK_TRADERS.find(t => t.memberId === CURRENT_MEMBER_ID)!
+  return {
+    id: `TCTA-CLM-2026-${String(existingCount + 1).padStart(5, '0')}`,
+    memberId: member.memberId,
+    memberName: member.businessName,
+    product: '',
+    status: 'SUBMITTED',
+    submittedAt,
+    ...input,
+  }
+}

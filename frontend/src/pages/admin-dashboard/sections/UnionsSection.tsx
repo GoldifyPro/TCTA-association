@@ -1,7 +1,9 @@
-import { MOCK_UNIONS } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { CooperativeUnion } from '../../../api/types'
 import { formatNumber } from '../../../lib/format'
 
-export default function UnionsSection() {
+function UnionsView({ items }: { items: CooperativeUnion[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -13,7 +15,7 @@ export default function UnionsSection() {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {MOCK_UNIONS.map((union, i) => (
+        {items.map((union, i) => (
           <div key={i} className="rounded-lg p-6" style={{ border: '1px solid #E5E0D8', backgroundColor: 'white', textAlign: 'center' }}>
             <div
               className="w-16 h-16 rounded-full flex items-center justify-center mb-4 mx-auto text-2xl font-bold text-white"
@@ -42,4 +44,8 @@ export default function UnionsSection() {
       </div>
     </div>
   )
+}
+
+export default function UnionsSection() {
+  return <Loaded resource={RESOURCES.unions}>{items => <UnionsView items={items} />}</Loaded>
 }

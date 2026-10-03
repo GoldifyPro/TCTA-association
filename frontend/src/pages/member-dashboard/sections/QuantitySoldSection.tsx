@@ -1,7 +1,9 @@
-import { MOCK_UNION_SALES } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { UnionSales } from '../../../api/types'
 import { formatDateShort, formatNumber } from '../../../lib/format'
 
-export default function QuantitySoldSection() {
+function QuantitySoldView({ items }: { items: UnionSales[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>Quantity Sold</h1>
@@ -20,7 +22,7 @@ export default function QuantitySoldSection() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_UNION_SALES.map((item, i) => (
+            {items.map((item, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm font-semibold" style={{ color: '#1B3D2B' }}>{item.unionName}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatNumber(item.volumeTonnes)}</td>
@@ -36,4 +38,8 @@ export default function QuantitySoldSection() {
       </div>
     </div>
   )
+}
+
+export default function QuantitySoldSection() {
+  return <Loaded resource={RESOURCES.unionSales}>{items => <QuantitySoldView items={items} />}</Loaded>
 }

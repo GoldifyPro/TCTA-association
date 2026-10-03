@@ -1,7 +1,9 @@
-import { MOCK_ONGOING_AUCTIONS } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { OngoingAuction } from '../../../api/types'
 import { formatPricePerKg, formatTimeLeft, formatTonnes } from '../../../lib/format'
 
-export default function OngoingAuctionsSection() {
+function OngoingAuctionsView({ items }: { items: OngoingAuction[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -16,7 +18,7 @@ export default function OngoingAuctionsSection() {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {MOCK_ONGOING_AUCTIONS.map((auction, i) => (
+        {items.map((auction, i) => (
           <div key={i} className="rounded-lg overflow-hidden" style={{ border: '1px solid #E5E0D8', backgroundColor: 'white' }}>
             <div className="h-40 bg-cover bg-center" style={{ backgroundImage: `url(${auction.imageUrl})` }} />
             <div className="p-5">
@@ -49,4 +51,8 @@ export default function OngoingAuctionsSection() {
       </div>
     </div>
   )
+}
+
+export default function OngoingAuctionsSection() {
+  return <Loaded resource={RESOURCES.ongoingAuctions}>{items => <OngoingAuctionsView items={items} />}</Loaded>
 }

@@ -1,7 +1,9 @@
-import { MOCK_COMPLETED_AUCTIONS } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { CompletedAuction } from '../../../api/types'
 import { AUCTION_RESULT_LABELS, formatDateShort, formatPricePerKg, formatTonnes } from '../../../lib/format'
 
-export default function AuctionHistorySection() {
+function AuctionHistoryView({ items }: { items: CompletedAuction[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>Auction History</h1>
@@ -19,7 +21,7 @@ export default function AuctionHistorySection() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_COMPLETED_AUCTIONS.map((auction, i) => (
+            {items.map((auction, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#C49228', fontWeight: 'bold' }}>{auction.id}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{auction.association}</td>
@@ -38,4 +40,8 @@ export default function AuctionHistorySection() {
       </div>
     </div>
   )
+}
+
+export default function AuctionHistorySection() {
+  return <Loaded resource={RESOURCES.completedAuctions}>{items => <AuctionHistoryView items={items} />}</Loaded>
 }

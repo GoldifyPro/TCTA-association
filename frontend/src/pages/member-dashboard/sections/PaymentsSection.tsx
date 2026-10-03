@@ -1,9 +1,11 @@
-import { MOCK_MEMBER_PAYMENTS } from '../../../mocks/accounts'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Payment } from '../../../api/types'
 import { PAYMENT_STATUS_LABELS, PAYMENT_TYPE_LABELS, formatDateShort, formatTzs } from '../../../lib/format'
 import StatusBadge from '../StatusBadge'
 
-export default function PaymentsSection() {
-  const totalPaid = MOCK_MEMBER_PAYMENTS.filter(p => p.status === 'SUCCESS').reduce((sum, p) => sum + p.amountTzs, 0)
+function PaymentsView({ items }: { items: Payment[] }) {
+  const totalPaid = items.filter(p => p.status === 'SUCCESS').reduce((sum, p) => sum + p.amountTzs, 0)
 
   return (
     <div>
@@ -15,11 +17,11 @@ export default function PaymentsSection() {
           <h3 className="font-semibold text-sm" style={{ color: '#1B3D2B' }}>2026 Season Payments</h3>
         </div>
         <div>
-          {MOCK_MEMBER_PAYMENTS.map((p, i) => (
+          {items.map((p, i) => (
             <div
               key={i}
               className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              style={{ borderBottom: i < 1 ? '1px solid #EBE5DC' : 'none' }}
+              style={{ borderBottom: i < items.length - 1 ? '1px solid #EBE5DC' : 'none' }}
             >
               <div>
                 <p className="text-sm font-semibold" style={{ color: '#1A1714' }}>{PAYMENT_TYPE_LABELS[p.type]}</p>
@@ -56,4 +58,8 @@ export default function PaymentsSection() {
       </div>
     </div>
   )
+}
+
+export default function PaymentsSection() {
+  return <Loaded resource={RESOURCES.myPayments}>{items => <PaymentsView items={items} />}</Loaded>
 }

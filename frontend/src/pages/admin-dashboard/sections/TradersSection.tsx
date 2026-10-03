@@ -1,7 +1,9 @@
-import { MOCK_TRADERS } from '../../../mocks/traders'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Trader } from '../../../api/types'
 import { formatDateShort } from '../../../lib/format'
 
-export default function TradersSection() {
+function TradersView({ items }: { items: Trader[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -31,7 +33,7 @@ export default function TradersSection() {
               </tr>
             </thead>
             <tbody>
-              {MOCK_TRADERS.map((member, i) => (
+              {items.map((member, i) => (
                 <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                   <td className="px-6 py-4 text-sm font-semibold" style={{ color: '#1B3D2B' }}>{member.businessName}</td>
                   <td className="px-6 py-4 text-sm" style={{ color: '#C49228', fontWeight: 'bold' }}>{member.memberId}</td>
@@ -57,4 +59,8 @@ export default function TradersSection() {
       </div>
     </div>
   )
+}
+
+export default function TradersSection() {
+  return <Loaded resource={RESOURCES.traders}>{items => <TradersView items={items} />}</Loaded>
 }

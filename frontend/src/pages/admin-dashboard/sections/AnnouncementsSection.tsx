@@ -1,7 +1,9 @@
-import { MOCK_ANNOUNCEMENTS } from '../../../mocks/content'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Announcement } from '../../../api/types'
 import { ANNOUNCEMENT_TYPE_LABELS, formatDateShort } from '../../../lib/format'
 
-export default function AnnouncementsSection() {
+function AnnouncementsView({ items }: { items: Announcement[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -13,7 +15,7 @@ export default function AnnouncementsSection() {
         </button>
       </div>
       <div className="space-y-4">
-        {MOCK_ANNOUNCEMENTS.map((announcement, i) => (
+        {items.map((announcement, i) => (
           <div key={i} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
             <div className="flex items-center justify-between">
               <div className="flex-1">
@@ -29,4 +31,8 @@ export default function AnnouncementsSection() {
       </div>
     </div>
   )
+}
+
+export default function AnnouncementsSection() {
+  return <Loaded resource={RESOURCES.announcements}>{items => <AnnouncementsView items={items} />}</Loaded>
 }

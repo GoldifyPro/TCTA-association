@@ -1,7 +1,9 @@
-import { MOCK_PRODUCTS } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { CatalogueProduct } from '../../../api/types'
 import { PRODUCT_STATUS_LABELS, formatNumber, formatTonnes } from '../../../lib/format'
 
-export default function SalesCatalogueSection() {
+function SalesCatalogueView({ items }: { items: CatalogueProduct[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>Sales Catalogue</h1>
@@ -19,7 +21,7 @@ export default function SalesCatalogueSection() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_PRODUCTS.map((item, i) => (
+            {items.map((item, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.name}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{item.category}</td>
@@ -38,4 +40,8 @@ export default function SalesCatalogueSection() {
       </div>
     </div>
   )
+}
+
+export default function SalesCatalogueSection() {
+  return <Loaded resource={RESOURCES.products}>{items => <SalesCatalogueView items={items} />}</Loaded>
 }

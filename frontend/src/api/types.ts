@@ -135,6 +135,13 @@ export interface Claim {
   submittedAt: ISODate
 }
 
+/** Body of `POST /api/claims/`; the response is the created `Claim`. */
+export interface NewClaim {
+  type: ClaimType
+  description: string
+  details: string
+}
+
 // ── Content ──────────────────────────────────────────────
 
 export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'

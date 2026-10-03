@@ -1,14 +1,16 @@
-import { MOCK_MEMBER_UPDATES } from '../../../mocks/content'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { MemberUpdate } from '../../../api/types'
 import { formatMonthYear } from '../../../lib/format'
 
-export default function UpdatesSection() {
+function UpdatesView({ items }: { items: MemberUpdate[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
         TCTA Updates
       </h1>
       <div className="space-y-4">
-        {MOCK_MEMBER_UPDATES.map((update, i) => (
+        {items.map((update, i) => (
           <div key={i} className="bg-white rounded-lg p-6" style={{ border: '1px solid #E0D8CE' }}>
             <div className="flex items-center gap-3 mb-3">
               <span
@@ -28,4 +30,8 @@ export default function UpdatesSection() {
       </div>
     </div>
   )
+}
+
+export default function UpdatesSection() {
+  return <Loaded resource={RESOURCES.memberUpdates}>{items => <UpdatesView items={items} />}</Loaded>
 }

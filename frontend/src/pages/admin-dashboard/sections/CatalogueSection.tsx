@@ -1,7 +1,9 @@
-import { MOCK_PRODUCTS } from '../../../mocks/market'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { CatalogueProduct } from '../../../api/types'
 import { PRODUCT_STATUS_LABELS, formatNumber, formatTonnes } from '../../../lib/format'
 
-export default function CatalogueSection() {
+function CatalogueView({ items }: { items: CatalogueProduct[] }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -25,7 +27,7 @@ export default function CatalogueSection() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_PRODUCTS.slice(0, 3).map((item, i) => (
+            {items.map((item, i) => (
               <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
                 <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.name}</td>
                 <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{item.category}</td>
@@ -44,4 +46,8 @@ export default function CatalogueSection() {
       </div>
     </div>
   )
+}
+
+export default function CatalogueSection() {
+  return <Loaded resource={RESOURCES.adminProducts}>{items => <CatalogueView items={items} />}</Loaded>
 }

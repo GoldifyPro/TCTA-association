@@ -1,12 +1,14 @@
-import { MOCK_EXHIBITIONS } from '../../../mocks/content'
+import Loaded from '../../../components/Loaded'
+import { RESOURCES } from '../../../api/resources'
+import type { Exhibition } from '../../../api/types'
 import { EXHIBITION_STATUS_LABELS, formatDateRange } from '../../../lib/format'
 
-export default function ExhibitionsSection() {
+function ExhibitionsView({ items }: { items: Exhibition[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>Exhibitions</h1>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {MOCK_EXHIBITIONS.map((expo, i) => (
+        {items.map((expo, i) => (
           <div key={i} className="rounded-lg overflow-hidden" style={{ border: '1px solid #E5E0D8', backgroundColor: 'white' }}>
             <div className="h-40 bg-cover bg-center" style={{ backgroundImage: `url(${expo.imageUrl})` }} />
             <div className="p-5">
@@ -49,4 +51,8 @@ export default function ExhibitionsSection() {
       </div>
     </div>
   )
+}
+
+export default function ExhibitionsSection() {
+  return <Loaded resource={RESOURCES.exhibitions}>{items => <ExhibitionsView items={items} />}</Loaded>
 }

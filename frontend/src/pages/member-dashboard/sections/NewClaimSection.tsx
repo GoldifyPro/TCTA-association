@@ -13,6 +13,7 @@ export default function NewClaimSection({
   onChange,
   submitted,
   claimId,
+  error,
   onSubmit,
   onViewAll,
   onLodgeAnother,
@@ -21,6 +22,7 @@ export default function NewClaimSection({
   onChange: (form: ClaimForm) => void
   submitted: boolean
   claimId: string
+  error?: string
   onSubmit: () => void
   onViewAll: () => void
   onLodgeAnother: () => void
@@ -149,6 +151,11 @@ export default function NewClaimSection({
                 <p className="text-xs mt-1" style={{ color: '#746C64' }}>PDF, JPEG, PNG — max 10MB per file</p>
               </div>
             </div>
+            {error && (
+              <div role="alert" className="p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
+                {error}
+              </div>
+            )}
             <button
               onClick={onSubmit}
               disabled={!form.type || !form.description}
