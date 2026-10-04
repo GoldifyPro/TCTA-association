@@ -36,7 +36,6 @@ class TestLogin:
             business_name="Coastal Cashew Traders Ltd",
             member_id="TCTA-MEM-2026-00025",
             contact_person="Ahmed Hassan",
-            business_email="info@coastal.tz",
             business_phone="+255 654 321 098",
             location="Mtwara",
         )
