@@ -1,9 +1,18 @@
 import { useState } from 'react'
+import CountBadge from '../../components/CountBadge'
 import AuctionSubmenu from './AuctionSubmenu'
 import { NAV_ITEMS } from './navItems'
 import type { AdminSection } from './types'
 
-export default function AdminSidebar({ section, onSelect }: { section: AdminSection; onSelect: (section: AdminSection) => void }) {
+export default function AdminSidebar({
+  section,
+  onSelect,
+  badges = {},
+}: {
+  section: AdminSection
+  onSelect: (section: AdminSection) => void
+  badges?: Partial<Record<AdminSection, number>>
+}) {
   const [auctionExpanded, setAuctionExpanded] = useState(false)
 
   return (
@@ -33,6 +42,7 @@ export default function AdminSidebar({ section, onSelect }: { section: AdminSect
               >
                 <span className="text-lg">{item.icon}</span>
                 {item.label}
+                <CountBadge count={badges[item.key]} />
                 {item.label === 'Auctions' && (
                   <span className="ml-auto text-xs">
                     {auctionExpanded ? '▼' : '▶'}

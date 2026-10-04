@@ -143,14 +143,27 @@ export interface Claim {
   status: ClaimStatus
   description: string
   details: string
-  /** Messages TCTA sent the member about this claim, oldest first. */
-  responses: ClaimResponse[]
+  /** Evidence uploaded when the claim was lodged. */
+  attachments: ClaimAttachment[]
+  /** The conversation the member sees (TCTA's responses and the member's replies), oldest first. */
+  messages: ClaimMessage[]
+  /** TCTA has written since the member last opened My Claims. */
+  hasNewResponse: boolean
   submittedAt: ISODate
 }
 
-export interface ClaimResponse {
+/** A file on a claim; download it from `GET /api/claims/attachments/{id}/`. */
+export interface ClaimAttachment {
+  id: number
+  name: string
+  size: number
+}
+
+export interface ClaimMessage {
   message: string
   sentAt: ISODateTime
+  fromMember: boolean
+  attachments: ClaimAttachment[]
 }
 
 /** One entry in a claim's history. The first is the member lodging it (`statusTo: 'SUBMITTED'`). */
@@ -162,29 +175,37 @@ export interface ClaimEvent {
   byMember: boolean
   statusFrom: ClaimStatus | null
   statusTo: ClaimStatus | null
-  /** Sent to the member. */
-  response: string
+  /** Seen by the member: TCTA's response, or the member's own reply when `byMember`. */
+  message: string
   /** Internal to TCTA. */
   note: string
+  attachments: ClaimAttachment[]
 }
 
 /** A claim as admins see it (`GET /api/claims/`), with its full history, oldest first. */
-export interface AdminClaim extends Claim {
+export interface AdminClaim extends Omit<Claim, 'hasNewResponse'> {
   history: ClaimEvent[]
 }
 
 /** Body of `POST /api/claims/{id}/history/` (admins); the response is the updated `AdminClaim`. */
 export interface ClaimAction {
   status: ClaimStatus
-  response: string
+  message: string
   note: string
 }
 
-/** Body of `POST /api/claims/`; the response is the created `Claim`. */
+/** Multipart body of `POST /api/claims/`; the response is the created `Claim`. */
 export interface NewClaim {
   type: ClaimType
   description: string
   details: string
+  files: File[]
+}
+
+/** Multipart body of `POST /api/claims/{id}/replies/` (the member); the response is the updated `Claim`. */
+export interface ClaimReply {
+  message: string
+  files: File[]
 }
 
 // ── Content ──────────────────────────────────────────────

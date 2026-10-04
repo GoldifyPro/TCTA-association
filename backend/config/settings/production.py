@@ -3,7 +3,7 @@
 from decouple import Csv, config
 
 from .base import *  # noqa: F403
-from .base import MIDDLEWARE, SIMPLE_JWT
+from .base import MIDDLEWARE, SIMPLE_JWT, STORAGES
 
 DEBUG = False
 SECRET_KEY = config("SECRET_KEY")
@@ -23,7 +23,7 @@ CSRF_COOKIE_SECURE = True
 
 MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:]]
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    **STORAGES,
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 

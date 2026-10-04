@@ -7,10 +7,18 @@ class ClaimEventInline(admin.TabularInline):
     """The claim's history, read-only. Staff add to it from the dashboard's claim modal."""
 
     model = ClaimEvent
-    fields = ["created_at", "author", "status_from", "status_to", "response", "note"]
+    fields = ["created_at", "author", "status_from", "status_to", "message", "note", "files"]
     readonly_fields = fields
     extra = 0
     can_delete = False
+
+    @admin.display(description="Files")
+    def files(self, event: ClaimEvent) -> str:
+        # Names only: the files themselves open from the dashboard's claim modal.
+        return ", ".join(attachment.name for attachment in event.attachments.all()) or "-"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("author").prefetch_related("attachments")
 
     def has_add_permission(self, request, obj=None) -> bool:
         return False

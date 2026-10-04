@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
+import AttachmentList from '../../components/AttachmentList'
 import type { AdminClaim, ClaimAction, ClaimEvent, ClaimStatus } from '../../api/types'
 import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS, formatDateShort, formatDateTime } from '../../lib/format'
 
@@ -22,9 +23,9 @@ function HistoryEntry({ event }: { event: ClaimEvent }) {
           </p>
         )
       )}
-      {event.response && (
+      {event.message && (
         <p className="text-sm whitespace-pre-line" style={{ color: '#3D3830' }}>
-          <span className="font-semibold">Response to member:</span> {event.response}
+          <span className="font-semibold">{event.byMember ? 'Member replied:' : 'Response to member:'}</span> {event.message}
         </p>
       )}
       {event.note && (
@@ -32,6 +33,7 @@ function HistoryEntry({ event }: { event: ClaimEvent }) {
           <span className="font-semibold">Internal note:</span> {event.note}
         </p>
       )}
+      <AttachmentList attachments={event.attachments} />
     </li>
   )
 }
@@ -46,10 +48,10 @@ export default function ClaimModal({
   onSave: (action: ClaimAction) => Promise<void>
   onClose: () => void
 }) {
-  const [form, setForm] = useState<ClaimAction>({ status: claim.status, response: '', note: '' })
+  const [form, setForm] = useState<ClaimAction>({ status: claim.status, message: '', note: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const hasChanges = form.status !== claim.status || form.response.trim() !== '' || form.note.trim() !== ''
+  const hasChanges = form.status !== claim.status || form.message.trim() !== '' || form.note.trim() !== ''
 
   const save = async () => {
     if (saving || !hasChanges) return
@@ -108,6 +110,12 @@ export default function ClaimModal({
               <p className="text-sm mb-4 whitespace-pre-line" style={{ color: '#3D3830' }}>{claim.details}</p>
             </>
           )}
+          {claim.attachments.length > 0 && (
+            <div className="mb-4">
+              <p className="text-xs font-semibold" style={labelStyle}>Evidence</p>
+              <AttachmentList attachments={claim.attachments} />
+            </div>
+          )}
 
           <div className="pt-6 mt-2 space-y-4" style={{ borderTop: '1px solid #E0D8CE' }}>
             <h3 className="text-sm font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Handling</h3>
@@ -127,8 +135,8 @@ export default function ClaimModal({
             <label className="block">
               <span className="block text-xs font-semibold mb-1" style={labelStyle}>New response to member</span>
               <textarea
-                value={form.response}
-                onChange={e => setForm({ ...form, response: e.target.value })}
+                value={form.message}
+                onChange={e => setForm({ ...form, message: e.target.value })}
                 rows={3}
                 placeholder="The member sees this on My Claims."
                 className="w-full px-3 py-2 rounded border text-sm"

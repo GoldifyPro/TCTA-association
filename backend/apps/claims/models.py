@@ -1,4 +1,8 @@
+import uuid
+from pathlib import PurePath
+
 from django.conf import settings
+from django.core.files.storage import storages
 from django.db import models
 from django.utils import timezone
 
@@ -27,6 +31,9 @@ class Claim(models.Model):
     description = models.TextField()
     details = models.TextField(blank=True)
     submitted_at = models.DateField(default=timezone.localdate, editable=False)
+    member_seen_at = models.DateTimeField(
+        null=True, blank=True, editable=False, help_text="When the member last opened My Claims."
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -56,29 +63,42 @@ class Claim(models.Model):
         sequence = int(last.removeprefix(prefix)) + 1 if last else 1
         return f"{prefix}{sequence:05d}"
 
-    def record(self, author, *, status: str = "", response: str = "", note: str = "") -> "ClaimEvent | None":
-        """Adds a history entry and applies its status change; returns None if nothing changed.
+    def record(self, author, *, status: str = "", message: str = "", note: str = "", files=()) -> "ClaimEvent | None":
+        """Adds a history entry (with any uploaded files) and applies its status change.
 
-        Entries are never edited afterwards.
+        Returns None if there was nothing to record. Entries are never edited afterwards.
         """
-        response, note = response.strip(), note.strip()
+        message, note = message.strip(), note.strip()
         status_from = self.status if status and status != self.status else ""
         status_to = status if status_from else ""
-        if not (status_to or response or note):
+        if not (status_to or message or note or files):
             return None
         if status_to:
             self.status = status_to
             self.save(update_fields=["status", "updated_at"])
-        return self.events.create(
-            author=author, status_from=status_from, status_to=status_to, response=response, note=note
+        event = self.events.create(
+            author=author, status_from=status_from, status_to=status_to, message=message, note=note
+        )
+        event.attach(files)
+        return event
+
+    @property
+    def has_new_response(self) -> bool:
+        """TCTA wrote to the member since they last opened My Claims."""
+        return any(
+            event.message
+            and event.author_id != self.trader.user_id
+            and (self.member_seen_at is None or event.created_at > self.member_seen_at)
+            for event in self.events.all()
         )
 
 
 class ClaimEvent(models.Model):
     """One step in a claim's history: who did what, when. Append-only.
 
-    `response` is shown to the member; `note` is internal to TCTA. Lodging a claim records the
-    first entry (`status_to` SUBMITTED, author the member).
+    `message` is part of the conversation the member sees (TCTA's response, or the member's own
+    reply when the author is the member); `note` is internal to TCTA. Lodging a claim records the
+    first entry (`status_to` SUBMITTED, author the member, with the evidence files).
     """
 
     claim = models.ForeignKey(Claim, on_delete=models.CASCADE, related_name="events")
@@ -86,7 +106,7 @@ class ClaimEvent(models.Model):
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     status_from = models.CharField(max_length=20, choices=Claim.Status.choices, blank=True)
     status_to = models.CharField(max_length=20, choices=Claim.Status.choices, blank=True)
-    response = models.TextField(blank=True, help_text="Sent to the member.")
+    message = models.TextField(blank=True, help_text="Seen by the member: TCTA's response or the member's reply.")
     note = models.TextField(blank=True, help_text="Internal; never shown to the member.")
 
     class Meta:
@@ -96,3 +116,32 @@ class ClaimEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.claim.claim_id} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+    def attach(self, files) -> None:
+        for upload in files:
+            self.attachments.create(file=upload, name=upload.name[:255], size=upload.size)
+
+
+def claim_file_path(attachment: "ClaimAttachment", filename: str) -> str:
+    # A random name, so nothing about the member or the original file leaks into the path.
+    extension = PurePath(filename).suffix.lower()
+    return f"claims/{attachment.event.claim.claim_id}/{uuid.uuid4().hex}{extension}"
+
+
+def private_storage():
+    return storages["private"]
+
+
+class ClaimAttachment(models.Model):
+    """Evidence a member uploads with a claim or a reply. Downloaded only through the API."""
+
+    event = models.ForeignKey(ClaimEvent, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField(upload_to=claim_file_path, storage=private_storage)
+    name = models.CharField(max_length=255, help_text="The file name as the member uploaded it.")
+    size = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return self.name

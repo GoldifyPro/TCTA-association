@@ -1,3 +1,4 @@
+import FilePicker from '../../../components/FilePicker'
 import type { ClaimType } from '../../../api/types'
 import type { ClaimForm } from '../types'
 import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS } from '../../../lib/format'
@@ -14,6 +15,7 @@ export default function NewClaimSection({
   submitted,
   claimId,
   error,
+  submitting = false,
   onSubmit,
   onViewAll,
   onLodgeAnother,
@@ -23,6 +25,7 @@ export default function NewClaimSection({
   submitted: boolean
   claimId: string
   error?: string
+  submitting?: boolean
   onSubmit: () => void
   onViewAll: () => void
   onLodgeAnother: () => void
@@ -142,14 +145,16 @@ export default function NewClaimSection({
               <label className="block text-xs font-semibold mb-2" style={{ color: '#3D3830' }}>
                 Supporting Documents / Photos
               </label>
-              <div
-                className="rounded-lg p-6 text-center cursor-pointer"
-                style={{ border: '2px dashed #E0D8CE', backgroundColor: '#F4F4F4' }}
-              >
-                <div className="text-2xl mb-2">📎</div>
-                <p className="text-xs font-medium" style={{ color: '#3D3830' }}>Click to attach documents or photos</p>
-                <p className="text-xs mt-1" style={{ color: '#746C64' }}>PDF, JPEG, PNG — max 10MB per file</p>
-              </div>
+              <FilePicker files={form.files} onChange={files => onChange({ ...form, files })}>
+                <div
+                  className="rounded-lg p-6 text-center cursor-pointer"
+                  style={{ border: '2px dashed #E0D8CE', backgroundColor: '#F4F4F4' }}
+                >
+                  <div className="text-2xl mb-2">📎</div>
+                  <p className="text-xs font-medium" style={{ color: '#3D3830' }}>Click to attach documents or photos</p>
+                  <p className="text-xs mt-1" style={{ color: '#746C64' }}>PDF, JPEG, PNG — max 10MB per file</p>
+                </div>
+              </FilePicker>
             </div>
             {error && (
               <div role="alert" className="p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
@@ -166,7 +171,7 @@ export default function NewClaimSection({
                 cursor: form.type && form.description ? 'pointer' : 'not-allowed',
               }}
             >
-              Submit Claim
+              {submitting ? 'Submitting…' : 'Submit Claim'}
             </button>
           </div>
         </div>

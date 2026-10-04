@@ -1,7 +1,9 @@
 """Test settings: in-memory SQLite, fast hashing, no outgoing email."""
 
+import tempfile
+
 from .base import *  # noqa: F403
-from .base import REST_FRAMEWORK
+from .base import REST_FRAMEWORK, STORAGES
 
 DEBUG = False
 
@@ -14,4 +16,13 @@ CELERY_TASK_ALWAYS_EAGER = True
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,
     "DEFAULT_THROTTLE_RATES": {**REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"], "login": "5/min"},
+}
+
+# Uploaded files go to a throwaway folder.
+STORAGES = {
+    **STORAGES,
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": tempfile.mkdtemp(prefix="tcta-test-private-")},
+    },
 }

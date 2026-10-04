@@ -54,9 +54,7 @@ const DEFINITIONS = {
   adminProducts: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS.slice(0, 3)),
 
   claims: list<AdminClaim>('/claims/', () => mocks.MOCK_CLAIMS),
-  myClaims: list<Claim>('/claims/mine/', () =>
-    mocks.MOCK_CLAIMS.filter(claim => claim.memberId === mocks.CURRENT_MEMBER_ID).map(({ history: _, ...claim }) => claim),
-  ),
+  myClaims: list<Claim>('/claims/mine/', mocks.mockMyClaims),
 
   bulletins: list<Bulletin>('/bulletins/', () => mocks.MOCK_BULLETINS),
   adminBulletins: list<Bulletin>('/bulletins/?include_drafts=true', () => mocks.MOCK_ADMIN_BULLETINS),

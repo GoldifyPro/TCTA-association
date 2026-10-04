@@ -1,8 +1,17 @@
 import { useState } from 'react'
+import CountBadge from '../../components/CountBadge'
 import { NAV_ITEMS } from './navItems'
 import type { Section } from './types'
 
-export default function DashboardSidebar({ section, onSelect }: { section: Section; onSelect: (section: Section) => void }) {
+export default function DashboardSidebar({
+  section,
+  onSelect,
+  badges = {},
+}: {
+  section: Section
+  onSelect: (section: Section) => void
+  badges?: Partial<Record<Section, number>>
+}) {
   const [profileExpanded, setProfileExpanded] = useState(false)
   const [auctionExpanded, setAuctionExpanded] = useState(false)
 
@@ -36,6 +45,7 @@ export default function DashboardSidebar({ section, onSelect }: { section: Secti
               >
                 <span className="text-lg">{item.icon}</span>
                 {item.label}
+                <CountBadge count={badges[item.key]} />
                 {(item.key === 'profile' || item.label === 'Auctions') && (
                   <span className="ml-auto text-xs">
                     {(item.key === 'profile' ? profileExpanded : auctionExpanded) ? '▼' : '▶'}

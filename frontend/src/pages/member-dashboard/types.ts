@@ -8,4 +8,5 @@ export interface ClaimForm {
   type: ClaimType | ''
   description: string
   details: string
+  files: File[]
 }

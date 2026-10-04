@@ -32,7 +32,9 @@ class TestLodgeClaim:
             "status": "SUBMITTED",
             "description": "Grading did not match.",
             "details": "Lot 14, Mtwara.",
-            "responses": [],
+            "attachments": [],
+            "messages": [],
+            "has_new_response": False,
             "submitted_at": timezone.localdate().isoformat(),
         }
 
@@ -49,9 +51,9 @@ class TestLodgeClaim:
     def test_member_cannot_set_status_or_write_history(self, api_client):
         api_client.force_authenticate(TraderFactory().user)
 
-        response = lodge(api_client, status="RESOLVED", responses=[{"message": "Done"}])
+        response = lodge(api_client, status="RESOLVED", messages=[{"message": "Done"}])
 
-        assert (response.json()["status"], response.json()["responses"]) == ("SUBMITTED", [])
+        assert (response.json()["status"], response.json()["messages"]) == ("SUBMITTED", [])
 
     def test_lodging_starts_the_history(self, api_client):
         trader = TraderFactory()
@@ -124,9 +126,9 @@ class TestClaimHistory:
     def act(self, api_client, claim, **body):
         return api_client.post(f"{URL}{claim}/history/", body, format="json")
 
-    def test_admin_changes_status_responds_and_notes_in_one_entry(self, api_client, claim):
+    def test_admin_changes_status_writes_and_notes_in_one_entry(self, api_client, claim):
         response = self.act(
-            api_client, claim, status="IN_PROGRESS", response=" Contacted the warehouse. ", note="Call back"
+            api_client, claim, status="IN_PROGRESS", message=" Contacted the warehouse. ", note="Call back"
         )
 
         assert response.status_code == 201
@@ -139,37 +141,39 @@ class TestClaimHistory:
             "SUBMITTED",
         )
         assert lodged["status_from"] is None
-        assert {k: handled[k] for k in ["author", "by_member", "status_from", "status_to", "response", "note"]} == {
+        assert {k: handled[k] for k in ["author", "by_member", "status_from", "status_to", "message", "note"]} == {
             "author": "Amina Said",
             "by_member": False,
             "status_from": "SUBMITTED",
             "status_to": "IN_PROGRESS",
-            "response": "Contacted the warehouse.",
+            "message": "Contacted the warehouse.",
             "note": "Call back",
         }
-        assert body["responses"] == [{"message": "Contacted the warehouse.", "sent_at": handled["at"]}]
+        assert body["messages"] == [
+            {"message": "Contacted the warehouse.", "sent_at": handled["at"], "from_member": False, "attachments": []}
+        ]
 
     def test_entries_accumulate_and_nothing_is_overwritten(self, api_client, claim):
-        self.act(api_client, claim, response="First reply")
+        self.act(api_client, claim, message="First reply")
         self.act(api_client, claim, note="Internal only")
-        body = self.act(api_client, claim, status="RESOLVED", response="Settled").json()
+        body = self.act(api_client, claim, status="RESOLVED", message="Settled").json()
 
-        assert [e["response"] for e in body["history"]] == ["", "First reply", "", "Settled"]
-        assert [r["message"] for r in body["responses"]] == ["First reply", "Settled"]
+        assert [e["message"] for e in body["history"]] == ["", "First reply", "", "Settled"]
+        assert [m["message"] for m in body["messages"]] == ["First reply", "Settled"]
 
     def test_setting_the_same_status_is_not_a_change(self, api_client, claim):
-        response = self.act(api_client, claim, status="SUBMITTED", response="", note="  ")
+        response = self.act(api_client, claim, status="SUBMITTED", message="", note="  ")
 
         assert response.status_code == 400
         assert ClaimEvent.objects.count() == 1
 
-    def test_member_sees_responses_but_never_notes_or_history(self, api_client, claim):
-        self.act(api_client, claim, response="Resolved with the buyer.", note="Buyer paid 3% less")
+    def test_member_sees_messages_but_never_notes_or_history(self, api_client, claim):
+        self.act(api_client, claim, message="Resolved with the buyer.", note="Buyer paid 3% less")
         api_client.force_authenticate(Claim.objects.get().trader.user)
 
         row = api_client.get(MINE_URL).json()[0]
 
-        assert [r["message"] for r in row["responses"]] == ["Resolved with the buyer."]
+        assert [m["message"] for m in row["messages"]] == ["Resolved with the buyer."]
         assert "history" not in row
         assert "Buyer paid" not in str(row)
 

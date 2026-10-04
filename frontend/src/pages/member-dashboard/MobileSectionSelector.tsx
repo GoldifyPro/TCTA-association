@@ -1,7 +1,16 @@
+import CountBadge from '../../components/CountBadge'
 import { MOBILE_NAV_ITEMS } from './navItems'
 import type { Section } from './types'
 
-export default function MobileSectionSelector({ section, onSelect }: { section: Section; onSelect: (section: Section) => void }) {
+export default function MobileSectionSelector({
+  section,
+  onSelect,
+  badges = {},
+}: {
+  section: Section
+  onSelect: (section: Section) => void
+  badges?: Partial<Record<Section, number>>
+}) {
   return (
     <div className="lg:hidden mb-6 flex flex-wrap gap-2">
       {MOBILE_NAV_ITEMS.map(item => (
@@ -17,6 +26,7 @@ export default function MobileSectionSelector({ section, onSelect }: { section: 
         >
           <span className="text-sm">{item.icon}</span>
           {item.label}
+          <CountBadge count={badges[item.key]} className="ml-1" />
         </button>
       ))}
       <button

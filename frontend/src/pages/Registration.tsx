@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { submitApplication } from '../api/applications'
 import { isLive } from '../config'
 import type { Director, RegFormData } from '../types'
+import { validateFile } from '../lib/files'
 
 const steps = ['Company Information', 'Directors', 'Documents', 'Review & Submit']
 
@@ -18,15 +19,6 @@ const requiredDocs = [
 
 // Without the applications endpoint, uploads can be simulated so the flow can be demonstrated.
 const SIMULATE_UPLOADS = !isLive('applications')
-
-const MAX_FILE_BYTES = 10 * 1024 * 1024
-const ALLOWED_FILE = /\.(pdf|jpe?g|png)$/i
-
-function validateFile(file: File): string | null {
-  if (!ALLOWED_FILE.test(file.name)) return 'Only PDF, JPEG or PNG files are accepted.'
-  if (file.size > MAX_FILE_BYTES) return 'This file is larger than 10MB.'
-  return null
-}
 
 function DocUploadStep({ regData, requiredDocs, onFileSelected, onRemove, onSimulate }: {
   regData: RegFormData

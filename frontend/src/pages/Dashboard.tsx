@@ -6,9 +6,10 @@ import DocumentPreviewModal from './member-dashboard/DocumentPreviewModal'
 import CertificateModal from './member-dashboard/CertificateModal'
 import { todayISO } from './member-dashboard/constants'
 import type { CertificateType, ClaimForm, Section } from './member-dashboard/types'
-import type { Claim } from '../api/types'
+import type { Claim, ClaimReply } from '../api/types'
 import { ApiError } from '../api/client'
-import { createClaim } from '../api/claims'
+import { createClaim, markClaimsSeen, replyToClaim } from '../api/claims'
+import { mergeById, upsertById } from '../lib/collections'
 import { RESOURCES } from '../api/resources'
 import { useResource } from '../api/useResource'
 import { ResourceStatus } from '../components/Loaded'
@@ -29,7 +30,7 @@ import ClaimsSection from './member-dashboard/sections/ClaimsSection'
 import NewClaimSection from './member-dashboard/sections/NewClaimSection'
 import UpdatesSection from './member-dashboard/sections/UpdatesSection'
 
-const EMPTY_CLAIM_FORM: ClaimForm = { type: '', description: '', details: '' }
+const EMPTY_CLAIM_FORM: ClaimForm = { type: '', description: '', details: '', files: [] }
 
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<Section>('ongoing-auctions')
@@ -38,7 +39,10 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const profile = useResource(RESOURCES.myProfile)
   const businessName = profile.status === 'success' ? profile.data.businessName : ''
   const myClaims = useResource(RESOURCES.myClaims)
-  const [newClaims, setNewClaims] = useState<Claim[]>([])
+  // Claims lodged or replied to since loading, applied over the loaded list.
+  const [claimChanges, setClaimChanges] = useState<Claim[]>([])
+  const claims = myClaims.status === 'success' ? mergeById(myClaims.data, claimChanges) : []
+  const newResponses = claims.filter(claim => claim.hasNewResponse).length
   const [claimForm, setClaimForm] = useState<ClaimForm>(EMPTY_CLAIM_FORM)
   const [claimSubmitted, setClaimSubmitted] = useState(false)
   const [submittingClaim, setSubmittingClaim] = useState(false)
@@ -46,21 +50,32 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [latestClaimId, setLatestClaimId] = useState('')
 
   const selectSection = (next: Section) => {
+    if (next === 'claims' && section !== 'claims') markClaimsSeen()
+    // Responses stay marked "new" while the member is looking at them, and are read once they leave.
+    if (section === 'claims' && next !== 'claims') {
+      setClaimChanges(prev =>
+        claims.filter(claim => claim.hasNewResponse).reduce((changes, claim) => upsertById(changes, { ...claim, hasNewResponse: false }), prev),
+      )
+    }
     setSection(next)
     setClaimSubmitted(false)
   }
 
+  const replyToMyClaim = async (claim: Claim, reply: ClaimReply) => {
+    const updated = await replyToClaim(claim, reply)
+    setClaimChanges(prev => upsertById(prev, updated))
+  }
+
   const submitClaim = async () => {
     if (!claimForm.type || submittingClaim) return
-    const loadedCount = myClaims.status === 'success' ? myClaims.data.length : 0
     setSubmittingClaim(true)
     setClaimError('')
     try {
       const claim = await createClaim(
-        { type: claimForm.type, description: claimForm.description, details: claimForm.details },
-        { existingCount: loadedCount + newClaims.length, today: todayISO },
+        { type: claimForm.type, description: claimForm.description, details: claimForm.details, files: claimForm.files },
+        { existingCount: claims.length, today: todayISO },
       )
-      setNewClaims(prev => [claim, ...prev])
+      setClaimChanges(prev => upsertById(prev, claim))
       setLatestClaimId(claim.id)
       setClaimSubmitted(true)
       setClaimForm(EMPTY_CLAIM_FORM)
@@ -76,11 +91,11 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
       <DashboardHeader memberName={businessName} onLogout={onLogout} />
 
       <div className="flex flex-1">
-        <DashboardSidebar section={section} onSelect={selectSection} />
+        <DashboardSidebar section={section} onSelect={selectSection} badges={{ claims: section === 'claims' ? 0 : newResponses }} />
 
         <main className="flex-1 overflow-y-auto lg:ml-64">
           <div className="max-w-4xl mx-auto px-6 py-8">
-            <MobileSectionSelector section={section} onSelect={selectSection} />
+            <MobileSectionSelector section={section} onSelect={selectSection} badges={{ claims: section === 'claims' ? 0 : newResponses }} />
 
             {section === 'account' && (
               <ResourceStatus state={profile} onRetry={profile.reload}>
@@ -101,7 +116,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
             {section === 'payments' && <PaymentsSection />}
             {section === 'claims' && (
               <ResourceStatus state={myClaims} onRetry={myClaims.reload}>
-                {loaded => <ClaimsSection claims={[...newClaims, ...loaded]} onLodgeClaim={() => selectSection('new-claim')} />}
+                {() => <ClaimsSection claims={claims} onLodgeClaim={() => selectSection('new-claim')} onReply={replyToMyClaim} />}
               </ResourceStatus>
             )}
             {section === 'new-claim' && (
@@ -111,8 +126,9 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
                 submitted={claimSubmitted}
                 claimId={latestClaimId}
                 error={claimError}
+                submitting={submittingClaim}
                 onSubmit={submitClaim}
-                onViewAll={() => setSection('claims')}
+                onViewAll={() => selectSection('claims')}
                 onLodgeAnother={() => {
                   setClaimSubmitted(false)
                   setClaimForm(EMPTY_CLAIM_FORM)

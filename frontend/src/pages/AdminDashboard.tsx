@@ -3,6 +3,12 @@ import AdminHeader from './admin-dashboard/AdminHeader'
 import AdminSidebar from './admin-dashboard/AdminSidebar'
 import AdminMobileMenu from './admin-dashboard/AdminMobileMenu'
 import type { AdminSection } from './admin-dashboard/types'
+import { needsReply } from './admin-dashboard/claimFilters'
+import type { AdminClaim } from '../api/types'
+import { RESOURCES } from '../api/resources'
+import { useResource } from '../api/useResource'
+import { ResourceStatus } from '../components/Loaded'
+import { mergeById, upsertById } from '../lib/collections'
 import OverviewSection from './admin-dashboard/sections/OverviewSection'
 import TradersSection from './admin-dashboard/sections/TradersSection'
 import OngoingAuctionsSection from './admin-dashboard/sections/OngoingAuctionsSection'
@@ -24,6 +30,11 @@ import SettingsSection from './admin-dashboard/sections/SettingsSection'
 export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<AdminSection>('overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  // Loaded here rather than in the section so the menu can show how many claims need a reply.
+  const claimsState = useResource(RESOURCES.claims)
+  const [claimChanges, setClaimChanges] = useState<AdminClaim[]>([])
+  const claims = claimsState.status === 'success' ? mergeById(claimsState.data, claimChanges) : []
+  const badges = { claims: claims.filter(needsReply).length }
 
   const selectSection = (next: AdminSection) => {
     setSection(next)
@@ -40,12 +51,13 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
       />
 
       <div className="flex flex-1">
-        <AdminSidebar section={section} onSelect={selectSection} />
+        <AdminSidebar section={section} onSelect={selectSection} badges={badges} />
         <AdminMobileMenu
           open={mobileMenuOpen}
           section={section}
           onSelect={selectSection}
           onClose={() => setMobileMenuOpen(false)}
+          badges={badges}
         />
 
         <main className="flex-1 overflow-y-auto" style={{ marginLeft: 'auto', width: '100%' }}>
@@ -58,7 +70,11 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
               {section === 'auction-history' && <AuctionHistorySection />}
               {section === 'bulletins' && <BulletinsSection />}
               {section === 'exhibitions' && <ExhibitionsSection />}
-              {section === 'claims' && <ClaimsSection />}
+              {section === 'claims' && (
+                <ResourceStatus state={claimsState} onRetry={claimsState.reload}>
+                  {() => <ClaimsSection claims={claims} onUpdate={claim => setClaimChanges(prev => upsertById(prev, claim))} />}
+                </ResourceStatus>
+              )}
               {section === 'verification' && <VerificationSection />}
               {section === 'catalogue' && <CatalogueSection />}
               {section === 'unions' && <UnionsSection />}

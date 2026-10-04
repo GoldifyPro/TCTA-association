@@ -103,7 +103,7 @@ function refreshAccessToken(): Promise<string | null> {
   return refreshInFlight
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function sendWithAuth(path: string, options: RequestOptions): Promise<Response> {
   const useAuth = options.auth ?? true
   const session = useAuth ? loadSession() : null
   let response = await send(path, options, session?.accessToken)
@@ -111,7 +111,18 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const token = await refreshAccessToken()
     if (token) response = await send(path, options, token)
   }
-  return parse<T>(response)
+  return response
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  return parse<T>(await sendWithAuth(path, options))
+}
+
+/** GET a file (e.g. a claim attachment) with the same auth and token refresh as `apiRequest`. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const response = await sendWithAuth(path, {})
+  if (!response.ok) await parse(response)
+  return response.blob()
 }
 
 /** GET a collection; accepts a plain array or a DRF paginated `{ results: [...] }` body. */

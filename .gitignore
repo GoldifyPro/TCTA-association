@@ -23,6 +23,7 @@ __pycache__/
 htmlcov/
 *.sqlite3
 backend/media/
+backend/private/
 backend/staticfiles/
 
 # Platform-managed agentplat state, not project source. In the

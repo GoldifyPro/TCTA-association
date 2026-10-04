@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CountBadge from '../../components/CountBadge'
 import AuctionSubmenu from './AuctionSubmenu'
 import { NAV_ITEMS } from './navItems'
 import type { AdminSection } from './types'
@@ -8,11 +9,13 @@ export default function AdminMobileMenu({
   section,
   onSelect,
   onClose,
+  badges = {},
 }: {
   open: boolean
   section: AdminSection
   onSelect: (section: AdminSection) => void
   onClose: () => void
+  badges?: Partial<Record<AdminSection, number>>
 }) {
   const [auctionExpanded, setAuctionExpanded] = useState(false)
 
@@ -48,6 +51,7 @@ export default function AdminMobileMenu({
                   >
                     <span className="text-lg">{item.icon}</span>
                     {item.label}
+                    <CountBadge count={badges[item.key]} />
                     {isAuctions && <span className="ml-auto text-xs">{auctionExpanded ? '▼' : '▶'}</span>}
                   </button>
                   {isAuctions && auctionExpanded && <AuctionSubmenu section={section} onSelect={onSelect} />}
