@@ -139,6 +139,9 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": config("LOGIN_THROTTLE_RATE", default="10/min"),
         "token_refresh": "60/min",
+        # The public membership application form and its status check (per IP).
+        "applications": config("APPLICATION_THROTTLE_RATE", default="10/hour"),
+        "application_status": "30/hour",
     },
 }
 

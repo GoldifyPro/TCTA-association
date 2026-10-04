@@ -11,6 +11,8 @@ export type AppStage = 'none' | 'submitted' | 'approved' | 'paid' | 'active'
 export interface Director {
   name: string
   contact: string
+  /** Optional photo (JPEG or PNG, up to 5MB). */
+  photo?: File
 }
 
 export interface RegFormData {

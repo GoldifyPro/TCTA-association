@@ -4,11 +4,11 @@ import AdminSidebar from './admin-dashboard/AdminSidebar'
 import AdminMobileMenu from './admin-dashboard/AdminMobileMenu'
 import type { AdminSection } from './admin-dashboard/types'
 import { needsReply } from './admin-dashboard/claimFilters'
-import type { AdminClaim } from '../api/types'
+import type { AdminClaim, ApplicationSummary } from '../api/types'
 import { RESOURCES } from '../api/resources'
 import { useResource } from '../api/useResource'
 import { ResourceStatus } from '../components/Loaded'
-import { mergeById, upsertById } from '../lib/collections'
+import { mergeById, mergeByKey, upsertById, upsertByKey } from '../lib/collections'
 import OverviewSection from './admin-dashboard/sections/OverviewSection'
 import TradersSection from './admin-dashboard/sections/TradersSection'
 import OngoingAuctionsSection from './admin-dashboard/sections/OngoingAuctionsSection'
@@ -27,6 +27,8 @@ import ReportsSection from './admin-dashboard/sections/ReportsSection'
 import UsersSection from './admin-dashboard/sections/UsersSection'
 import SettingsSection from './admin-dashboard/sections/SettingsSection'
 
+const applicationKey = (application: ApplicationSummary) => application.applicationId
+
 export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<AdminSection>('overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -34,7 +36,15 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
   const claimsState = useResource(RESOURCES.claims)
   const [claimChanges, setClaimChanges] = useState<AdminClaim[]>([])
   const claims = claimsState.status === 'success' ? mergeById(claimsState.data, claimChanges) : []
-  const badges = { claims: claims.filter(needsReply).length }
+  // Applications too, for the Document Verification count.
+  const applicationsState = useResource(RESOURCES.applications)
+  const [applicationChanges, setApplicationChanges] = useState<ApplicationSummary[]>([])
+  const applications =
+    applicationsState.status === 'success' ? mergeByKey(applicationsState.data, applicationChanges, applicationKey) : []
+  const badges = {
+    claims: claims.filter(needsReply).length,
+    verification: applications.filter(a => a.status === 'SUBMITTED').length,
+  }
   // "View claims" on a member opens Claims already searched for that member.
   const [claimSearch, setClaimSearch] = useState('')
 
@@ -85,7 +95,16 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
                   {() => <ClaimsSection claims={claims} initialSearch={claimSearch} onUpdate={claim => setClaimChanges(prev => upsertById(prev, claim))} />}
                 </ResourceStatus>
               )}
-              {section === 'verification' && <VerificationSection />}
+              {section === 'verification' && (
+                <ResourceStatus state={applicationsState} onRetry={applicationsState.reload}>
+                  {() => (
+                    <VerificationSection
+                      applications={applications}
+                      onUpdate={application => setApplicationChanges(prev => upsertByKey(prev, application, applicationKey))}
+                    />
+                  )}
+                </ResourceStatus>
+              )}
               {section === 'catalogue' && <CatalogueSection />}
               {section === 'unions' && <UnionsSection />}
               {section === 'quantity-sold' && <QuantitySoldSection />}

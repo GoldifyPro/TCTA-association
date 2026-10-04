@@ -10,10 +10,10 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.accounts.permissions import IsAdminRole, IsMember
 from apps.traders.models import Trader
+from apps.uploads import content_type_for, validated_files
 
 from .models import Claim, ClaimAttachment
 from .serializers import AdminClaimSerializer, ClaimActionSerializer, ClaimReplySerializer, ClaimSerializer
-from .uploads import content_type_for, validated_files
 
 # The claim lists have no paging in the UI yet, so they return every row, newest first
 # (the member dashboard puts newly lodged claims on top).

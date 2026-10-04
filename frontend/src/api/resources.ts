@@ -1,6 +1,7 @@
 import * as mocks from '../mocks'
 import type {
   AdminClaim,
+  ApplicationSummary,
   Announcement,
   Bulletin,
   CatalogueProduct,
@@ -15,7 +16,6 @@ import type {
   Payment,
   StaffUser,
   Trader,
-  TraderVerification,
   UnionSales,
   UpcomingAuction,
 } from './types'
@@ -41,7 +41,7 @@ const item = <T>(path: string, mock: () => T): Definition<T> => ({ path, mock, l
 const DEFINITIONS = {
   myProfile: item<MemberProfile>('/traders/me/', () => mocks.MOCK_MEMBER_PROFILE),
   traders: list<Trader>('/traders/', () => mocks.MOCK_TRADERS),
-  verifications: list<TraderVerification>('/traders/verifications/', () => mocks.MOCK_VERIFICATIONS),
+  applications: list<ApplicationSummary>('/traders/applications/', mocks.mockApplicationSummaries),
   myDocuments: list<MemberDocument>('/traders/me/documents/', () => mocks.MOCK_MEMBER_DOCUMENTS),
 
   ongoingAuctions: list<OngoingAuction>('/auctions/ongoing/', () => mocks.MOCK_ONGOING_AUCTIONS),

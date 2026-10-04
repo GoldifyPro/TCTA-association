@@ -2,9 +2,10 @@ import uuid
 from pathlib import PurePath
 
 from django.conf import settings
-from django.core.files.storage import storages
 from django.db import models
 from django.utils import timezone
+
+from apps.uploads import private_storage  # also referenced by migrations
 
 
 class Claim(models.Model):
@@ -126,10 +127,6 @@ def claim_file_path(attachment: "ClaimAttachment", filename: str) -> str:
     # A random name, so nothing about the member or the original file leaks into the path.
     extension = PurePath(filename).suffix.lower()
     return f"claims/{attachment.event.claim.claim_id}/{uuid.uuid4().hex}{extension}"
-
-
-def private_storage():
-    return storages["private"]
 
 
 class ClaimAttachment(models.Model):

@@ -6,9 +6,17 @@ import Registration from './Registration'
 import { applicationFormData } from '../api/applications'
 import type { RegFormData } from '../types'
 
+const COMPANY = ['Coastal Cashew Traders Ltd', 'BRELA-123', 'TIN-456', 'Mtwara', '+255 654 321 098', 'info@coastal.co.tz']
+
+function fillTextboxes(values: string[]) {
+  screen.getAllByRole('textbox').forEach((box, i) => fireEvent.change(box, { target: { value: values[i] ?? '' } }))
+}
+
 function renderAtDocumentsStep() {
   const utils = render(<AppProvider><Registration /></AppProvider>, { wrapper: Providers })
+  fillTextboxes(COMPANY)
   fireEvent.click(screen.getByRole('button', { name: /^Next: Directors/ }))
+  fillTextboxes(['Ahmed Hassan', '+255 700 000 001'])
   fireEvent.click(screen.getByRole('button', { name: /^Next: Documents/ }))
   return utils
 }
@@ -19,6 +27,48 @@ function chooseFile(container: HTMLElement, file: File) {
 }
 
 const pdf = (name: string, bytes = 1024) => new File([new Uint8Array(bytes)], name, { type: 'application/pdf' })
+
+describe('registration steps', () => {
+  it('will not move on until the required company details are filled in', () => {
+    render(<AppProvider><Registration /></AppProvider>, { wrapper: Providers })
+
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Directors/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Please fill in: Company Name, BRELA Registration Number, TIN Number')
+    expect(screen.getByText('Step 1 — Company Information')).toBeInTheDocument()
+
+    fillTextboxes([...COMPANY.slice(0, 5), 'not-an-email'])
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Directors/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Please enter a valid company email address.')
+  })
+
+  it('needs complete directors and the four required documents', () => {
+    render(<AppProvider><Registration /></AppProvider>, { wrapper: Providers })
+    fillTextboxes(COMPANY)
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Directors/ }))
+
+    fillTextboxes(['Ahmed Hassan', ''])
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Documents/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Every director needs a full name and a contact number.')
+
+    fillTextboxes(['Ahmed Hassan', '+255 700 000 001'])
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Documents/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Review/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Please upload all four required documents.')
+  })
+
+  it('takes an optional director photo, refusing non-images', () => {
+    render(<AppProvider><Registration /></AppProvider>, { wrapper: Providers })
+    fillTextboxes(COMPANY)
+    fireEvent.click(screen.getByRole('button', { name: /^Next: Directors/ }))
+    const photoInput = screen.getByLabelText('Director 1 photo')
+
+    fireEvent.change(photoInput, { target: { files: [pdf('photo.pdf')] } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Only JPEG or PNG photos are accepted.')
+
+    fireEvent.change(photoInput, { target: { files: [new File(['x'], 'ahmed.jpg', { type: 'image/jpeg' })] } })
+    expect(screen.getByText('📷 ahmed.jpg')).toBeInTheDocument()
+  })
+})
 
 describe('registration documents', () => {
   it('keeps the chosen file and shows its name', () => {

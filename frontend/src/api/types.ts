@@ -95,15 +95,78 @@ export interface MemberProfile {
   joinDate: ISODate
 }
 
-export type VerificationStatus = 'VERIFIED' | 'PENDING'
+// ── Membership applications ──────────────────────────────
 
-export interface TraderVerification {
-  memberId: string
-  businessName: string
+/** SUBMITTED → (admin review) → APPROVED (awaiting payment) or REJECTED; ACTIVATED once payment is confirmed. */
+export type ApplicationStatus = 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'ACTIVATED'
+
+/** What an applicant sees: `POST /api/traders/applications/` (201) and `POST /api/traders/applications/status/`. */
+export interface ApplicationStatusInfo {
+  applicationId: string
+  companyName: string
+  status: ApplicationStatus
+  submittedAt: ISODateTime
+  rejectionReason: string
+}
+
+/** A row in Admin › Document Verification (`GET /api/traders/applications/`). */
+export interface ApplicationSummary {
+  applicationId: string
+  companyName: string
+  status: ApplicationStatus
+  submittedAt: ISODateTime
+  decidedAt: ISODateTime | null
   documentsSubmitted: number
   documentsRequired: number
-  status: VerificationStatus
-  verifiedAt: ISODate | null
+  documentsChecked: number
+}
+
+export type ApplicationDocumentKind = 'CERT' | 'TIN' | 'LICENSE' | 'DIRECTOR_ID' | 'OTHER'
+
+export interface ApplicationDocument {
+  id: number
+  kind: ApplicationDocumentKind
+  name: string
+  size: number
+  required: boolean
+  checkedAt: ISODateTime | null
+  checkedBy: string | null
+}
+
+export interface ApplicationDirector {
+  id: number
+  name: string
+  contact: string
+  hasPhoto: boolean
+}
+
+export interface ApplicationEvent {
+  at: ISODateTime
+  /** The admin's name, or "Applicant". */
+  author: string
+  action: 'SUBMITTED' | 'DOCUMENT_CHECKED' | 'DOCUMENT_UNCHECKED' | 'APPROVED' | 'REJECTED'
+  note: string
+}
+
+/** BLOCKED_MEMBER, EXISTING_MEMBER and EMAIL_IN_USE stop approval; OTHER_APPLICATION is a warning. */
+export interface ApplicationFlag {
+  kind: 'BLOCKED_MEMBER' | 'EXISTING_MEMBER' | 'EMAIL_IN_USE' | 'OTHER_APPLICATION'
+  message: string
+}
+
+/** Everything the admin's application modal shows (`GET /api/traders/applications/{applicationId}/`). */
+export interface ApplicationDetail extends ApplicationSummary {
+  brelaNumber: string
+  tinNumber: string
+  location: string
+  contactPhone: string
+  contactEmail: string
+  rejectionReason: string
+  memberId: string | null
+  directors: ApplicationDirector[]
+  documents: ApplicationDocument[]
+  history: ApplicationEvent[]
+  flags: ApplicationFlag[]
 }
 
 export type DocumentStatus = 'UPLOADED' | 'MISSING'

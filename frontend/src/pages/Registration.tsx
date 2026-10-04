@@ -4,10 +4,37 @@ import { useAppCtx } from '../appState'
 import { ApiError } from '../api/client'
 import { submitApplication } from '../api/applications'
 import { isLive } from '../config'
-import type { Director, RegFormData } from '../types'
-import { validateFile } from '../lib/files'
+import type { RegFormData } from '../types'
+import { ACCEPTED_PHOTOS, validateFile, validatePhoto } from '../lib/files'
 
 const steps = ['Company Information', 'Directors', 'Documents', 'Review & Submit']
+const REQUIRED_DOC_KEYS = ['cert', 'tin', 'license', 'dirId']
+const COMPANY_FIELDS: [keyof RegFormData, string][] = [
+  ['companyName', 'Company Name'],
+  ['brelaNumber', 'BRELA Registration Number'],
+  ['tinNumber', 'TIN Number'],
+  ['location', 'Office Location / Address'],
+  ['contactPhone', 'Company Phone Number'],
+  ['contactEmail', 'Company Email Address'],
+]
+
+/** What still has to be filled in before leaving `step`, if anything. */
+function stepProblem(step: number, data: RegFormData): string | null {
+  if (step === 0) {
+    const missing = COMPANY_FIELDS.filter(([field]) => !String(data[field]).trim()).map(([, label]) => label)
+    if (missing.length) return `Please fill in: ${missing.join(', ')}.`
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail.trim())) return 'Please enter a valid company email address.'
+  }
+  if (step === 1) {
+    const started = data.directors.filter(d => d.name.trim() || d.contact.trim())
+    if (!started.length) return 'Please add at least one director.'
+    if (started.some(d => !d.name.trim() || !d.contact.trim())) return 'Every director needs a full name and a contact number.'
+  }
+  if (step === 2) {
+    if (REQUIRED_DOC_KEYS.some(key => !data.docs[key])) return 'Please upload all four required documents.'
+  }
+  return null
+}
 
 const requiredDocs = [
   { key: 'cert', label: 'Certificate of Registration' },
@@ -196,9 +223,22 @@ export default function Registration() {
   const updateField = (field: string, value: string) =>
     setRegData({ ...regData, [field]: value })
 
-  const updateDirector = (i: number, field: keyof Director, val: string) => {
+  const updateDirector = (i: number, field: 'name' | 'contact', val: string) => {
     const dirs = [...regData.directors]
     dirs[i] = { ...dirs[i], [field]: val }
+    setRegData({ ...regData, directors: dirs })
+  }
+
+  const [photoError, setPhotoError] = useState<{ index: number; message: string } | null>(null)
+
+  const setDirectorPhoto = (i: number, photo: File | undefined) => {
+    if (photo) {
+      const problem = validatePhoto(photo)
+      if (problem) return setPhotoError({ index: i, message: problem })
+    }
+    setPhotoError(null)
+    const dirs = [...regData.directors]
+    dirs[i] = { ...dirs[i], photo }
     setRegData({ ...regData, directors: dirs })
   }
 
@@ -212,6 +252,18 @@ export default function Registration() {
 
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const { setTrackedApplication } = useAppCtx()
+
+  const goToStep = (next: number) => {
+    setSubmitError('')
+    setStep(next)
+  }
+
+  const nextStep = () => {
+    const problem = stepProblem(step, regData)
+    if (problem) return setSubmitError(problem)
+    goToStep(step + 1)
+  }
 
   const attachFile = (key: string, file: File) =>
     setRegData({ ...regData, docs: { ...regData.docs, [key]: file.name }, files: { ...regData.files, [key]: file } })
@@ -227,10 +279,17 @@ export default function Registration() {
 
   const handleSubmit = async () => {
     if (submitting) return
+    const problemStep = [0, 1, 2].find(s => stepProblem(s, regData))
+    if (problemStep !== undefined) {
+      setStep(problemStep)
+      setSubmitError(stepProblem(problemStep, regData)!)
+      return
+    }
     setSubmitting(true)
     setSubmitError('')
     try {
-      await submitApplication(regData)
+      const info = await submitApplication(regData)
+      setTrackedApplication({ info, email: regData.contactEmail.trim() })
       setAppStage('submitted')
       navigate('app-status')
     } catch (err) {
@@ -357,7 +416,7 @@ export default function Registration() {
                   />
                 </div>
                 <div>
-                  <label className={labelClass} style={labelStyle}>Company Email Address</label>
+                  <label className={labelClass} style={labelStyle}>Company Email Address *</label>
                   <input
                     type="email" value={regData.contactEmail}
                     onChange={e => updateField('contactEmail', e.target.value)}
@@ -365,6 +424,9 @@ export default function Registration() {
                     className={inputClass} style={inputStyle}
                     placeholder="company@email.com"
                   />
+                  <p className="text-xs mt-1" style={{ color: '#746C64' }}>
+                    Used to check your application and, once approved, to sign in to the member portal.
+                  </p>
                 </div>
               </div>
             </div>
@@ -424,15 +486,37 @@ export default function Registration() {
                     </div>
                   </div>
                   <div className="mt-5">
-                    <label className={labelClass} style={labelStyle}>Director Photo</label>
-                    <div
-                      className="rounded-lg p-6 text-center cursor-pointer transition-colors"
-                      style={{ border: '2px dashed #E0D8CE', backgroundColor: '#F4F4F4' }}
-                    >
-                      <div className="text-2xl mb-2">📷</div>
-                      <p className="text-xs font-medium" style={{ color: '#3D3830' }}>Click to upload photo</p>
-                      <p className="text-xs mt-1" style={{ color: '#746C64' }}>JPEG or PNG, max 5MB</p>
-                    </div>
+                    <span className={labelClass} style={labelStyle}>Director Photo</span>
+                    {dir.photo ? (
+                      <div className="flex items-center justify-between rounded-lg px-4 py-3 text-sm" style={{ backgroundColor: '#EBF4EE', border: '1px solid #A2CCB5', color: '#1B3D2B' }}>
+                        <span>📷 {dir.photo.name}</span>
+                        <button type="button" onClick={() => setDirectorPhoto(i, undefined)} className="text-xs" style={{ color: '#dc2626' }}>
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <label
+                        className="block rounded-lg p-6 text-center cursor-pointer transition-colors"
+                        style={{ border: '2px dashed #E0D8CE', backgroundColor: '#F4F4F4' }}
+                      >
+                        <input
+                          type="file"
+                          accept={ACCEPTED_PHOTOS}
+                          className="sr-only"
+                          aria-label={`Director ${i + 1} photo`}
+                          onChange={e => {
+                            setDirectorPhoto(i, e.target.files?.[0])
+                            e.target.value = ''
+                          }}
+                        />
+                        <div className="text-2xl mb-2">📷</div>
+                        <p className="text-xs font-medium" style={{ color: '#3D3830' }}>Click to upload photo</p>
+                        <p className="text-xs mt-1" style={{ color: '#746C64' }}>JPEG or PNG, max 5MB</p>
+                      </label>
+                    )}
+                    {photoError?.index === i && (
+                      <p role="alert" className="text-xs font-medium mt-2" style={{ color: '#991B1B' }}>{photoError.message}</p>
+                    )}
                   </div>
                 </div>
               ))}
@@ -563,7 +647,7 @@ export default function Registration() {
         {/* Navigation Buttons */}
         <div className="flex items-center justify-between mt-10 pt-8" style={{ borderTop: '1px solid #E0D8CE' }}>
           <button
-            onClick={() => step > 0 ? setStep(step - 1) : navigate('membership')}
+            onClick={() => step > 0 ? goToStep(step - 1) : navigate('membership')}
             className="px-6 py-3 rounded text-sm font-medium"
             style={{ border: '1.5px solid #E0D8CE', color: '#3D3830' }}
           >
@@ -571,7 +655,7 @@ export default function Registration() {
           </button>
           {step < steps.length - 1 ? (
             <button
-              onClick={() => setStep(step + 1)}
+              onClick={nextStep}
               className="px-8 py-3 rounded text-white font-semibold text-sm"
               style={{ backgroundColor: '#1B3D2B' }}
             >
@@ -580,10 +664,11 @@ export default function Registration() {
           ) : (
             <button
               onClick={handleSubmit}
+              disabled={submitting}
               className="px-8 py-3 rounded text-white font-semibold text-sm"
-              style={{ backgroundColor: '#C49228' }}
+              style={{ backgroundColor: '#C49228', opacity: submitting ? 0.7 : 1 }}
             >
-              Submit Application
+              {submitting ? 'Submitting…' : 'Submit Application'}
             </button>
           )}
         </div>

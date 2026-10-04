@@ -1,8 +1,12 @@
+import uuid
 from datetime import date
+from pathlib import PurePath
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from apps.uploads import private_storage
 
 
 class Trader(models.Model):
@@ -32,6 +36,8 @@ class Trader(models.Model):
     member_id = models.CharField(
         max_length=50, unique=True, blank=True, help_text="Generated automatically if left empty."
     )
+    brela_number = models.CharField("BRELA registration number", max_length=50, blank=True)
+    tin_number = models.CharField("TIN number", max_length=50, blank=True)
     contact_person = models.CharField(max_length=255)
     business_phone = models.CharField(max_length=20)
     business_address = models.TextField(blank=True)
@@ -133,3 +139,121 @@ class MemberEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.trader.member_id}: {self.get_field_display()}"
+
+
+def next_sequence_id(model, field: str, prefix: str) -> str:
+    """Next ID in a `<prefix>00001` sequence stored in `model.<field>`."""
+    last = model.objects.filter(**{f"{field}__startswith": prefix}).order_by(f"-{field}").values_list(field, flat=True)
+    last = last.first()
+    return f"{prefix}{(int(last.removeprefix(prefix)) + 1 if last else 1):05d}"
+
+
+def application_file_path(instance, filename: str) -> str:
+    # A random name, so nothing about the applicant or the original file leaks into the path.
+    return f"applications/{instance.application.application_id}/{uuid.uuid4().hex}{PurePath(filename).suffix.lower()}"
+
+
+class Application(models.Model):
+    """A membership application from the public Registration form (no login needed).
+
+    Submitted -> reviewed by an admin -> Approved (awaiting payment) or Rejected. Activation
+    (payment confirmed -> member account) follows in the payments step.
+    """
+
+    class Status(models.TextChoices):
+        SUBMITTED = "SUBMITTED", "Submitted"
+        APPROVED = "APPROVED", "Approved, awaiting payment"
+        REJECTED = "REJECTED", "Rejected"
+        ACTIVATED = "ACTIVATED", "Activated"
+
+    application_id = models.CharField(max_length=50, unique=True, editable=False)
+    company_name = models.CharField(max_length=255)
+    brela_number = models.CharField("BRELA registration number", max_length=50)
+    tin_number = models.CharField("TIN number", max_length=50)
+    location = models.CharField(max_length=255)
+    contact_phone = models.CharField(max_length=20)
+    contact_email = models.EmailField(help_text="Becomes the member's login when the application is activated.")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+    submitted_at = models.DateTimeField(default=timezone.now, editable=False)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+    trader = models.OneToOneField(Trader, null=True, blank=True, on_delete=models.SET_NULL, related_name="application")
+
+    class Meta:
+        ordering = ["-submitted_at", "-application_id"]
+        indexes = [models.Index(fields=["status"])]
+
+    def __str__(self) -> str:
+        return f"{self.application_id} ({self.company_name})"
+
+    def save(self, *args, **kwargs):
+        if not self.application_id:
+            year = timezone.localdate(self.submitted_at).year
+            self.application_id = next_sequence_id(Application, "application_id", f"TCTA-APP-{year}-")
+        super().save(*args, **kwargs)
+
+
+class ApplicationDirector(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="directors")
+    full_name = models.CharField(max_length=255)
+    contact_number = models.CharField(max_length=20)
+    photo = models.FileField(upload_to=application_file_path, storage=private_storage, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return self.full_name
+
+
+class ApplicationDocument(models.Model):
+    class Kind(models.TextChoices):
+        CERT = "CERT", "Certificate of Registration"
+        TIN = "TIN", "TIN Certificate"
+        LICENSE = "LICENSE", "Business License"
+        DIRECTOR_ID = "DIRECTOR_ID", "Director Identification Document"
+        OTHER = "OTHER", "Other Relevant Documents"
+
+    REQUIRED = (Kind.CERT, Kind.TIN, Kind.LICENSE, Kind.DIRECTOR_ID)
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    file = models.FileField(upload_to=application_file_path, storage=private_storage)
+    name = models.CharField(max_length=255, help_text="The file name as the applicant uploaded it.")
+    size = models.PositiveIntegerField()
+    checked_at = models.DateTimeField(null=True, blank=True)
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [models.UniqueConstraint(fields=["application", "kind"], name="one_document_per_kind")]
+
+    def __str__(self) -> str:
+        return f"{self.application.application_id}: {self.get_kind_display()}"
+
+
+class ApplicationEvent(models.Model):
+    """One step in an application's history. Append-only; `author` is empty for the applicant."""
+
+    class Action(models.TextChoices):
+        SUBMITTED = "SUBMITTED", "Submitted"
+        DOCUMENT_CHECKED = "DOCUMENT_CHECKED", "Document checked"
+        DOCUMENT_UNCHECKED = "DOCUMENT_UNCHECKED", "Document unchecked"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="events")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    action = models.CharField(max_length=30, choices=Action.choices)
+    note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.application.application_id}: {self.get_action_display()}"

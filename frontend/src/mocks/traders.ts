@@ -1,5 +1,5 @@
 import { ApiError } from '../api/client'
-import type { MemberDetail, MemberDocument, MemberProfile, MemberChanges, Trader, TraderVerification } from '../api/types'
+import type { MemberDetail, MemberDocument, MemberProfile, MemberChanges, Trader } from '../api/types'
 
 export const CURRENT_MEMBER_ID = 'TCTA-MEM-2026-00025'
 
@@ -23,12 +23,6 @@ export const MOCK_TRADERS: Trader[] = [
   { memberId: 'TCTA-MEM-2026-00020', businessName: 'Lindi District Traders Group', contactPerson: 'Grace Mwangi', phone: '+255 876 901 234', location: 'Lindi', status: 'ACTIVE', joinDate: '2025-11-22', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00019', businessName: 'Mtwara Exporters Union', contactPerson: 'Hassan Ali', phone: '+255 654 012 345', location: 'Mtwara', status: 'ACTIVE', joinDate: '2025-11-18', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00018', businessName: 'East Coast Commodities', contactPerson: 'Elizabeth Nyerere', phone: '+255 765 123 456', location: 'Dar es Salaam', status: 'ACTIVE', joinDate: '2025-11-10', validUntil: '2026-12-31' },
-]
-
-export const MOCK_VERIFICATIONS: TraderVerification[] = [
-  { memberId: 'TCTA-MEM-2026-00025', businessName: 'Coastal Cashew Traders', documentsSubmitted: 5, documentsRequired: 5, status: 'VERIFIED', verifiedAt: '2026-09-18' },
-  { memberId: 'TCTA-MEM-2026-00024', businessName: 'Premium Foods Inc', documentsSubmitted: 4, documentsRequired: 5, status: 'PENDING', verifiedAt: null },
-  { memberId: 'TCTA-MEM-2026-00023', businessName: 'Global Traders Ltd', documentsSubmitted: 5, documentsRequired: 5, status: 'VERIFIED', verifiedAt: '2026-09-15' },
 ]
 
 export const MOCK_MEMBER_DOCUMENTS: MemberDocument[] = [

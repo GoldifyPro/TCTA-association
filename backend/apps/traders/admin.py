@@ -11,6 +11,8 @@ from .models import MemberEvent, Trader
 
 PROFILE_FIELDS = [
     "business_name",
+    "brela_number",
+    "tin_number",
     "contact_person",
     "business_phone",
     "business_address",
@@ -98,7 +100,19 @@ class MemberAdmin(admin.ModelAdmin):
 
     add_fieldsets = (
         ("Login", {"fields": ("email", "password1", "password2")}),
-        ("Business", {"fields": ("business_name", "contact_person", "business_phone", "business_address")}),
+        (
+            "Business",
+            {
+                "fields": (
+                    "business_name",
+                    "brela_number",
+                    "tin_number",
+                    "contact_person",
+                    "business_phone",
+                    "business_address",
+                )
+            },
+        ),
         ("Location", {"fields": ("location", "region", "country")}),
         ("Membership", {"fields": ("status",)}),
     )
@@ -106,7 +120,17 @@ class MemberAdmin(admin.ModelAdmin):
         ("Login", {"fields": ("email", "login_account")}),
         (
             "Business",
-            {"fields": ("member_id", "business_name", "contact_person", "business_phone", "business_address")},
+            {
+                "fields": (
+                    "member_id",
+                    "business_name",
+                    "brela_number",
+                    "tin_number",
+                    "contact_person",
+                    "business_phone",
+                    "business_address",
+                )
+            },
         ),
         ("Location", {"fields": ("location", "region", "country")}),
         ("Membership", {"fields": ("status", "valid_until", "join_date", "approval_date")}),

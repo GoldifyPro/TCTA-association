@@ -1,0 +1,245 @@
+import { useEffect, useState } from 'react'
+import { ApiError } from '../../api/client'
+import { approveApplication, checkDocument, getApplication, openApplicationFile, rejectApplication } from '../../api/applications'
+import type { ApplicationDetail, ApplicationEvent } from '../../api/types'
+import { formatFileSize } from '../../lib/files'
+import { APPLICATION_DOCUMENT_LABELS, APPLICATION_STATUS_LABELS, formatDateTime } from '../../lib/format'
+
+const labelStyle = { color: '#746C64' }
+const BLOCKING = new Set(['BLOCKED_MEMBER', 'EXISTING_MEMBER', 'EMAIL_IN_USE'])
+const ACTIONS: Record<ApplicationEvent['action'], string> = {
+  SUBMITTED: 'Application submitted',
+  DOCUMENT_CHECKED: 'Checked',
+  DOCUMENT_UNCHECKED: 'Unchecked',
+  APPROVED: 'Approved, awaiting payment',
+  REJECTED: 'Rejected',
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{children}</h3>
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <span className="text-xs" style={labelStyle}>{label}:</span>
+      <p className="text-sm" style={{ color: '#1A1714' }}>{value || '—'}</p>
+    </div>
+  )
+}
+
+/** One application: company, directors, documents to open and tick, warnings, approve / reject, history. */
+export default function ApplicationModal({
+  applicationId,
+  author,
+  onChanged,
+  onClose,
+}: {
+  applicationId: string
+  author: string
+  onChanged: (application: ApplicationDetail) => void
+  onClose: () => void
+}) {
+  const [application, setApplication] = useState<ApplicationDetail | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getApplication(applicationId, controller.signal).then(setApplication, (err: unknown) => {
+      if (!controller.signal.aborted) setLoadError(err instanceof ApiError ? err.message : 'Could not load this application.')
+    })
+    return () => controller.abort()
+  }, [applicationId])
+
+  const run = async (action: () => Promise<ApplicationDetail>) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const updated = await action()
+      setApplication(updated)
+      onChanged(updated)
+      setRejecting(false)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const open = (kind: 'documents' | 'photos', id: number) =>
+    openApplicationFile(kind, id).catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Could not open the file.'))
+
+  const reviewing = application?.status === 'SUBMITTED'
+  const blocked = !!application?.flags.some(flag => BLOCKING.has(flag.kind))
+  const allChecked = !!application && application.documentsChecked >= application.documentsRequired
+  const approveHint = blocked ? 'Resolve the warning above first.' : !allChecked ? 'Check every required document to approve.' : ''
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }} onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label={`Application ${applicationId}`}
+        className="bg-white rounded-lg max-w-2xl w-full max-h-screen overflow-y-auto"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="p-8">
+          <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{applicationId}</p>
+          {!application ? (
+            <p className="text-sm py-8" style={labelStyle} role={loadError ? 'alert' : 'status'}>{loadError || 'Loading…'}</p>
+          ) : (
+            <>
+              <h2 className="text-xl font-bold mb-1" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
+                {application.companyName}
+              </h2>
+              <p className="text-xs mb-6" style={labelStyle}>
+                {APPLICATION_STATUS_LABELS[application.status]} · submitted {formatDateTime(application.submittedAt)}
+                {application.memberId && <> · member {application.memberId}</>}
+              </p>
+
+              {application.flags.map((flag, i) => (
+                <div
+                  key={i}
+                  role="alert"
+                  className="mb-3 p-3 rounded-lg text-sm"
+                  style={BLOCKING.has(flag.kind) ? { backgroundColor: '#FEE2E2', color: '#991B1B' } : { backgroundColor: '#FAF0D4', color: '#7A5C10' }}
+                >
+                  {flag.message}
+                </div>
+              ))}
+
+              <Heading>Company</Heading>
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <Info label="BRELA number" value={application.brelaNumber} />
+                <Info label="TIN number" value={application.tinNumber} />
+                <Info label="Location" value={application.location} />
+                <Info label="Phone" value={application.contactPhone} />
+                <Info label="Email (becomes the login)" value={application.contactEmail} />
+              </div>
+
+              <Heading>Directors</Heading>
+              <ul className="mb-6 space-y-2">
+                {application.directors.map(director => (
+                  <li key={director.id} className="flex items-center justify-between text-sm" style={{ color: '#1A1714' }}>
+                    <span>
+                      {director.name} <span style={labelStyle}>· {director.contact}</span>
+                    </span>
+                    {director.hasPhoto && (
+                      <button onClick={() => open('photos', director.id)} className="text-xs px-2.5 py-1 rounded" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
+                        📷 Photo
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              <Heading>Documents ({application.documentsChecked}/{application.documentsRequired} checked)</Heading>
+              <ul className="mb-6 space-y-2">
+                {application.documents.map(document => (
+                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded px-3 py-2" style={{ backgroundColor: '#F7F5F0' }}>
+                    <div>
+                      <p className="text-sm font-medium" style={{ color: '#1A1714' }}>
+                        {APPLICATION_DOCUMENT_LABELS[document.kind]}
+                        {!document.required && <span className="text-xs font-normal" style={labelStyle}> (optional)</span>}
+                      </p>
+                      <button onClick={() => open('documents', document.id)} className="text-xs underline" style={{ color: '#1B3D2B' }}>
+                        📎 {document.name} ({formatFileSize(document.size)})
+                      </button>
+                    </div>
+                    <label className="flex items-center gap-2 text-xs" style={{ color: '#3D3830' }}>
+                      <input
+                        type="checkbox"
+                        checked={!!document.checkedAt}
+                        disabled={!reviewing || busy}
+                        onChange={e => run(() => checkDocument(applicationId, document.id, e.target.checked, author))}
+                      />
+                      {document.checkedAt ? `Checked by ${document.checkedBy}` : 'Checked'}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+
+              {application.status === 'REJECTED' && (
+                <div className="mb-6 p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
+                  Rejected: {application.rejectionReason}
+                </div>
+              )}
+
+              {error && (
+                <div role="alert" className="mb-4 p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>{error}</div>
+              )}
+
+              {rejecting && (
+                <label className="block mb-4">
+                  <span className="block text-xs font-semibold mb-1" style={labelStyle}>Reason (the applicant will see it)</span>
+                  <textarea
+                    rows={3}
+                    value={reason}
+                    onChange={e => setReason(e.target.value)}
+                    placeholder="e.g. The TIN certificate is unreadable. Please apply again with a clear copy."
+                    className="w-full px-3 py-2 rounded border text-sm"
+                    style={{ borderColor: '#E0D8CE', color: '#1A1714' }}
+                  />
+                </label>
+              )}
+
+              <div className="pt-6" style={{ borderTop: '1px solid #E0D8CE' }}>
+                <Heading>History</Heading>
+                <ol aria-label="Application history" className="space-y-2">
+                  {application.history.map((event, i) => (
+                    <li key={i} className="pl-4 text-sm" style={{ borderLeft: `2px solid ${event.author === 'Applicant' ? '#E0D8CE' : '#C49228'}`, color: '#3D3830' }}>
+                      <span className="text-xs" style={labelStyle}>{formatDateTime(event.at)} · {event.author}: </span>
+                      {ACTIONS[event.action]}
+                      {event.note && <> — {event.note}</>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="p-6 flex flex-wrap items-center justify-end gap-3" style={{ borderTop: '1px solid #E0D8CE' }}>
+          {reviewing && approveHint && !rejecting && <span className="text-xs mr-auto" style={labelStyle}>{approveHint}</span>}
+          <button onClick={onClose} className="px-5 py-2.5 rounded text-sm" style={{ border: '1px solid #E0D8CE', color: '#3D3830' }}>
+            Close
+          </button>
+          {application && (application.status === 'SUBMITTED' || application.status === 'APPROVED') && (
+            rejecting ? (
+              <>
+                <button onClick={() => setRejecting(false)} className="px-5 py-2.5 rounded text-sm" style={{ border: '1px solid #E0D8CE', color: '#3D3830' }}>
+                  Cancel
+                </button>
+                <button
+                  onClick={() => run(() => rejectApplication(applicationId, reason, author))}
+                  disabled={!reason.trim() || busy}
+                  className="px-5 py-2.5 rounded text-white text-sm font-semibold"
+                  style={{ backgroundColor: '#991B1B', opacity: !reason.trim() || busy ? 0.5 : 1 }}
+                >
+                  Reject Application
+                </button>
+              </>
+            ) : (
+              <button onClick={() => setRejecting(true)} className="px-5 py-2.5 rounded text-sm font-semibold" style={{ border: '1px solid #991B1B', color: '#991B1B' }}>
+                Reject…
+              </button>
+            )
+          )}
+          {reviewing && !rejecting && (
+            <button
+              onClick={() => run(() => approveApplication(applicationId, author))}
+              disabled={!!approveHint || busy}
+              className="px-5 py-2.5 rounded text-white text-sm font-semibold"
+              style={{ backgroundColor: '#1B3D2B', opacity: approveHint || busy ? 0.5 : 1 }}
+            >
+              Approve
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

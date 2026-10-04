@@ -43,3 +43,13 @@ export function saveFile(blob: Blob, filename: string): void {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
+
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+export const ACCEPTED_PHOTOS = '.jpg,.jpeg,.png'
+
+/** Director photos: JPEG or PNG up to 5MB (the backend checks the same). */
+export function validatePhoto(file: File): string | null {
+  if (!/\.(jpe?g|png)$/i.test(file.name)) return 'Only JPEG or PNG photos are accepted.'
+  if (file.size > MAX_PHOTO_BYTES) return 'This photo is larger than 5MB.'
+  return null
+}

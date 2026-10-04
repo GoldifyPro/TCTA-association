@@ -1,5 +1,7 @@
 import type {
   AnnouncementType,
+  ApplicationDocumentKind,
+  ApplicationStatus,
   AuctionResult,
   ClaimStatus,
   ClaimType,
@@ -14,7 +16,6 @@ import type {
   StaffRole,
   StaffStatus,
   TraderStatus,
-  VerificationStatus,
 } from '../api/types'
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -146,9 +147,19 @@ export const EXHIBITION_STATUS_LABELS: Record<ExhibitionStatus, string> = {
   COMPLETED: 'Completed',
 }
 
-export const VERIFICATION_STATUS_LABELS: Record<VerificationStatus, string> = {
-  VERIFIED: 'Verified',
-  PENDING: 'Pending',
+export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  SUBMITTED: 'Pending Review',
+  APPROVED: 'Awaiting Payment',
+  REJECTED: 'Rejected',
+  ACTIVATED: 'Verified',
+}
+
+export const APPLICATION_DOCUMENT_LABELS: Record<ApplicationDocumentKind, string> = {
+  CERT: 'Certificate of Registration',
+  TIN: 'TIN Certificate',
+  LICENSE: 'Business License',
+  DIRECTOR_ID: 'Director Identification Document',
+  OTHER: 'Other Relevant Documents',
 }
 
 export const AUCTION_RESULT_LABELS: Record<AuctionResult, string> = {

@@ -8,7 +8,11 @@ import { mergeById, upsertById } from '../lib/collections'
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 const pdf = (name = 'ticket.pdf', bytes = 2048) => new File(['x'.repeat(bytes)], name, { type: 'application/pdf' })
 const pickFiles = (...files: File[]) => fireEvent.change(screen.getByTestId('file-input'), { target: { files } })
-const badges = () => screen.queryAllByTestId('count-badge').map(badge => badge.textContent)
+const badges = (menuItem: RegExp = /Claims/) =>
+  screen
+    .queryAllByTestId('count-badge')
+    .filter(badge => menuItem.test(badge.closest('button')?.textContent ?? ''))
+    .map(badge => badge.textContent)
 
 afterEach(() => vi.restoreAllMocks())
 
