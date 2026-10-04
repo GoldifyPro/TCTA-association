@@ -31,6 +31,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "apps.accounts",
     "apps.traders",
+    "apps.claims",
     "apps.auctions",
     "apps.certificates",
     "apps.unions",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
 import { Providers, signInAs } from '../tests/providers'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
@@ -35,7 +35,15 @@ describe('member dashboard', () => {
 
     click('View All Claims')
     expect(screen.getByText('Short delivery')).toBeInTheDocument()
-    expect(screen.getByText('TCTA-CLM-2026-00001')).toBeInTheDocument()
+    const ids = screen.getAllByText(/^TCTA-CLM-2026-\d+$/).map(el => el.textContent)
+    expect(ids).toEqual(['TCTA-CLM-2026-00002', 'TCTA-CLM-2026-00001'])
+  })
+
+  it("shows TCTA's response on My Claims", () => {
+    render(<Dashboard />, { wrapper: Providers })
+    click('My Claims')
+    expect(screen.getByText('TCTA response · 22 Sep 2026, 10:15')).toBeInTheDocument()
+    expect(screen.getByText(/asked the warehouse operator in Mtwara to re-grade/)).toBeInTheDocument()
   })
 
   it('reaches every section from the mobile selector, including profile and auction sub-sections', () => {
@@ -87,6 +95,41 @@ describe('admin dashboard', () => {
 
     fireEvent.click(within(mobileMenu).getByRole('button', { name: 'Upcoming Auctions' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Upcoming Auctions' })).toBeInTheDocument()
+  })
+
+  it('opens a claim, saves a status, response and note as one history entry, and updates the list', async () => {
+    signInAs('ADMIN')
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Claims$/)
+    click('View', 1)
+
+    const dialog = screen.getByRole('dialog', { name: 'Claim TCTA-CLM-2026-00002' })
+    expect(within(dialog).getByText('Delivered quantity was below the contracted weight.')).toBeInTheDocument()
+    const history = within(dialog).getByRole('list', { name: 'History' })
+    expect(within(history).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(history).getByText('Claim lodged')).toBeInTheDocument()
+
+    const save = within(dialog).getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'RESOLVED' } })
+    fireEvent.change(within(dialog).getByPlaceholderText('The member sees this on My Claims.'), { target: { value: 'Settled with the buyer.' } })
+    fireEvent.change(within(dialog).getByPlaceholderText('Only TCTA staff see this.'), { target: { value: 'Buyer paid 3% less.' } })
+    fireEvent.click(save)
+
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(screen.getByText('Resolved')).toBeInTheDocument()
+
+    click('View', 1)
+    const reopened = screen.getByRole('dialog')
+    const entries = within(within(reopened).getByRole('list', { name: 'History' })).getAllByRole('listitem')
+    expect(entries).toHaveLength(2)
+    expect(entries[1]).toHaveTextContent('TCTA Admin')
+    expect(entries[1]).toHaveTextContent('Status: Submitted → Resolved')
+    expect(entries[1]).toHaveTextContent('Response to member: Settled with the buyer.')
+    expect(entries[1]).toHaveTextContent('Internal note: Buyer paid 3% less.')
+    expect(within(reopened).getByPlaceholderText('The member sees this on My Claims.')).toHaveValue('')
+    click('Cancel')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('shows the signed-in admin email', () => {

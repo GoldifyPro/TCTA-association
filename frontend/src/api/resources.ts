@@ -1,5 +1,6 @@
 import * as mocks from '../mocks'
 import type {
+  AdminClaim,
   Announcement,
   Bulletin,
   CatalogueProduct,
@@ -52,9 +53,9 @@ const DEFINITIONS = {
   products: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS),
   adminProducts: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS.slice(0, 3)),
 
-  claims: list<Claim>('/claims/', () => mocks.MOCK_CLAIMS),
+  claims: list<AdminClaim>('/claims/', () => mocks.MOCK_CLAIMS),
   myClaims: list<Claim>('/claims/mine/', () =>
-    mocks.MOCK_CLAIMS.filter(claim => claim.memberId === mocks.CURRENT_MEMBER_ID),
+    mocks.MOCK_CLAIMS.filter(claim => claim.memberId === mocks.CURRENT_MEMBER_ID).map(({ history: _, ...claim }) => claim),
   ),
 
   bulletins: list<Bulletin>('/bulletins/', () => mocks.MOCK_BULLETINS),

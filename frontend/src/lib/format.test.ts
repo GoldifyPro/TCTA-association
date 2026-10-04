@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatDateTime,
+  nowISODateTime,
+  todayISO,
   formatDateLong,
   formatDateRange,
   formatDateShort,
@@ -39,6 +42,20 @@ describe('dates', () => {
 
   it('does not shift dates with the timezone', () => {
     expect(formatDateShort('2026-01-01')).toBe('01 Jan 2026')
+  })
+})
+
+describe('today', () => {
+  it('uses the local date, zero-padded', () => {
+    expect(todayISO(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
+  })
+
+  it('stamps the current time with the local offset', () => {
+    expect(nowISODateTime(new Date(2026, 9, 5, 9, 7, 3))).toMatch(/^2026-10-05T09:07:03[+-]\d\d:\d\d$/)
+  })
+
+  it('shows a timestamp in the time it was recorded, not shifted to the viewer', () => {
+    expect(formatDateTime('2026-09-22T10:15:00+03:00')).toBe('22 Sep 2026, 10:15')
   })
 })
 

@@ -139,12 +139,45 @@ export interface Claim {
   id: string
   memberId: string
   memberName: string
-  product: string
   type: ClaimType
   status: ClaimStatus
   description: string
   details: string
+  /** Messages TCTA sent the member about this claim, oldest first. */
+  responses: ClaimResponse[]
   submittedAt: ISODate
+}
+
+export interface ClaimResponse {
+  message: string
+  sentAt: ISODateTime
+}
+
+/** One entry in a claim's history. The first is the member lodging it (`statusTo: 'SUBMITTED'`). */
+export interface ClaimEvent {
+  id: number
+  at: ISODateTime
+  /** Admin's name, or the member's business name when `byMember`. */
+  author: string
+  byMember: boolean
+  statusFrom: ClaimStatus | null
+  statusTo: ClaimStatus | null
+  /** Sent to the member. */
+  response: string
+  /** Internal to TCTA. */
+  note: string
+}
+
+/** A claim as admins see it (`GET /api/claims/`), with its full history, oldest first. */
+export interface AdminClaim extends Claim {
+  history: ClaimEvent[]
+}
+
+/** Body of `POST /api/claims/{id}/history/` (admins); the response is the updated `AdminClaim`. */
+export interface ClaimAction {
+  status: ClaimStatus
+  response: string
+  note: string
 }
 
 /** Body of `POST /api/claims/`; the response is the created `Claim`. */

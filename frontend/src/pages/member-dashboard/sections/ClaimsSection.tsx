@@ -1,6 +1,6 @@
 import StatusBadge from '../StatusBadge'
 import type { Claim } from '../../../api/types'
-import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS, formatDateLong } from '../../../lib/format'
+import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS, formatDateLong, formatDateTime } from '../../../lib/format'
 
 export default function ClaimsSection({ claims, onLodgeClaim }: { claims: Claim[]; onLodgeClaim: () => void }) {
   return (
@@ -53,6 +53,14 @@ export default function ClaimsSection({ claims, onLodgeClaim }: { claims: Claim[
                   </span>
                 ))}
               </div>
+              {claim.responses.map((response, i) => (
+                <div key={i} className="mt-4 rounded p-4" style={{ backgroundColor: '#F7F5F0', borderLeft: '3px solid #C49228' }}>
+                  <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>
+                    TCTA response · {formatDateTime(response.sentAt)}
+                  </p>
+                  <p className="text-sm whitespace-pre-line" style={{ color: '#3D3830' }}>{response.message}</p>
+                </div>
+              ))}
             </div>
           ))}
         </div>

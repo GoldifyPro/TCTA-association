@@ -66,6 +66,11 @@ export function formatDateRange(start: ISODate, end: ISODate): string {
   return `${formatDateShort(start)} - ${formatDateShort(end)}`
 }
 
+/** `2026-09-22T10:15:00+03:00` → `22 Sep 2026, 10:15`, in the time the server recorded (Tanzania), not the viewer's. */
+export function formatDateTime(iso: ISODateTime): string {
+  return `${formatDateShort(iso.slice(0, 10))}, ${iso.slice(11, 16)}`
+}
+
 /** Remaining time rounded up to the minute: `2h 45m`. */
 export function formatTimeLeft(endsAt: ISODateTime, now: number = Date.now()): string {
   const minutes = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 60000))
@@ -181,4 +186,17 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
 export const STAFF_STATUS_LABELS: Record<StaffStatus, string> = {
   ACTIVE: 'Active',
   REVOKED: 'Revoked',
+}
+
+/** Today's date in the viewer's timezone as `YYYY-MM-DD`. */
+export function todayISO(now = new Date()): ISODate {
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+}
+
+/** Now in the viewer's timezone with its offset, e.g. `2026-10-05T14:30:00+03:00`. */
+export function nowISODateTime(now = new Date()): ISODateTime {
+  const offset = -now.getTimezoneOffset()
+  const sign = offset >= 0 ? '+' : '-'
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(pad2).join(':')
+  return `${todayISO(now)}T${time}${sign}${pad2(Math.floor(Math.abs(offset) / 60))}:${pad2(Math.abs(offset) % 60)}`
 }

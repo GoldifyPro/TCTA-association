@@ -8,6 +8,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup.ts'],
+    // Tests always start in mock mode, whatever a developer's .env.local says.
+    env: { VITE_API_URL: '', VITE_LIVE_FEATURES: '', VITE_USE_MOCKS: '' },
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     coverage: {
       provider: 'v8',

@@ -60,7 +60,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
         { type: claimForm.type, description: claimForm.description, details: claimForm.details },
         { existingCount: loadedCount + newClaims.length, today: todayISO },
       )
-      setNewClaims(prev => [...prev, claim])
+      setNewClaims(prev => [claim, ...prev])
       setLatestClaimId(claim.id)
       setClaimSubmitted(true)
       setClaimForm(EMPTY_CLAIM_FORM)
@@ -101,7 +101,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
             {section === 'payments' && <PaymentsSection />}
             {section === 'claims' && (
               <ResourceStatus state={myClaims} onRetry={myClaims.reload}>
-                {loaded => <ClaimsSection claims={[...loaded, ...newClaims]} onLodgeClaim={() => selectSection('new-claim')} />}
+                {loaded => <ClaimsSection claims={[...newClaims, ...loaded]} onLodgeClaim={() => selectSection('new-claim')} />}
               </ResourceStatus>
             )}
             {section === 'new-claim' && (

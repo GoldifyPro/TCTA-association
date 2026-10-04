@@ -1,9 +1,24 @@
+import { useState } from 'react'
 import Loaded from '../../../components/Loaded'
+import { addClaimEvent } from '../../../api/claims'
 import { RESOURCES } from '../../../api/resources'
-import type { Claim } from '../../../api/types'
+import type { AdminClaim, ClaimAction } from '../../../api/types'
+import { useAuth } from '../../../auth/useAuth'
 import { CLAIM_STATUS_LABELS, CLAIM_TYPE_LABELS, formatDateShort } from '../../../lib/format'
+import ClaimModal from '../ClaimModal'
 
-function ClaimsView({ items }: { items: Claim[] }) {
+function ClaimsView({ items }: { items: AdminClaim[] }) {
+  const { user } = useAuth()
+  const [claims, setClaims] = useState(items)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const openClaim = claims.find(claim => claim.id === openId)
+
+  const save = async (claim: AdminClaim, action: ClaimAction) => {
+    const updated = await addClaimEvent(claim, action, user?.name ?? 'TCTA Admin')
+    setClaims(prev => prev.map(c => (c.id === updated.id ? updated : c)))
+    setOpenId(null)
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -12,12 +27,12 @@ function ClaimsView({ items }: { items: Claim[] }) {
         </h2>
       </div>
       <div className="space-y-4">
-        {items.map((claim, i) => (
-          <div key={i} className="rounded-lg p-5" style={{ border: '1px solid #E0D8CE', backgroundColor: 'white' }}>
+        {claims.map(claim => (
+          <div key={claim.id} className="rounded-lg p-5" style={{ border: '1px solid #E0D8CE', backgroundColor: 'white' }}>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex-1">
                 <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{claim.id}</p>
-                <h3 className="text-sm font-bold mb-2" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{claim.product}</h3>
+                <h3 className="text-sm font-bold mb-2 line-clamp-1" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{claim.description}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                   <div>
                     <span style={{ color: '#746C64' }}>Type:</span>
@@ -39,13 +54,16 @@ function ClaimsView({ items }: { items: Claim[] }) {
                   </div>
                 </div>
               </div>
-              <button className="text-sm px-4 py-2 rounded text-white" style={{ backgroundColor: '#1B3D2B' }}>
+              <button onClick={() => setOpenId(claim.id)} className="text-sm px-4 py-2 rounded text-white" style={{ backgroundColor: '#1B3D2B' }}>
                 View
               </button>
             </div>
           </div>
         ))}
       </div>
+      {openClaim && (
+        <ClaimModal claim={openClaim} onSave={action => save(openClaim, action)} onClose={() => setOpenId(null)} />
+      )}
     </div>
   )
 }
