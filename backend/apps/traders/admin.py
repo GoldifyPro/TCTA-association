@@ -3,7 +3,6 @@ from django.contrib import admin
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.html import format_html
 
 from apps.accounts.models import User
@@ -79,7 +78,7 @@ class MemberChangeForm(forms.ModelForm):
 
     class Meta:
         model = Trader
-        fields = PROFILE_FIELDS
+        fields = [*PROFILE_FIELDS, "valid_until"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -110,7 +109,7 @@ class MemberAdmin(admin.ModelAdmin):
             {"fields": ("member_id", "business_name", "contact_person", "business_phone", "business_address")},
         ),
         ("Location", {"fields": ("location", "region", "country")}),
-        ("Membership", {"fields": ("status", "join_date", "approval_date")}),
+        ("Membership", {"fields": ("status", "valid_until", "join_date", "approval_date")}),
         ("Record", {"fields": ("created_at", "updated_at")}),
     )
 
@@ -134,8 +133,6 @@ class MemberAdmin(admin.ModelAdmin):
                 obj.user.save(update_fields=["email"])
         else:
             obj.user = User.objects.create_user(email, form.cleaned_data["password1"], role=User.Role.MEMBER)
-        if obj.status == "ACTIVE" and obj.approval_date is None:
-            obj.approval_date = timezone.localdate()
         super().save_model(request, obj, form, change)
 
     @admin.display(description="Email", ordering="user__email")

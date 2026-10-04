@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -33,6 +35,11 @@ class Trader(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
     join_date = models.DateField(auto_now_add=True)
     approval_date = models.DateField(null=True, blank=True)
+    valid_until = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Last day of the current membership. Set to 31 December of the approval year when left empty.",
+    )
 
     # Certificate Flags (Independent)
     membership_cert_issued = models.BooleanField(default=False)
@@ -57,12 +64,24 @@ class Trader(models.Model):
     def save(self, *args, **kwargs):
         if not self.member_id:
             self.member_id = self.next_member_id()
+        if self.status == "ACTIVE":
+            self.approval_date = self.approval_date or timezone.localdate()
+            self.valid_until = self.valid_until or date(self.approval_date.year, 12, 31)
         super().save(*args, **kwargs)
 
     @property
     def email(self) -> str:
         """The member's one email: their login and where TCTA contacts them."""
         return self.user.email
+
+    @property
+    def season(self) -> int:
+        """The cashew season (calendar year) the membership covers."""
+        return (self.valid_until or self.approval_date or self.join_date or timezone.localdate()).year
+
+    @property
+    def membership_end(self) -> date:
+        return self.valid_until or date(self.season, 12, 31)
 
     @staticmethod
     def next_member_id(year: int | None = None) -> str:

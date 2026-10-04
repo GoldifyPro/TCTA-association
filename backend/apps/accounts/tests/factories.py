@@ -23,3 +23,15 @@ class UserFactory(factory.django.DjangoModelFactory):
 
 class AdminFactory(UserFactory):
     role = User.Role.ADMIN
+
+
+class TraderFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = "traders.Trader"
+
+    user = factory.SubFactory(UserFactory)
+    business_name = factory.Sequence(lambda n: f"Cashew Traders {n} Ltd")
+    contact_person = "Ahmed Hassan"
+    business_phone = "+255 654 321 098"
+    location = "Mtwara"
+    status = "ACTIVE"
