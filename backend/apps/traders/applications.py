@@ -1,10 +1,13 @@
 """Review rules for membership applications: who they collide with and whether they can be approved."""
 
+from django.db import transaction
 from django.db.models import Q
 
 from apps.accounts.models import User
+from apps.payments.models import Payment, PaymentSettings, Receipt
 
-from .models import Application, ApplicationDocument, Trader
+from .models import Application, ApplicationDocument, ApplicationEvent, Trader
+from .passwords import generate_temporary_password
 
 # Flags that stop an application from being approved.
 BLOCKING_FLAGS = {"BLOCKED_MEMBER", "EXISTING_MEMBER", "EMAIL_IN_USE"}
@@ -79,3 +82,54 @@ def approval_problem(application: Application) -> str | None:
     if any(flag["kind"] in BLOCKING_FLAGS for flag in application_flags(application)):
         return "This application matches a blocked member, an existing member or another account. See the warnings."
     return None
+
+
+def amount_confirmed(application: Application) -> int:
+    return sum(r.amount for r in application.receipts.all() if r.status == Receipt.Status.CONFIRMED)
+
+
+def activation_problem(application: Application) -> str | None:
+    """Why the applicant cannot be made a member yet, if they cannot."""
+    if application.status != Application.Status.APPROVED:
+        return "Only approved applications can be activated."
+    due = PaymentSettings.current().joining_total
+    if amount_confirmed(application) < due:
+        return f"Confirm payments of at least TZS {due:,} first."
+    if any(flag["kind"] in BLOCKING_FLAGS for flag in application_flags(application)):
+        return "This application matches a blocked member, an existing member or another account. See the warnings."
+    return None
+
+
+@transaction.atomic
+def activate(application: Application, admin: User) -> tuple[Trader, str]:
+    """Turns a paid application into an Active member. Returns the member and their temporary password."""
+    password = generate_temporary_password()
+    user = User.objects.create_user(
+        application.contact_email, password, role=User.Role.MEMBER, must_change_password=True
+    )
+    first_director = application.directors.first()
+    trader = Trader.objects.create(
+        user=user,
+        business_name=application.company_name,
+        brela_number=application.brela_number,
+        tin_number=application.tin_number,
+        contact_person=first_director.full_name if first_director else "",
+        business_phone=application.contact_phone,
+        location=application.location,
+        status="ACTIVE",
+    )
+    fees = PaymentSettings.current()
+    confirmed = [r for r in application.receipts.all() if r.status == Receipt.Status.CONFIRMED]
+    paid_on = max(r.paid_on for r in confirmed)
+    for kind, amount in (
+        (Payment.Type.REGISTRATION_FEE, fees.registration_fee),
+        (Payment.Type.ANNUAL_FEE, fees.annual_fee),
+    ):
+        Payment.objects.create(
+            trader=trader, type=kind, amount=amount, season=trader.season, paid_on=paid_on, confirmed_by=admin
+        )
+    application.trader = trader
+    application.status = Application.Status.ACTIVATED
+    application.save(update_fields=["trader", "status"])
+    application.events.create(author=admin, action=ApplicationEvent.Action.ACTIVATED, note=trader.member_id)
+    return trader, password

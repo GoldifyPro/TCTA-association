@@ -2,7 +2,9 @@ import json
 
 from rest_framework import serializers
 
-from .applications import application_flags
+from apps.payments.models import PaymentSettings, Receipt
+
+from .applications import amount_confirmed, application_flags
 from .models import Application, ApplicationDirector, ApplicationDocument, ApplicationEvent
 
 REQUIRED_KINDS = set(ApplicationDocument.REQUIRED)
@@ -63,12 +65,71 @@ class ApplicationStatusRequestSerializer(serializers.Serializer):
         return data
 
 
+class ApplicantReceiptSerializer(serializers.ModelSerializer):
+    """A receipt as the applicant sees it (frontend `ApplicationReceipt`)."""
+
+    class Meta:
+        model = Receipt
+        fields = ["id", "method", "reference", "amount", "paid_on", "status", "rejection_reason", "submitted_at"]
+
+
+class AdminReceiptSerializer(ApplicantReceiptSerializer):
+    reviewed_by = serializers.CharField(source="reviewed_by.display_name", default=None)
+    duplicate_reference = serializers.BooleanField(read_only=True)
+
+    class Meta(ApplicantReceiptSerializer.Meta):
+        fields = [
+            *ApplicantReceiptSerializer.Meta.fields,
+            "name",
+            "size",
+            "reviewed_at",
+            "reviewed_by",
+            "duplicate_reference",
+        ]
+
+
+class ReceiptSubmitSerializer(serializers.ModelSerializer):
+    """Body of the public receipt upload; `email` + `application_id` identify the applicant, `file` is the receipt."""
+
+    email = serializers.EmailField(write_only=True)
+    application_id = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = Receipt
+        fields = ["email", "application_id", "method", "reference", "amount", "paid_on"]
+
+    def validate_reference(self, value: str) -> str:
+        return value.strip()
+
+    def validate_amount(self, value: int) -> int:
+        if value <= 0:
+            raise serializers.ValidationError("Enter the amount you paid.")
+        return value
+
+
 class ApplicationStatusSerializer(serializers.ModelSerializer):
     """What an applicant may see about their own application (frontend `ApplicationStatusInfo`)."""
 
+    amount_due = serializers.SerializerMethodField()
+    receipts = serializers.SerializerMethodField()
+
     class Meta:
         model = Application
-        fields = ["application_id", "company_name", "status", "submitted_at", "rejection_reason"]
+        fields = [
+            "application_id",
+            "company_name",
+            "status",
+            "submitted_at",
+            "rejection_reason",
+            "amount_due",
+            "receipts",
+        ]
+
+    def get_amount_due(self, application: Application) -> int:
+        return PaymentSettings.current().joining_total
+
+    def get_receipts(self, application: Application) -> list[dict]:
+        return ApplicantReceiptSerializer(application.receipts.all(), many=True).data
 
 
 class ApplicationSummarySerializer(serializers.ModelSerializer):
@@ -77,6 +138,7 @@ class ApplicationSummarySerializer(serializers.ModelSerializer):
     documents_submitted = serializers.SerializerMethodField()
     documents_required = serializers.SerializerMethodField()
     documents_checked = serializers.SerializerMethodField()
+    receipts_pending = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
@@ -89,6 +151,7 @@ class ApplicationSummarySerializer(serializers.ModelSerializer):
             "documents_submitted",
             "documents_required",
             "documents_checked",
+            "receipts_pending",
         ]
 
     def get_documents_submitted(self, application: Application) -> int:
@@ -99,6 +162,9 @@ class ApplicationSummarySerializer(serializers.ModelSerializer):
 
     def get_documents_checked(self, application: Application) -> int:
         return sum(1 for doc in application.documents.all() if doc.checked_at and doc.kind in REQUIRED_KINDS)
+
+    def get_receipts_pending(self, application: Application) -> int:
+        return sum(1 for receipt in application.receipts.all() if receipt.status == Receipt.Status.SUBMITTED)
 
 
 class ApplicationDirectorSerializer(serializers.ModelSerializer):
@@ -146,6 +212,9 @@ class ApplicationDetailSerializer(ApplicationSummarySerializer):
     history = ApplicationEventSerializer(source="events", many=True)
     flags = serializers.SerializerMethodField()
     member_id = serializers.CharField(source="trader.member_id", default=None)
+    receipts = AdminReceiptSerializer(many=True)
+    amount_due = serializers.SerializerMethodField()
+    amount_confirmed = serializers.SerializerMethodField()
 
     class Meta(ApplicationSummarySerializer.Meta):
         fields = [
@@ -161,7 +230,16 @@ class ApplicationDetailSerializer(ApplicationSummarySerializer):
             "documents",
             "history",
             "flags",
+            "receipts",
+            "amount_due",
+            "amount_confirmed",
         ]
 
     def get_flags(self, application: Application) -> list[dict]:
         return application_flags(application)
+
+    def get_amount_due(self, application: Application) -> int:
+        return PaymentSettings.current().joining_total
+
+    def get_amount_confirmed(self, application: Application) -> int:
+        return amount_confirmed(application)

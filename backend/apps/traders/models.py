@@ -243,6 +243,10 @@ class ApplicationEvent(models.Model):
         DOCUMENT_UNCHECKED = "DOCUMENT_UNCHECKED", "Document unchecked"
         APPROVED = "APPROVED", "Approved"
         REJECTED = "REJECTED", "Rejected"
+        RECEIPT_SUBMITTED = "RECEIPT_SUBMITTED", "Payment receipt uploaded"
+        RECEIPT_CONFIRMED = "RECEIPT_CONFIRMED", "Payment confirmed"
+        RECEIPT_REJECTED = "RECEIPT_REJECTED", "Payment receipt rejected"
+        ACTIVATED = "ACTIVATED", "Membership activated"
 
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="events")
     author = models.ForeignKey(

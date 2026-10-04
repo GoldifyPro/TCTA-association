@@ -1,10 +1,14 @@
 import { ApiError } from '../api/client'
 import type {
+  Activation,
+  AdminReceipt,
   ApplicationDetail,
   ApplicationDocument,
   ApplicationDocumentKind,
   ApplicationStatusInfo,
   ApplicationSummary,
+  NewReceipt,
+  PaymentInstructions,
 } from '../api/types'
 
 const REQUIRED: ApplicationDocumentKind[] = ['CERT', 'TIN', 'LICENSE', 'DIRECTOR_ID']
@@ -28,6 +32,29 @@ function documents(checked: boolean, by = 'TCTA Admin'): ApplicationDocument[] {
   }))
 }
 
+// Demo payment details; admins edit them in Settings.
+let demoPaymentSettings: PaymentInstructions = {
+  registrationFee: 2_000_000,
+  annualFee: 1_000_000,
+  joiningTotal: 3_000_000,
+  bankName: 'CRDB Bank',
+  accountName: 'Tanzania Cashew Traders Association',
+  accountNumber: '0150 2233 4455 00',
+  branch: 'Mtwara',
+  mobileMoney: 'M-Pesa: Lipa Namba 123456 (TCTA)',
+  instructions: 'Keep your receipt until your membership is activated.',
+}
+
+export function mockPaymentSettings(): PaymentInstructions {
+  return demoPaymentSettings
+}
+
+export function mockUpdatePaymentSettings(changes: Partial<PaymentInstructions>): PaymentInstructions {
+  const next = { ...demoPaymentSettings, ...changes }
+  demoPaymentSettings = { ...next, joiningTotal: next.registrationFee + next.annualFee }
+  return demoPaymentSettings
+}
+
 const base = {
   brelaNumber: '',
   tinNumber: '',
@@ -39,7 +66,11 @@ const base = {
   decidedAt: null,
   documentsSubmitted: 4,
   documentsRequired: 4,
+  receiptsPending: 0,
   flags: [],
+  receipts: [] as AdminReceipt[],
+  amountDue: 3_000_000,
+  amountConfirmed: 0,
 }
 
 // Newest first, as the API returns them. Edits in demo mode are kept for the session.
@@ -103,7 +134,7 @@ const demoApplications: ApplicationDetail[] = [
   },
 ]
 
-const summaryOf = ({ applicationId, companyName, status, submittedAt, decidedAt, documentsSubmitted, documentsRequired, documentsChecked }: ApplicationDetail): ApplicationSummary => ({
+const summaryOf = ({ applicationId, companyName, status, submittedAt, decidedAt, documentsSubmitted, documentsRequired, documentsChecked, receipts }: ApplicationDetail): ApplicationSummary => ({
   applicationId,
   companyName,
   status,
@@ -112,6 +143,7 @@ const summaryOf = ({ applicationId, companyName, status, submittedAt, decidedAt,
   documentsSubmitted,
   documentsRequired,
   documentsChecked,
+  receiptsPending: receipts.filter(r => r.status === 'SUBMITTED').length,
 })
 
 const statusOf = (a: ApplicationDetail): ApplicationStatusInfo => ({
@@ -120,6 +152,17 @@ const statusOf = (a: ApplicationDetail): ApplicationStatusInfo => ({
   status: a.status,
   submittedAt: a.submittedAt,
   rejectionReason: a.rejectionReason,
+  amountDue: demoPaymentSettings.joiningTotal,
+  receipts: a.receipts.map(({ id, method, reference, amount, paidOn, status, rejectionReason, submittedAt }) => ({
+    id,
+    method,
+    reference,
+    amount,
+    paidOn,
+    status,
+    rejectionReason,
+    submittedAt,
+  })),
 })
 
 function find(applicationId: string): ApplicationDetail {
@@ -200,6 +243,77 @@ export function mockDecideApplication(applicationId: string, decision: 'APPROVED
     rejectionReason: decision === 'REJECTED' ? reason.trim() : '',
     history: [...application.history, { at, author, action: decision, note: decision === 'REJECTED' ? reason.trim() : '' }],
   })
+}
+
+let nextReceiptId = 1
+
+export function mockSubmitReceipt(applicationId: string, email: string, receipt: NewReceipt, at: string): ApplicationStatusInfo {
+  const application = demoApplications.find(
+    a => a.applicationId.toLowerCase() === applicationId.toLowerCase() && a.contactEmail === email.trim().toLowerCase(),
+  )
+  if (!application) throw new ApiError('No application matches those details.', 404)
+  if (application.status !== 'APPROVED') throw new ApiError('Receipts can only be uploaded once the application is approved.', 400)
+  const { file, ...fields } = receipt
+  const added: AdminReceipt = {
+    id: nextReceiptId++,
+    ...fields,
+    status: 'SUBMITTED',
+    rejectionReason: '',
+    submittedAt: at,
+    name: file.name,
+    size: file.size,
+    reviewedAt: null,
+    reviewedBy: null,
+    duplicateReference: demoApplications.some(a => a.receipts.some(r => r.reference.toLowerCase() === fields.reference.toLowerCase())),
+  }
+  const note = `${fields.reference}, TZS ${fields.amount.toLocaleString('en-US')}`
+  return statusOf(
+    save({
+      ...application,
+      receipts: [...application.receipts, added],
+      history: [...application.history, { at, author: 'Applicant', action: 'RECEIPT_SUBMITTED', note }],
+    }),
+  )
+}
+
+export function mockReviewReceipt(applicationId: string, receiptId: number, decision: 'CONFIRMED' | 'REJECTED', reason: string, author: string, at: string): ApplicationDetail {
+  const application = find(applicationId)
+  if (decision === 'REJECTED' && !reason.trim()) throw new ApiError('Give a reason; the applicant will see it.', 400)
+  const receipts = application.receipts.map(r =>
+    r.id === receiptId ? { ...r, status: decision, rejectionReason: reason.trim(), reviewedAt: at, reviewedBy: author } : r,
+  )
+  const receipt = receipts.find(r => r.id === receiptId)!
+  return save({
+    ...application,
+    receipts,
+    amountConfirmed: receipts.filter(r => r.status === 'CONFIRMED').reduce((sum, r) => sum + r.amount, 0),
+    history: [
+      ...application.history,
+      { at, author, action: decision === 'CONFIRMED' ? 'RECEIPT_CONFIRMED' : 'RECEIPT_REJECTED', note: receipt.reference },
+    ],
+  })
+}
+
+export function mockActivate(applicationId: string, author: string, at: string): Activation {
+  const application = find(applicationId)
+  if (application.amountConfirmed < demoPaymentSettings.joiningTotal) {
+    throw new ApiError(`Confirm payments of at least TZS ${demoPaymentSettings.joiningTotal.toLocaleString('en-US')} first.`, 400)
+  }
+  const memberId = `TCTA-MEM-2026-000${30 + demoApplications.indexOf(application)}`
+  const activated = save({
+    ...application,
+    status: 'ACTIVATED',
+    memberId,
+    history: [...application.history, { at, author, action: 'ACTIVATED', note: memberId }],
+  })
+  return { application: activated, memberId, temporaryPassword: 'Demo-Pass-2026' }
+}
+
+/** Demo only: approves the visitor's own sample application, or picks the sample approved one. */
+export function mockSimulateApproval(applicationId: string | null): { info: ApplicationStatusInfo; email: string } {
+  const application = applicationId ? find(applicationId) : demoApplications.find(a => a.applicationId === 'TCTA-APP-2026-00026')!
+  const approved = save({ ...application, status: 'APPROVED', documentsChecked: application.documentsRequired })
+  return { info: statusOf(approved), email: approved.contactEmail }
 }
 
 export function mockApplicationFile(): Blob {

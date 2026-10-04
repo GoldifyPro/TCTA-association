@@ -10,6 +10,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdminRole
+from apps.payments.models import Receipt
 from apps.uploads import content_type_for, file_problem
 
 from .application_serializers import (
@@ -18,8 +19,9 @@ from .application_serializers import (
     ApplicationStatusSerializer,
     ApplicationSubmitSerializer,
     ApplicationSummarySerializer,
+    ReceiptSubmitSerializer,
 )
-from .applications import approval_problem
+from .applications import activate, activation_problem, approval_problem
 from .models import Application, ApplicationDirector, ApplicationDocument, ApplicationEvent
 
 # Multipart field -> document kind; matches the frontend's `doc_<key>` names.
@@ -32,7 +34,10 @@ DOCUMENT_FIELDS = {
 }
 
 applications_with_details = Application.objects.select_related("trader").prefetch_related(
-    "directors", "documents__checked_by__trader_profile", "events__author__trader_profile"
+    "directors",
+    "documents__checked_by__trader_profile",
+    "events__author__trader_profile",
+    "receipts__reviewed_by__trader_profile",
 )
 
 
@@ -40,7 +45,7 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
     """POST: the public Registration form (no login, rate-limited). GET: every application (admins)."""
 
     pagination_class = None
-    queryset = Application.objects.prefetch_related("documents")
+    queryset = Application.objects.prefetch_related("documents", "receipts")
     serializer_class = ApplicationSummarySerializer
 
     def get_authenticators(self):
@@ -205,12 +210,93 @@ class RejectApplicationView(APIView):
         return detail_response(application)
 
 
+class ReceiptSubmitView(APIView):
+    """POST (multipart): an approved applicant uploads a payment receipt. No login: email + number identify them."""
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "receipts"
+
+    @transaction.atomic
+    def post(self, request):
+        form = ReceiptSubmitSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        data = form.validated_data
+        application = Application.objects.filter(
+            application_id__iexact=data.pop("application_id").strip(), contact_email__iexact=data.pop("email").strip()
+        ).first()
+        if application is None:
+            raise Http404("No application matches those details.")
+        if application.status != Application.Status.APPROVED:
+            raise ValidationError({"detail": "Receipts can only be uploaded once the application is approved."})
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationError({"file": ["Attach a photo or PDF of the receipt."]})
+        if problem := file_problem(upload):
+            raise ValidationError({"file": [problem]})
+        receipt = application.receipts.create(file=upload, name=upload.name[:255], size=upload.size, **data)
+        note = f"{receipt.get_method_display()} {receipt.reference}, TZS {receipt.amount:,}"
+        application.events.create(action=ApplicationEvent.Action.RECEIPT_SUBMITTED, note=note)
+        return Response(ApplicationStatusSerializer(application).data, status=status.HTTP_201_CREATED)
+
+
+class ReviewReceiptView(APIView):
+    """POST .../receipts/<id>/confirm/ or .../reject/ {reason}: the admin checked the money arrived (or not)."""
+
+    permission_classes = [IsAdminRole]
+    decision = Receipt.Status.CONFIRMED
+
+    @transaction.atomic
+    def post(self, request, application_id: str, receipt_id: int):
+        receipt = get_object_or_404(
+            Receipt.objects.select_for_update().select_related("application"),
+            pk=receipt_id,
+            application__application_id=application_id,
+        )
+        application = receipt.application
+        if receipt.status != Receipt.Status.SUBMITTED or application.status != Application.Status.APPROVED:
+            raise ValidationError({"detail": "This receipt has already been dealt with."})
+        reason = str(request.data.get("reason", "")).strip()
+        if self.decision == Receipt.Status.REJECTED and not reason:
+            raise ValidationError({"reason": ["Give a reason; the applicant will see it."]})
+        receipt.status = self.decision
+        receipt.reviewed_at = timezone.now()
+        receipt.reviewed_by = request.user
+        receipt.rejection_reason = reason
+        receipt.save(update_fields=["status", "reviewed_at", "reviewed_by", "rejection_reason"])
+        confirmed = self.decision == Receipt.Status.CONFIRMED
+        action = ApplicationEvent.Action.RECEIPT_CONFIRMED if confirmed else ApplicationEvent.Action.RECEIPT_REJECTED
+        note = f"{receipt.reference}, TZS {receipt.amount:,}" + ("" if confirmed else f": {reason}")
+        application.events.create(author=request.user, action=action, note=note)
+        return detail_response(application)
+
+
+class ActivateApplicationView(APIView):
+    """POST: the fees are paid, so the applicant becomes an Active member. The temporary password is shown once."""
+
+    permission_classes = [IsAdminRole]
+
+    def post(self, request, application_id: str):
+        application = get_object_or_404(applications_with_details, application_id=application_id)
+        if problem := activation_problem(application):
+            raise ValidationError({"detail": problem})
+        trader, password = activate(application, request.user)
+        body = detail_response(application).data
+        return Response({"application": body, "member_id": trader.member_id, "temporary_password": password})
+
+
 class ApplicationFileView(APIView):
-    """GET a document (`documents/<id>/`) or a director's photo (`photos/<id>/`). Admins only."""
+    """GET a document (`documents/<id>/`), a director's photo (`photos/<id>/`) or a receipt. Admins only."""
 
     permission_classes = [IsAdminRole]
 
     def get(self, request, kind: str, pk: int):
+        if kind == "receipts":
+            receipt = get_object_or_404(Receipt, pk=pk)
+            return FileResponse(
+                receipt.file.open("rb"), filename=receipt.name, content_type=content_type_for(receipt.name)
+            )
         if kind == "documents":
             document = get_object_or_404(ApplicationDocument, pk=pk)
             file, name = document.file, document.name

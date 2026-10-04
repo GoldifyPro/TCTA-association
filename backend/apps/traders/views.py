@@ -1,7 +1,7 @@
 import csv
 
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics
@@ -10,8 +10,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from apps.accounts.permissions import IsAdminRole, IsMember
+from apps.uploads import content_type_for
 
-from .models import MemberEvent, Trader
+from .models import ApplicationDocument, MemberEvent, Trader
 from .passwords import generate_temporary_password
 from .serializers import MemberDetailSerializer, MemberProfileSerializer, TraderSerializer
 
@@ -96,3 +97,40 @@ class MemberExportView(APIView):
 def _safe_cell(value: str) -> str:
     # Stops Excel from running text that starts like a formula (CSV injection).
     return f"'{value}" if value[:1] in ("=", "+", "-", "@") else value
+
+
+class MyDocumentsView(APIView):
+    """GET: the documents from the member's membership application (frontend `MemberDocument[]`)."""
+
+    permission_classes = [IsMember]
+
+    def get(self, request):
+        trader = get_object_or_404(Trader, user=request.user)
+        application = getattr(trader, "application", None)
+        uploaded = {doc.kind: doc for doc in application.documents.all()} if application else {}
+        rows = []
+        for kind in ApplicationDocument.Kind:
+            doc = uploaded.get(kind)
+            if doc is None and kind not in ApplicationDocument.REQUIRED:
+                continue
+            rows.append(
+                {
+                    "id": doc.id if doc else None,
+                    "name": kind.label,
+                    "file_name": doc.name if doc else "",
+                    "status": "UPLOADED" if doc else "MISSING",
+                }
+            )
+        return Response(rows)
+
+
+class MyDocumentFileView(APIView):
+    """GET: one of the member's own application documents."""
+
+    permission_classes = [IsMember]
+
+    def get(self, request, pk: int):
+        document = get_object_or_404(ApplicationDocument, pk=pk, application__trader__user=request.user)
+        return FileResponse(
+            document.file.open("rb"), filename=document.name, content_type=content_type_for(document.name)
+        )

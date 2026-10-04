@@ -12,6 +12,8 @@ import type {
   PaymentStatus,
   PaymentType,
   ProductStatus,
+  ReceiptMethod,
+  ReceiptStatus,
   PublicationStatus,
   StaffRole,
   StaffStatus,
@@ -152,6 +154,21 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   APPROVED: 'Awaiting Payment',
   REJECTED: 'Rejected',
   ACTIVATED: 'Verified',
+}
+
+export const RECEIPT_METHOD_LABELS: Record<ReceiptMethod, string> = {
+  BANK: 'Bank deposit / transfer',
+  MPESA: 'M-Pesa',
+  TIGO_PESA: 'Mixx by Yas (Tigo Pesa)',
+  AIRTEL_MONEY: 'Airtel Money',
+  HALOPESA: 'HaloPesa',
+  OTHER: 'Other',
+}
+
+export const RECEIPT_STATUS_LABELS: Record<ReceiptStatus, string> = {
+  SUBMITTED: 'Waiting for confirmation',
+  CONFIRMED: 'Confirmed',
+  REJECTED: 'Rejected',
 }
 
 export const APPLICATION_DOCUMENT_LABELS: Record<ApplicationDocumentKind, string> = {

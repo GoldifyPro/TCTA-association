@@ -43,7 +43,8 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
     applicationsState.status === 'success' ? mergeByKey(applicationsState.data, applicationChanges, applicationKey) : []
   const badges = {
     claims: claims.filter(needsReply).length,
-    verification: applications.filter(a => a.status === 'SUBMITTED').length,
+    // New applications to review plus receipts to confirm.
+    verification: applications.filter(a => a.status === 'SUBMITTED' || a.receiptsPending > 0).length,
   }
   // "View claims" on a member opens Claims already searched for that member.
   const [claimSearch, setClaimSearch] = useState('')

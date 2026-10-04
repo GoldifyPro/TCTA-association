@@ -142,6 +142,7 @@ REST_FRAMEWORK = {
         # The public membership application form and its status check (per IP).
         "applications": config("APPLICATION_THROTTLE_RATE", default="10/hour"),
         "application_status": "30/hour",
+        "receipts": "20/hour",
     },
 }
 

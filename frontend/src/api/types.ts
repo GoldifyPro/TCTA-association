@@ -107,6 +107,58 @@ export interface ApplicationStatusInfo {
   status: ApplicationStatus
   submittedAt: ISODateTime
   rejectionReason: string
+  /** Registration + first annual fee, TZS. */
+  amountDue: number
+  receipts: ApplicationReceipt[]
+}
+
+export type ReceiptMethod = 'BANK' | 'MPESA' | 'TIGO_PESA' | 'AIRTEL_MONEY' | 'HALOPESA' | 'OTHER'
+export type ReceiptStatus = 'SUBMITTED' | 'CONFIRMED' | 'REJECTED'
+
+/** A payment receipt as the applicant sees it. */
+export interface ApplicationReceipt {
+  id: number
+  method: ReceiptMethod
+  reference: string
+  amount: number
+  paidOn: ISODate
+  status: ReceiptStatus
+  rejectionReason: string
+  submittedAt: ISODateTime
+}
+
+/** A receipt as the reviewing admin sees it; open the file at `/api/traders/applications/receipts/{id}/`. */
+export interface AdminReceipt extends ApplicationReceipt {
+  name: string
+  size: number
+  reviewedAt: ISODateTime | null
+  reviewedBy: string | null
+  /** Another receipt quotes the same transaction reference. */
+  duplicateReference: boolean
+}
+
+/** Multipart body of `POST /api/traders/applications/receipts/` (no login; email + number identify the applicant). */
+export interface NewReceipt {
+  method: ReceiptMethod
+  reference: string
+  amount: number
+  paidOn: ISODate
+  file: File
+}
+
+/** Fees and where to pay (`GET /api/payments/settings/`, public; admins `PATCH` it from Settings). */
+export interface PaymentInstructions {
+  registrationFee: number
+  annualFee: number
+  /** Registration + annual fee: what a new member pays before activation. */
+  joiningTotal: number
+  bankName: string
+  accountName: string
+  accountNumber: string
+  branch: string
+  /** One per line, e.g. "M-Pesa: 0754 000 000 (TCTA Ltd)". */
+  mobileMoney: string
+  instructions: string
 }
 
 /** A row in Admin › Document Verification (`GET /api/traders/applications/`). */
@@ -119,6 +171,8 @@ export interface ApplicationSummary {
   documentsSubmitted: number
   documentsRequired: number
   documentsChecked: number
+  /** Receipts waiting for an admin to confirm or reject. */
+  receiptsPending: number
 }
 
 export type ApplicationDocumentKind = 'CERT' | 'TIN' | 'LICENSE' | 'DIRECTOR_ID' | 'OTHER'
@@ -144,7 +198,16 @@ export interface ApplicationEvent {
   at: ISODateTime
   /** The admin's name, or "Applicant". */
   author: string
-  action: 'SUBMITTED' | 'DOCUMENT_CHECKED' | 'DOCUMENT_UNCHECKED' | 'APPROVED' | 'REJECTED'
+  action:
+    | 'SUBMITTED'
+    | 'DOCUMENT_CHECKED'
+    | 'DOCUMENT_UNCHECKED'
+    | 'APPROVED'
+    | 'REJECTED'
+    | 'RECEIPT_SUBMITTED'
+    | 'RECEIPT_CONFIRMED'
+    | 'RECEIPT_REJECTED'
+    | 'ACTIVATED'
   note: string
 }
 
@@ -167,11 +230,24 @@ export interface ApplicationDetail extends ApplicationSummary {
   documents: ApplicationDocument[]
   history: ApplicationEvent[]
   flags: ApplicationFlag[]
+  receipts: AdminReceipt[]
+  amountDue: number
+  amountConfirmed: number
+}
+
+/** Response of `POST /api/traders/applications/{applicationId}/activate/`. */
+export interface Activation {
+  application: ApplicationDetail
+  memberId: string
+  /** Shown once; the member is asked to choose their own password at first sign-in. */
+  temporaryPassword: string
 }
 
 export type DocumentStatus = 'UPLOADED' | 'MISSING'
 
 export interface MemberDocument {
+  /** Download from `GET /api/traders/me/documents/{id}/`; null when the document is missing. */
+  id?: number | null
   name: string
   fileName: string
   status: DocumentStatus

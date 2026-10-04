@@ -1,3 +1,5 @@
+import PaymentSettingsCard from '../PaymentSettingsCard'
+
 export default function SettingsSection() {
   return (
     <div>
@@ -5,6 +7,8 @@ export default function SettingsSection() {
         Settings
       </h2>
       <div className="space-y-6">
+        <PaymentSettingsCard />
+
         <div className="rounded-xl p-8 bg-white" style={{ border: '1px solid #E0D8CE' }}>
           <h3 className="text-lg font-bold mb-6" style={{ color: '#1B3D2B' }}>General Settings</h3>
           <div className="space-y-4">

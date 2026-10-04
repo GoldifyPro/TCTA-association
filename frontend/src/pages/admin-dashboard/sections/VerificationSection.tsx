@@ -4,10 +4,11 @@ import { useAuth } from '../../../auth/useAuth'
 import { APPLICATION_STATUS_LABELS, formatDateShort } from '../../../lib/format'
 import ApplicationModal from '../ApplicationModal'
 
-type Filter = 'ALL' | ApplicationStatus
+type Filter = 'ALL' | 'PAYMENT_TO_CONFIRM' | ApplicationStatus
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'ALL', label: 'All' },
   { key: 'SUBMITTED', label: 'Pending Review' },
+  { key: 'PAYMENT_TO_CONFIRM', label: 'Payment to Confirm' },
   { key: 'APPROVED', label: 'Awaiting Payment' },
   { key: 'ACTIVATED', label: 'Verified' },
   { key: 'REJECTED', label: 'Rejected' },
@@ -28,7 +29,12 @@ const summaryOf = (detail: ApplicationDetail): ApplicationSummary => ({
   documentsSubmitted: detail.documentsSubmitted,
   documentsRequired: detail.documentsRequired,
   documentsChecked: detail.documentsChecked,
+  receiptsPending: detail.receipts.filter(r => r.status === 'SUBMITTED').length,
 })
+
+const matches = (application: ApplicationSummary, filter: Filter) =>
+  filter === 'ALL' ||
+  (filter === 'PAYMENT_TO_CONFIRM' ? application.receiptsPending > 0 : application.status === filter)
 
 export default function VerificationSection({
   applications,
@@ -40,7 +46,7 @@ export default function VerificationSection({
   const { user } = useAuth()
   const [openId, setOpenId] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('ALL')
-  const shown = applications.filter(a => filter === 'ALL' || a.status === filter)
+  const shown = applications.filter(a => matches(a, filter))
 
   return (
     <div>
@@ -58,7 +64,7 @@ export default function VerificationSection({
               className="px-3 py-1.5 rounded-full text-xs font-semibold"
               style={{ backgroundColor: active ? '#1B3D2B' : 'white', color: active ? 'white' : '#3D3830', border: `1px solid ${active ? '#1B3D2B' : '#E0D8CE'}` }}
             >
-              {label} ({applications.filter(a => key === 'ALL' || a.status === key).length})
+              {label} ({applications.filter(a => matches(a, key)).length})
             </button>
           )
         })}
@@ -73,7 +79,14 @@ export default function VerificationSection({
           <div key={application.applicationId} className="rounded-lg p-5 bg-white" style={{ border: '1px solid #E0D8CE' }}>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex-1">
-                <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{application.applicationId}</p>
+                <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>
+                  {application.applicationId}
+                  {application.receiptsPending > 0 && (
+                    <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: '#C49228', color: 'white' }}>
+                      Payment to confirm
+                    </span>
+                  )}
+                </p>
                 <h3 className="text-sm font-bold mb-2" style={{ color: '#1B3D2B' }}>{application.companyName}</h3>
                 <div className="grid grid-cols-3 gap-4 text-xs">
                   <div>

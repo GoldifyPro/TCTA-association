@@ -7,6 +7,7 @@ import {
   mockApplicationStatus,
   mockCheckDocument,
   mockDecideApplication,
+  mockSimulateApproval,
   mockSubmitApplication,
 } from '../mocks/applications'
 import type { RegFormData } from '../types'
@@ -83,8 +84,13 @@ export function rejectApplication(applicationId: string, reason: string, author:
   return apiRequest<ApplicationDetail>(`${applicationPath(applicationId)}reject/`, { method: 'POST', body: { reason } })
 }
 
-/** Opens a submitted document or a director's photo in a new tab. */
-export function openApplicationFile(kind: 'documents' | 'photos', id: number): Promise<void> {
+/** Sample-data mode only: the prototype's "simulate approval" button. */
+export function simulateApproval(applicationId: string | null): { info: ApplicationStatusInfo; email: string } | null {
+  return isLive('applications') ? null : mockSimulateApproval(applicationId)
+}
+
+/** Opens a submitted document, a director's photo or a payment receipt in a new tab. */
+export function openApplicationFile(kind: 'documents' | 'photos' | 'receipts', id: number): Promise<void> {
   const live = isLive('applications')
   return openInNewTab(async () => (live ? apiBlob(`/traders/applications/${kind}/${id}/`) : mockApplicationFile()))
 }

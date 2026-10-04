@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNav } from '../navigation'
 import { useAppCtx } from '../appState'
 import { ApiError } from '../api/client'
-import { checkApplicationStatus } from '../api/applications'
+import { checkApplicationStatus, simulateApproval } from '../api/applications'
 import type { ApplicationStatus as Status, ApplicationStatusInfo } from '../api/types'
 import { isLive } from '../config'
 import { formatDateLong } from '../lib/format'
@@ -310,6 +310,7 @@ export default function ApplicationStatus() {
             <div className="flex flex-wrap justify-center gap-3">
               <button
                 onClick={() => {
+                  setTrackedApplication(simulateApproval(info?.applicationId ?? null))
                   setAppStage('approved')
                   navigate('payment')
                 }}

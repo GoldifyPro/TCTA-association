@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { approveApplication, checkDocument, getApplication, openApplicationFile, rejectApplication } from '../../api/applications'
-import type { ApplicationDetail, ApplicationEvent } from '../../api/types'
+import { activateApplication, reviewReceipt } from '../../api/payments'
+import type { AdminReceipt, ApplicationDetail, ApplicationEvent } from '../../api/types'
 import { formatFileSize } from '../../lib/files'
-import { APPLICATION_DOCUMENT_LABELS, APPLICATION_STATUS_LABELS, formatDateTime } from '../../lib/format'
+import {
+  APPLICATION_DOCUMENT_LABELS,
+  APPLICATION_STATUS_LABELS,
+  RECEIPT_METHOD_LABELS,
+  RECEIPT_STATUS_LABELS,
+  formatDateLong,
+  formatDateTime,
+  formatTzs,
+} from '../../lib/format'
 
 const labelStyle = { color: '#746C64' }
 const BLOCKING = new Set(['BLOCKED_MEMBER', 'EXISTING_MEMBER', 'EMAIL_IN_USE'])
@@ -13,6 +22,79 @@ const ACTIONS: Record<ApplicationEvent['action'], string> = {
   DOCUMENT_UNCHECKED: 'Unchecked',
   APPROVED: 'Approved, awaiting payment',
   REJECTED: 'Rejected',
+  RECEIPT_SUBMITTED: 'Payment receipt uploaded',
+  RECEIPT_CONFIRMED: 'Payment confirmed',
+  RECEIPT_REJECTED: 'Payment receipt rejected',
+  ACTIVATED: 'Membership activated',
+}
+
+/** One receipt with its file and, while waiting, Confirm / Reject (with a reason the applicant sees). */
+function ReceiptRow({
+  receipt,
+  editable,
+  busy,
+  onOpen,
+  onReview,
+}: {
+  receipt: AdminReceipt
+  editable: boolean
+  busy: boolean
+  onOpen: () => void
+  onReview: (decision: 'CONFIRMED' | 'REJECTED', reason: string) => void
+}) {
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+  const waiting = receipt.status === 'SUBMITTED'
+  return (
+    <li className="rounded px-3 py-2 text-sm" style={{ backgroundColor: '#F7F5F0', color: '#1A1714' }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong>{formatTzs(receipt.amount)}</strong> · {RECEIPT_METHOD_LABELS[receipt.method]} · {receipt.reference} · paid{' '}
+          {formatDateLong(receipt.paidOn)}
+        </span>
+        <span className="text-xs font-semibold" style={{ color: waiting ? '#7A5C10' : receipt.status === 'CONFIRMED' ? '#1B3D2B' : '#991B1B' }}>
+          {RECEIPT_STATUS_LABELS[receipt.status]}
+          {receipt.reviewedBy && ` by ${receipt.reviewedBy}`}
+        </span>
+      </div>
+      <button onClick={onOpen} className="text-xs underline" style={{ color: '#1B3D2B' }}>
+        📎 {receipt.name}
+      </button>
+      {receipt.duplicateReference && (
+        <p className="text-xs mt-1" style={{ color: '#991B1B' }}>⚠ Another receipt uses the same reference. Make sure this is not the same payment twice.</p>
+      )}
+      {receipt.rejectionReason && <p className="text-xs mt-1" style={{ color: '#991B1B' }}>Rejected: {receipt.rejectionReason}</p>}
+      {waiting && editable && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          {rejecting ? (
+            <>
+              <input
+                value={reason}
+                onChange={e => setReason(e.target.value)}
+                placeholder="Reason (the applicant sees it)"
+                className="flex-1 min-w-[12rem] px-2 py-1 rounded border"
+                style={{ borderColor: '#E0D8CE' }}
+              />
+              <button onClick={() => onReview('REJECTED', reason)} disabled={!reason.trim() || busy} className="px-3 py-1 rounded text-white font-semibold" style={{ backgroundColor: '#991B1B', opacity: reason.trim() ? 1 : 0.5 }}>
+                Reject Receipt
+              </button>
+              <button onClick={() => setRejecting(false)} className="px-3 py-1 rounded" style={{ border: '1px solid #E0D8CE' }}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <span style={{ color: '#746C64' }}>Did this money reach TCTA&apos;s account?</span>
+              <button onClick={() => onReview('CONFIRMED', '')} disabled={busy} className="px-3 py-1 rounded text-white font-semibold" style={{ backgroundColor: '#1B3D2B' }}>
+                Confirm Payment
+              </button>
+              <button onClick={() => setRejecting(true)} className="px-3 py-1 rounded font-semibold" style={{ border: '1px solid #991B1B', color: '#991B1B' }}>
+                Reject…
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  )
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
@@ -46,6 +128,7 @@ export default function ApplicationModal({
   const [busy, setBusy] = useState(false)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  const [activation, setActivation] = useState<{ memberId: string; temporaryPassword: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,7 +154,23 @@ export default function ApplicationModal({
     }
   }
 
-  const open = (kind: 'documents' | 'photos', id: number) =>
+  const activate = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const result = await activateApplication(applicationId, author)
+      setApplication(result.application)
+      onChanged(result.application)
+      setActivation({ memberId: result.memberId, temporaryPassword: result.temporaryPassword })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not activate the membership. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const open = (kind: 'documents' | 'photos' | 'receipts', id: number) =>
     openApplicationFile(kind, id).catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Could not open the file.'))
 
   const reviewing = application?.status === 'SUBMITTED'
@@ -163,6 +262,40 @@ export default function ApplicationModal({
                 ))}
               </ul>
 
+              {(application.status === 'APPROVED' || application.status === 'ACTIVATED') && (
+                <div className="mb-6">
+                  <Heading>
+                    Payment ({formatTzs(application.amountConfirmed)} of {formatTzs(application.amountDue)} confirmed)
+                  </Heading>
+                  {application.receipts.length === 0 ? (
+                    <p className="text-xs" style={labelStyle}>No receipt uploaded yet. The applicant uploads it from the Payment page.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {application.receipts.map(receipt => (
+                        <ReceiptRow
+                          key={receipt.id}
+                          receipt={receipt}
+                          editable={application.status === 'APPROVED'}
+                          busy={busy}
+                          onOpen={() => open('receipts', receipt.id)}
+                          onReview={(decision, why) => run(() => reviewReceipt(applicationId, receipt.id, decision, why, author))}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  {activation && (
+                    <div role="status" className="mt-4 rounded p-4" style={{ backgroundColor: '#F7F5F0', borderLeft: '3px solid #C49228' }}>
+                      <p className="text-sm font-semibold mb-1" style={{ color: '#1B3D2B' }}>Membership activated: {activation.memberId}</p>
+                      <p className="text-xs mb-2" style={labelStyle}>
+                        Temporary password, shown only once. Give it to the member securely together with their login email
+                        ({application.contactEmail}); they will choose their own password when they sign in.
+                      </p>
+                      <code className="text-base font-bold tracking-wider" style={{ color: '#1B3D2B' }}>{activation.temporaryPassword}</code>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {application.status === 'REJECTED' && (
                 <div className="mb-6 p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
                   Rejected: {application.rejectionReason}
@@ -227,6 +360,17 @@ export default function ApplicationModal({
                 Reject…
               </button>
             )
+          )}
+          {application?.status === 'APPROVED' && !rejecting && (
+            <button
+              onClick={activate}
+              disabled={application.amountConfirmed < application.amountDue || blocked || busy}
+              title={application.amountConfirmed < application.amountDue ? 'Confirm payments covering the full amount first.' : undefined}
+              className="px-5 py-2.5 rounded text-white text-sm font-semibold"
+              style={{ backgroundColor: '#C49228', opacity: application.amountConfirmed < application.amountDue || blocked || busy ? 0.5 : 1 }}
+            >
+              Activate Membership
+            </button>
           )}
           {reviewing && !rejecting && (
             <button
