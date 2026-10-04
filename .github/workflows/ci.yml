@@ -20,10 +20,12 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
-      - name: Backend-mode build ships no mock data
+      - name: Builds with a live backend ship no demo credentials or mock data
         run: |
-          VITE_USE_MOCKS=false npm run build
+          VITE_LIVE_FEATURES=auth npm run build
           ! grep -rl "admin123\|mock-access-token" dist/assets
+          VITE_USE_MOCKS=false npm run build
+          ! grep -rl "admin123\|mock-access-token\|AUC-2026-001" dist/assets
 
   backend:
     runs-on: ubuntu-latest

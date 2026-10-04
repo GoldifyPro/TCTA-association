@@ -19,19 +19,25 @@ import type {
   UpcomingAuction,
 } from './types'
 
-/** An endpoint (path under `/api`) plus the sample data used in mock mode. `list` endpoints may be paginated. */
+/**
+ * An endpoint (path under `/api`) plus the sample data used while it isn't live.
+ * `key` is the name used in VITE_LIVE_FEATURES. `list` endpoints may be paginated.
+ */
 export interface Resource<T> {
+  key: string
   path: string
   mock: () => T
   list: boolean
 }
 
-const list = <T>(path: string, mock: () => T[]): Resource<T[]> => ({ path, mock, list: true })
-const item = <T>(path: string, mock: () => T): Resource<T> => ({ path, mock, list: false })
+type Definition<T> = Omit<Resource<T>, 'key'>
+
+const list = <T>(path: string, mock: () => T[]): Definition<T[]> => ({ path, mock, list: true })
+const item = <T>(path: string, mock: () => T): Definition<T> => ({ path, mock, list: false })
 
 // Some admin resources share an endpoint with the member one but use the
 // approved design's own sample rows in mock mode.
-export const RESOURCES = {
+const DEFINITIONS = {
   myProfile: item<MemberProfile>('/traders/me/', () => mocks.MOCK_MEMBER_PROFILE),
   traders: list<Trader>('/traders/', () => mocks.MOCK_TRADERS),
   verifications: list<TraderVerification>('/traders/verifications/', () => mocks.MOCK_VERIFICATIONS),
@@ -61,3 +67,11 @@ export const RESOURCES = {
   myPayments: list<Payment>('/payments/mine/', () => mocks.MOCK_MEMBER_PAYMENTS),
   staffUsers: list<StaffUser>('/staff/', () => mocks.MOCK_STAFF_USERS),
 }
+
+export type ResourceKey = keyof typeof DEFINITIONS
+
+type Resources = { [K in ResourceKey]: (typeof DEFINITIONS)[K] & { key: K } }
+
+export const RESOURCES = Object.fromEntries(
+  Object.entries(DEFINITIONS).map(([key, definition]) => [key, { ...definition, key }]),
+) as Resources

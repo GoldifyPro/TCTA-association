@@ -1,12 +1,10 @@
-import { USE_MOCKS } from '../config'
+import { isLive } from '../config'
+import { mockLogin } from '../mocks/auth'
 import { ApiError, apiRequest } from './client'
 import type { Session } from './types'
 
 export async function login(email: string, password: string): Promise<Session> {
-  if (USE_MOCKS) {
-    const { mockLogin } = await import('../mocks/auth')
-    return mockLogin(email, password)
-  }
+  if (!isLive('auth')) return mockLogin(email, password)
   try {
     return await apiRequest<Session>('/auth/login/', { method: 'POST', body: { email, password }, auth: false })
   } catch (err) {
@@ -19,6 +17,6 @@ export async function login(email: string, password: string): Promise<Session> {
 
 /** Asks the backend to invalidate the refresh token. Best effort: local sign-out happens regardless. */
 export function logout(refreshToken: string): void {
-  if (USE_MOCKS) return
+  if (!isLive('auth')) return
   apiRequest('/auth/logout/', { method: 'POST', body: { refreshToken } }).catch(() => {})
 }

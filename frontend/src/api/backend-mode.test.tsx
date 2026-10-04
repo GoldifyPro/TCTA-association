@@ -5,7 +5,7 @@ import TradersSection from '../pages/admin-dashboard/sections/TradersSection'
 import { login } from './auth'
 import { submitApplication } from './applications'
 
-vi.mock('../config', () => ({ USE_MOCKS: false, API_BASE_URL: 'http://api.test' }))
+vi.mock('../config', () => ({ MOCKS_DISABLED: true, isLive: () => true, API_BASE_URL: 'http://api.test' }))
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

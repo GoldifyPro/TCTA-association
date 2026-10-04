@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { USE_MOCKS } from '../config'
+import { isLive } from '../config'
 import { ApiError, apiList, apiRequest } from './client'
 import type { Resource } from './resources'
 
@@ -8,15 +8,16 @@ export type ResourceState<T> =
   | { status: 'error'; error: ApiError }
   | { status: 'success'; data: T }
 
-/** Loads a resource. In mock mode the sample data is returned on the first render, with no loading state. */
+/** Loads a resource. While it isn't live, the sample data is returned on the first render, with no loading state. */
 export function useResource<T>(resource: Resource<T>): ResourceState<T> & { reload: () => void } {
+  const live = isLive(resource.key)
   const [state, setState] = useState<ResourceState<T>>(() =>
-    USE_MOCKS ? { status: 'success', data: resource.mock() } : { status: 'loading' },
+    live ? { status: 'loading' } : { status: 'success', data: resource.mock() },
   )
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (USE_MOCKS) return
+    if (!live) return
     const controller = new AbortController()
     const request = resource.list
       ? (apiList(resource.path, controller.signal) as Promise<T>)
@@ -32,7 +33,7 @@ export function useResource<T>(resource: Resource<T>): ResourceState<T> & { relo
       },
     )
     return () => controller.abort()
-  }, [resource, attempt])
+  }, [live, resource, attempt])
 
   const reload = useCallback(() => {
     setState({ status: 'loading' })

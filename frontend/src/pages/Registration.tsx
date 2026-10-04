@@ -3,7 +3,7 @@ import { useNav } from '../navigation'
 import { useAppCtx } from '../appState'
 import { ApiError } from '../api/client'
 import { submitApplication } from '../api/applications'
-import { USE_MOCKS } from '../config'
+import { isLive } from '../config'
 import type { Director, RegFormData } from '../types'
 
 const steps = ['Company Information', 'Directors', 'Documents', 'Review & Submit']
@@ -15,6 +15,9 @@ const requiredDocs = [
   { key: 'dirId', label: 'Director Identification Document' },
   { key: 'other', label: 'Other Relevant Documents' },
 ]
+
+// Without the applications endpoint, uploads can be simulated so the flow can be demonstrated.
+const SIMULATE_UPLOADS = !isLive('applications')
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const ALLOWED_FILE = /\.(pdf|jpe?g|png)$/i
@@ -148,8 +151,8 @@ function DocUploadStep({ regData, requiredDocs, onFileSelected, onRemove, onSimu
                     onChange={e => handleFileChange(doc.key, e)}
                   />
                 </label>
-                <div className={`flex items-center ${USE_MOCKS ? 'justify-between' : 'justify-end'} px-5 py-3`} style={{ backgroundColor: '#F0F0EE', borderTop: '1px solid #E0D8CE' }}>
-                  {USE_MOCKS && <p className="text-xs" style={{ color: '#746C64' }}>No backend — click below to simulate</p>}
+                <div className={`flex items-center ${SIMULATE_UPLOADS ? 'justify-between' : 'justify-end'} px-5 py-3`} style={{ backgroundColor: '#F0F0EE', borderTop: '1px solid #E0D8CE' }}>
+                  {SIMULATE_UPLOADS && <p className="text-xs" style={{ color: '#746C64' }}>No backend — click below to simulate</p>}
                   <div className="flex gap-2">
                     <button
                       onClick={() => setActiveKey(null)}
@@ -158,7 +161,7 @@ function DocUploadStep({ regData, requiredDocs, onFileSelected, onRemove, onSimu
                     >
                       Cancel
                     </button>
-                    {USE_MOCKS && (
+                    {SIMULATE_UPLOADS && (
                       <button
                         onClick={() => handleSimulatedConfirm(doc.key)}
                         className="text-xs px-3 py-1.5 rounded font-medium text-white"
@@ -174,7 +177,7 @@ function DocUploadStep({ regData, requiredDocs, onFileSelected, onRemove, onSimu
           </div>
         ))}
       </div>
-      {USE_MOCKS && (
+      {SIMULATE_UPLOADS && (
         <div className="mt-6 rounded-lg p-4 flex items-center gap-3" style={{ backgroundColor: '#FAF0D4', border: '1px solid #D9B060' }}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A5C10" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>

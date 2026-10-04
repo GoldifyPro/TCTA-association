@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
-import { USE_MOCKS } from '../config'
+import { isLive } from '../config'
+import { DEMO_LOGIN_HINT } from '../mocks/auth'
 
 export default function Login() {
   const { login } = useAuth()
@@ -96,9 +97,9 @@ export default function Login() {
             </button>
           </form>
 
-          {USE_MOCKS && (
+          {!isLive('auth') && DEMO_LOGIN_HINT && (
             <p className="text-xs text-center mt-6" style={{ color: '#746C64' }}>
-              Demo Member: Any email/password | Admin: admin@tcta.or.tz / admin123
+              {DEMO_LOGIN_HINT}
             </p>
           )}
         </div>

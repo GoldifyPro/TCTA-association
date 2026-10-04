@@ -1,4 +1,4 @@
-import { USE_MOCKS } from '../config'
+import { isLive } from '../config'
 import type { RegFormData } from '../types'
 import { apiRequest } from './client'
 
@@ -25,6 +25,6 @@ export function applicationFormData(data: RegFormData): FormData {
 }
 
 export async function submitApplication(data: RegFormData): Promise<void> {
-  if (USE_MOCKS) return
+  if (!isLive('applications')) return
   await apiRequest('/traders/applications/', { method: 'POST', body: applicationFormData(data), auth: false })
 }
