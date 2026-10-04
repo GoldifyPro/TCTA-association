@@ -106,6 +106,7 @@ export const MEMBER_STATUS_LABELS: Record<TraderStatus, string> = {
   PENDING: 'Pending Approval',
   INACTIVE: 'Inactive Member',
   SUSPENDED: 'Suspended Member',
+  BLOCKED: 'Blocked Member',
 }
 
 export const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {

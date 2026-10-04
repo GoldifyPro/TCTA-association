@@ -61,6 +61,7 @@ class TestCreateMember:
             "email": "info@coastal.tz",
             "name": "Coastal Cashew Traders Ltd",
             "role": "MEMBER",
+            "must_change_password": True,
         }
 
     def test_rejects_an_email_that_already_has_an_account(self, admin_client):

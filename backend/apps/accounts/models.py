@@ -39,6 +39,9 @@ class User(AbstractUser):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
     phone = models.CharField(max_length=20, blank=True)
     is_email_verified = models.BooleanField(default=False)
+    must_change_password = models.BooleanField(
+        default=False, help_text="Signed in with a temporary password; asked to choose their own."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -62,3 +65,11 @@ class User(AbstractUser):
         if trader is not None:
             return trader.business_name
         return self.get_full_name() or self.email
+
+    @property
+    def access_blocked_reason(self) -> str | None:
+        """Why this member may not use the system right now (pending, suspended, inactive or blocked), if so."""
+        trader = getattr(self, "trader_profile", None)
+        if self.role != self.Role.MEMBER or trader is None:
+            return None
+        return trader.ACCESS_REFUSED.get(trader.status)

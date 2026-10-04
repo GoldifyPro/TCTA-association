@@ -12,11 +12,19 @@ const FILTERS: { key: ClaimFilter; label: string }[] = [
   ...CLAIM_STATUS_ORDER.map(status => ({ key: status, label: CLAIM_STATUS_LABELS[status] })),
 ]
 
-export default function ClaimsSection({ claims, onUpdate }: { claims: AdminClaim[]; onUpdate: (claim: AdminClaim) => void }) {
+export default function ClaimsSection({
+  claims,
+  onUpdate,
+  initialSearch = '',
+}: {
+  claims: AdminClaim[]
+  onUpdate: (claim: AdminClaim) => void
+  initialSearch?: string
+}) {
   const { user } = useAuth()
   const [openId, setOpenId] = useState<string | null>(null)
   const [filter, setFilter] = useState<ClaimFilter>('ALL')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(initialSearch)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const openClaim = claims.find(claim => claim.id === openId)

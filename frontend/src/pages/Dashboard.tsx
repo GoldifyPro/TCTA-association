@@ -10,9 +10,12 @@ import type { Claim, ClaimReply } from '../api/types'
 import { ApiError } from '../api/client'
 import { createClaim, markClaimsSeen, replyToClaim } from '../api/claims'
 import { mergeById, upsertById } from '../lib/collections'
+import { formatDateLong } from '../lib/format'
 import { RESOURCES } from '../api/resources'
 import { useResource } from '../api/useResource'
 import { ResourceStatus } from '../components/Loaded'
+import { useAuth } from '../auth/useAuth'
+import ChoosePassword from '../auth/ChoosePassword'
 import AccountSection from './member-dashboard/sections/AccountSection'
 import CertificatesSection from './member-dashboard/sections/CertificatesSection'
 import SalesCatalogueSection from './member-dashboard/sections/SalesCatalogueSection'
@@ -61,6 +64,8 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
     setClaimSubmitted(false)
   }
 
+  const { user } = useAuth()
+
   const replyToMyClaim = async (claim: Claim, reply: ClaimReply) => {
     const updated = await replyToClaim(claim, reply)
     setClaimChanges(prev => upsertById(prev, updated))
@@ -86,6 +91,8 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
     }
   }
 
+  if (user?.mustChangePassword) return <ChoosePassword />
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#ffffff' }}>
       <DashboardHeader memberName={businessName} onLogout={onLogout} />
@@ -96,6 +103,12 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
         <main className="flex-1 overflow-y-auto lg:ml-64">
           <div className="max-w-4xl mx-auto px-6 py-8">
             <MobileSectionSelector section={section} onSelect={selectSection} badges={{ claims: section === 'claims' ? 0 : newResponses }} />
+
+            {profile.status === 'success' && profile.data.validUntil < todayISO && (
+              <div role="status" className="mb-6 p-4 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
+                Your membership expired on {formatDateLong(profile.data.validUntil)}. Please contact TCTA to renew.
+              </div>
+            )}
 
             {section === 'account' && (
               <ResourceStatus state={profile} onRetry={profile.reload}>

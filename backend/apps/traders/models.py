@@ -13,7 +13,17 @@ class Trader(models.Model):
         ("PENDING", "Pending Approval"),
         ("INACTIVE", "Inactive"),
         ("SUSPENDED", "Suspended"),
+        ("BLOCKED", "Blocked"),
     ]
+
+    # Members with these statuses cannot sign in or use the API; this is what they are told.
+    ACCESS_REFUSED = {
+        "PENDING": "Your membership has not been approved yet. Please contact TCTA.",
+        "SUSPENDED": "Your membership is suspended. Please contact TCTA.",
+        "INACTIVE": "Your membership is inactive. Please contact TCTA.",
+        "BLOCKED": "Your membership has been terminated. Please contact TCTA.",
+    }
+    BLOCKED_STATUSES = tuple(ACCESS_REFUSED)
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trader_profile")
 
@@ -95,3 +105,31 @@ class Trader(models.Model):
         )
         sequence = int(last.removeprefix(prefix)) + 1 if last else 1
         return f"{prefix}{sequence:05d}"
+
+
+class MemberEvent(models.Model):
+    """A change to a member that matters later: status, membership validity or a password reset.
+
+    Append-only. Routine edits (phone, address, ...) are not recorded.
+    """
+
+    class Field(models.TextChoices):
+        STATUS = "STATUS", "Status"
+        VALID_UNTIL = "VALID_UNTIL", "Valid until"
+        PASSWORD = "PASSWORD", "Password reset"
+
+    trader = models.ForeignKey(Trader, on_delete=models.CASCADE, related_name="events")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="member_events")
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    field = models.CharField(max_length=20, choices=Field.choices)
+    old_value = models.CharField(max_length=50, blank=True)
+    new_value = models.CharField(max_length=50, blank=True)
+    reason = models.TextField(blank=True, help_text="Required when a member is blocked.")
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "member history entry"
+        verbose_name_plural = "member history"
+
+    def __str__(self) -> str:
+        return f"{self.trader.member_id}: {self.get_field_display()}"

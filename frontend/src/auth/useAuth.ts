@@ -5,6 +5,8 @@ export type AuthContextValue = {
   user: AuthUser | null
   login: (email: string, password: string) => Promise<AuthUser>
   logout: () => void
+  /** Replaces the signed-in user's password and updates the stored user. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

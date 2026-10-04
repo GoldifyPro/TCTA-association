@@ -26,7 +26,12 @@ class TestLogin:
         assert response.status_code == 200
         body = response.json()
         assert set(body) == {"user", "access_token", "refresh_token"}
-        assert body["user"] == {"email": "member@example.com", "name": "Asha Juma", "role": "MEMBER"}
+        assert body["user"] == {
+            "email": "member@example.com",
+            "name": "Asha Juma",
+            "role": "MEMBER",
+            "must_change_password": False,
+        }
         assert AccessToken(body["access_token"])["user_id"] == str(user.id)
 
     def test_member_name_is_the_trader_business_name(self, api_client):
@@ -38,6 +43,7 @@ class TestLogin:
             contact_person="Ahmed Hassan",
             business_phone="+255 654 321 098",
             location="Mtwara",
+            status="ACTIVE",
         )
 
         response = login(api_client, "coastal@example.com")

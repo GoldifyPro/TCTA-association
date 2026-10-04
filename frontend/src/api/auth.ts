@@ -1,7 +1,7 @@
 import { isLive } from '../config'
-import { mockLogin } from '../mocks/auth'
+import { mockChangePassword, mockLogin } from '../mocks/auth'
 import { ApiError, apiRequest } from './client'
-import type { Session } from './types'
+import type { AuthUser, Session } from './types'
 
 export async function login(email: string, password: string): Promise<Session> {
   if (!isLive('auth')) return mockLogin(email, password)
@@ -19,4 +19,14 @@ export async function login(email: string, password: string): Promise<Session> {
 export function logout(refreshToken: string): void {
   if (!isLive('auth')) return
   apiRequest('/auth/logout/', { method: 'POST', body: { refreshToken } }).catch(() => {})
+}
+
+/** Replaces the signed-in user's password; returns the updated user (no longer `mustChangePassword`). */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<AuthUser> {
+  if (!isLive('auth')) return mockChangePassword(currentPassword, newPassword)
+  const { user } = await apiRequest<{ user: AuthUser }>('/auth/change-password/', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  })
+  return user
 }

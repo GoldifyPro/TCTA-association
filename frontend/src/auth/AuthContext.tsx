@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { login as loginRequest, logout as logoutRequest } from '../api/auth'
+import { changePassword as changePasswordRequest, login as loginRequest, logout as logoutRequest } from '../api/auth'
 import type { AuthUser } from '../api/types'
 import { clearSession, loadSession, saveSession, subscribeToSession } from './session'
 import { AuthContext } from './useAuth'
@@ -22,7 +22,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearSession()
   }, [])
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const updated = await changePasswordRequest(currentPassword, newPassword)
+    const session = loadSession()
+    if (session) saveSession({ ...session, user: updated })
+  }, [])
+
+  const value = useMemo(() => ({ user, login, logout, changePassword }), [user, login, logout, changePassword])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

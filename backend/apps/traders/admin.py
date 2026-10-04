@@ -7,7 +7,7 @@ from django.utils.html import format_html
 
 from apps.accounts.models import User
 
-from .models import Trader
+from .models import MemberEvent, Trader
 
 PROFILE_FIELDS = [
     "business_name",
@@ -132,8 +132,20 @@ class MemberAdmin(admin.ModelAdmin):
                 obj.user.email = email
                 obj.user.save(update_fields=["email"])
         else:
-            obj.user = User.objects.create_user(email, form.cleaned_data["password1"], role=User.Role.MEMBER)
+            obj.user = User.objects.create_user(
+                email, form.cleaned_data["password1"], role=User.Role.MEMBER, must_change_password=True
+            )
+        old_status = Trader.objects.get(pk=obj.pk).status if change else None
         super().save_model(request, obj, form, change)
+        # Status changes made here (e.g. IT reversing a mistaken block) still go into the member's history.
+        if change and obj.status != old_status:
+            obj.events.create(
+                author=request.user,
+                field=MemberEvent.Field.STATUS,
+                old_value=old_status,
+                new_value=obj.status,
+                reason="Changed in Django admin.",
+            )
 
     @admin.display(description="Email", ordering="user__email")
     def login_email(self, obj: Trader) -> str:

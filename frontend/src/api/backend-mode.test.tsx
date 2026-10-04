@@ -26,7 +26,7 @@ describe('backend mode', () => {
       { member_id: 'TCTA-MEM-2026-00099', business_name: 'Api Traders Ltd', contact_person: 'Asha', phone: '+255 700 000 000', location: 'Mtwara', status: 'ACTIVE', join_date: '2026-02-03' },
     ]))
 
-    render(<TradersSection />, { wrapper: Providers })
+    render(<TradersSection onViewClaims={() => {}} />, { wrapper: Providers })
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     expect(await screen.findByText('Api Traders Ltd')).toBeInTheDocument()
@@ -39,7 +39,7 @@ describe('backend mode', () => {
       .mockResolvedValueOnce(json({ detail: 'Server unavailable' }, 503))
       .mockResolvedValueOnce(json([]))
 
-    render(<TradersSection />, { wrapper: Providers })
+    render(<TradersSection onViewClaims={() => {}} />, { wrapper: Providers })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

@@ -8,7 +8,13 @@ class IsMember(BasePermission):
 
     def has_permission(self, request, view) -> bool:
         user = request.user
-        return bool(user and user.is_authenticated and user.role == User.Role.MEMBER)
+        if not (user and user.is_authenticated and user.role == User.Role.MEMBER):
+            return False
+        # A member suspended while signed in loses access straight away, not when their token expires.
+        if reason := user.access_blocked_reason:
+            self.message = reason
+            return False
+        return True
 
 
 class IsAdminRole(BasePermission):

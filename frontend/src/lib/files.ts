@@ -33,3 +33,13 @@ export async function openInNewTab(load: () => Promise<Blob>): Promise<void> {
     throw err
   }
 }
+
+/** Saves a downloaded file (e.g. an export) under the given name. */
+export function saveFile(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

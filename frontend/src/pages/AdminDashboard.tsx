@@ -35,8 +35,11 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
   const [claimChanges, setClaimChanges] = useState<AdminClaim[]>([])
   const claims = claimsState.status === 'success' ? mergeById(claimsState.data, claimChanges) : []
   const badges = { claims: claims.filter(needsReply).length }
+  // "View claims" on a member opens Claims already searched for that member.
+  const [claimSearch, setClaimSearch] = useState('')
 
   const selectSection = (next: AdminSection) => {
+    setClaimSearch('')
     setSection(next)
     setMobileMenuOpen(false)
   }
@@ -64,7 +67,14 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
           <div className="p-6 lg:ml-64" style={{ backgroundColor: '#ffffff' }}>
             <div className="max-w-7xl mx-auto">
               {section === 'overview' && <OverviewSection />}
-              {section === 'traders' && <TradersSection />}
+              {section === 'traders' && (
+                <TradersSection
+                  onViewClaims={memberId => {
+                    setSection('claims')
+                    setClaimSearch(memberId)
+                  }}
+                />
+              )}
               {section === 'ongoing-auctions' && <OngoingAuctionsSection />}
               {section === 'upcoming-auctions' && <UpcomingAuctionsSection />}
               {section === 'auction-history' && <AuctionHistorySection />}
@@ -72,7 +82,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
               {section === 'exhibitions' && <ExhibitionsSection />}
               {section === 'claims' && (
                 <ResourceStatus state={claimsState} onRetry={claimsState.reload}>
-                  {() => <ClaimsSection claims={claims} onUpdate={claim => setClaimChanges(prev => upsertById(prev, claim))} />}
+                  {() => <ClaimsSection claims={claims} initialSearch={claimSearch} onUpdate={claim => setClaimChanges(prev => upsertById(prev, claim))} />}
                 </ResourceStatus>
               )}
               {section === 'verification' && <VerificationSection />}

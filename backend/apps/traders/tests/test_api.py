@@ -39,15 +39,14 @@ class TestMyProfile:
 
         assert (body["season"], body["valid_until"]) == (2027, "2027-12-31")
 
-    def test_pending_member_gets_a_season_without_an_expiry_being_saved(self, api_client):
+    def test_pending_member_has_no_saved_expiry_and_no_access(self, api_client):
         trader = TraderFactory(status="PENDING")
         api_client.force_authenticate(trader.user)
 
-        body = api_client.get(ME_URL).json()
-
+        assert api_client.get(ME_URL).status_code == 403
         trader.refresh_from_db()
         assert trader.valid_until is None and trader.approval_date is None
-        assert body["valid_until"] == f"{timezone.localdate().year}-12-31"
+        assert trader.membership_end.isoformat() == f"{timezone.localdate().year}-12-31"
 
     def test_member_account_without_a_profile_gets_404(self, api_client):
         api_client.force_authenticate(UserFactory())
@@ -77,6 +76,7 @@ class TestTraderList:
             "location": "Mtwara",
             "status": "PENDING",
             "join_date": timezone.localdate().isoformat(),
+            "valid_until": f"{timezone.localdate().year}-12-31",
         }
 
     def test_members_and_anonymous_users_are_refused(self, api_client):

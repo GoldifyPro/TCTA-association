@@ -14,6 +14,8 @@ export interface AuthUser {
   email: string
   name: string
   role: UserRole
+  /** Signed in with a temporary password; the member is asked to choose their own first. */
+  mustChangePassword?: boolean
 }
 
 /** Response of `POST /api/auth/login/` with body `{ email, password }`. */
@@ -25,7 +27,8 @@ export interface Session {
 
 // ── Traders ──────────────────────────────────────────────
 
-export type TraderStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'SUSPENDED'
+/** Only ACTIVE members can sign in. BLOCKED (expelled) cannot be undone from the dashboard. */
+export type TraderStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'SUSPENDED' | 'BLOCKED'
 
 export interface Trader {
   memberId: string
@@ -35,6 +38,49 @@ export interface Trader {
   location: string
   status: TraderStatus
   joinDate: ISODate
+  /** Last day of the membership; earlier than today means it has expired. */
+  validUntil: ISODate
+}
+
+/** One member as the admin's member modal shows it (`GET /api/traders/{memberId}/`). */
+export interface MemberDetail {
+  memberId: string
+  businessName: string
+  contactPerson: string
+  phone: string
+  /** Also the member's login. */
+  email: string
+  address: string
+  location: string
+  region: string
+  country: string
+  status: TraderStatus
+  validUntil: ISODate
+  joinDate: ISODate
+  approvalDate: ISODate | null
+  lastLogin: ISODateTime | null
+  claims: { total: number; open: number }
+  /** Status, validity and password-reset changes, oldest first. */
+  history: MemberHistoryEntry[]
+}
+
+export interface MemberHistoryEntry {
+  at: ISODateTime
+  author: string
+  field: 'STATUS' | 'VALID_UNTIL' | 'PASSWORD'
+  oldValue: string
+  newValue: string
+  /** Why the member was blocked (required then), or a note such as "Changed in Django admin." */
+  reason: string
+}
+
+/** Body of `PATCH /api/traders/{memberId}/` (admins); the response is the updated `MemberDetail`. */
+export type MemberChanges = Pick<
+  MemberDetail,
+  'businessName' | 'contactPerson' | 'phone' | 'email' | 'address' | 'location' | 'region' | 'country' | 'status' | 'validUntil'
+> & {
+  /** Required when changing the status to BLOCKED. */
+  blockReason?: string
 }
 
 /** The signed-in member's own record (`GET /api/traders/me/`). */

@@ -1,4 +1,5 @@
 import type { MemberProfile } from '../../../api/types'
+import ChangePasswordForm from '../../../auth/ChangePasswordForm'
 import { MEMBER_STATUS_LABELS, formatDateLong, formatMonthYear, initials } from '../../../lib/format'
 
 export default function AccountSection({ profile }: { profile: MemberProfile }) {
@@ -75,6 +76,12 @@ export default function AccountSection({ profile }: { profile: MemberProfile }) 
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Security */}
+      <div className="rounded-lg p-6 max-w-md" style={{ backgroundColor: '#F4F4F4', border: '1px solid #E5E0D8' }}>
+        <h3 className="text-sm font-bold mb-4" style={{ color: '#1B3D2B' }}>Change Password</h3>
+        <ChangePasswordForm />
       </div>
     </div>
   )
