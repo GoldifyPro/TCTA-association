@@ -45,6 +45,7 @@ Production settings are `config.settings.production` (`wsgi.py` uses them by def
 | `CSRF_TRUSTED_ORIGINS` | for Django admin | `https://api.tcta.or.tz` |
 | `DB_ENGINE` | no | Defaults to PostgreSQL |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | yes | Your PostgreSQL database |
+| `DB_CONN_MAX_AGE` | no | Seconds each worker keeps its database connection open for reuse; `60` by default. Set `0` if you put a connection pooler (e.g. PgBouncer in transaction mode) in front of PostgreSQL |
 | `REDIS_CACHE_URL` | yes | `redis://localhost:6379/1` |
 | `PRIVATE_MEDIA_ROOT` | strongly recommended | An absolute path on persistent storage, e.g. `/srv/tcta/private`. Defaults to `backend/private/` inside the code folder, which a redeploy may wipe. |
 | `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | yes (start-up checks them) | **No email provider has been chosen yet and the system sends no emails today.** Until one is chosen, put placeholder values (e.g. `smtp.example.com`) so the app starts. |

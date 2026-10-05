@@ -19,15 +19,16 @@ import NewsArticle from './pages/NewsArticle'
 import Bulletins from './pages/Bulletins'
 import Events from './pages/Events'
 import Contact from './pages/Contact'
-import Registration from './pages/Registration'
-import ApplicationStatus from './pages/ApplicationStatus'
-import PaymentScreen from './pages/PaymentScreen'
-import MembershipActive from './pages/MembershipActive'
-import CertificateVerify from './pages/CertificateVerify'
 
-// Dashboards are only reachable after login, so they load as separate chunks.
+// Dashboards are only reachable after login, and the application / payment / certificate pages are
+// visited by few readers, so they load as separate chunks instead of with every page.
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const Registration = lazy(() => import('./pages/Registration'))
+const ApplicationStatus = lazy(() => import('./pages/ApplicationStatus'))
+const PaymentScreen = lazy(() => import('./pages/PaymentScreen'))
+const MembershipActive = lazy(() => import('./pages/MembershipActive'))
+const CertificateVerify = lazy(() => import('./pages/CertificateVerify'))
 
 const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['home', Home],
@@ -77,7 +78,15 @@ function AppShell() {
 
       <Routes>
         {PUBLIC_PAGES.map(([key, PageComponent]) => (
-          <Route key={key} path={PAGE_PATHS[key]} element={<PageComponent />} />
+          <Route
+            key={key}
+            path={PAGE_PATHS[key]}
+            element={
+              <Suspense fallback={<div className="min-h-screen" data-testid="page-loading" />}>
+                <PageComponent />
+              </Suspense>
+            }
+          />
         ))}
         <Route
           path={PAGE_PATHS.dashboard}

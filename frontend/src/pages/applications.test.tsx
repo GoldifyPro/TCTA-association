@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from '../App'
 import { Providers, signInAs } from '../tests/providers'
@@ -10,17 +10,20 @@ const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAl
 const fillTextboxes = (values: string[]) =>
   screen.getAllByRole('textbox').forEach((box, i) => fireEvent.change(box, { target: { value: values[i] ?? '' } }))
 
-function renderAt(path: string) {
-  return render(
+/** Opens a page through the app and waits for it: some pages load on demand. */
+async function renderAt(path: string) {
+  const utils = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await waitFor(() => expect(screen.queryByTestId('page-loading')).not.toBeInTheDocument())
+  return utils
 }
 
 describe('applying for membership', () => {
   it('submits the registration form and shows the real application number', async () => {
-    const { container } = renderAt('/register')
+    const { container } = await renderAt('/register')
     fillTextboxes(['Mtwara Cashew Co', 'BRELA-9', 'TIN-9', 'Mtwara', '+255 700 000 009', 'apply@mtwara.co.tz'])
     click(/^Next: Directors/)
     fillTextboxes(['Asha Juma', '+255 700 000 010'])
@@ -39,7 +42,7 @@ describe('applying for membership', () => {
   })
 
   it('lets an applicant come back and check their status with email and application number', async () => {
-    renderAt('/application-status')
+    await renderAt('/application-status')
     expect(screen.getByRole('heading', { name: 'Check Your Application' })).toBeInTheDocument()
 
     fireEvent.change(screen.getByPlaceholderText('company@email.com'), { target: { value: 'wrong@email.tz' } })
@@ -55,7 +58,7 @@ describe('applying for membership', () => {
   })
 
   it('accepts the TIN number instead of a forgotten application number', async () => {
-    renderAt('/application-status')
+    await renderAt('/application-status')
     fireEvent.change(screen.getByPlaceholderText('company@email.com'), { target: { value: 'info@coastal.co.tz' } })
 
     click('Check Status')

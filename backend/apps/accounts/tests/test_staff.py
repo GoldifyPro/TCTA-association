@@ -91,3 +91,10 @@ def test_members_cannot_manage_staff(api_client):
     assert api_client.get(STAFF).status_code == 403
     assert api_client.post(STAFF, {"first_name": "X", "email": "x@example.com"}, format="json").status_code == 403
     assert api_client.patch(f"{STAFF}{member.id}/", {"is_active": False}, format="json").status_code == 403
+
+
+def test_the_staff_list_uses_a_fixed_number_of_queries(api_client, admin, django_assert_max_num_queries):
+    for _ in range(10):
+        AdminFactory()
+    with django_assert_max_num_queries(4):
+        assert len(api_client.get(STAFF).json()) == 11

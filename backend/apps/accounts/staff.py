@@ -80,7 +80,12 @@ class StaffSerializer(serializers.ModelSerializer):
 
 
 def staff_accounts():
-    return User.objects.filter(role=User.Role.ADMIN).order_by("-is_active", "first_name", "email")
+    # display_name looks for a trader profile; join it so the list doesn't query once per person.
+    return (
+        User.objects.filter(role=User.Role.ADMIN)
+        .select_related("trader_profile")
+        .order_by("-is_active", "first_name", "email")
+    )
 
 
 class StaffListView(generics.ListAPIView):

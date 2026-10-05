@@ -90,6 +90,10 @@ else:
             "PORT": config("DB_PORT", default="5432"),
             # Fail with an error instead of hanging when Postgres isn't running.
             "OPTIONS": {"connect_timeout": 5},
+            # Reuse each worker's connection for a minute instead of opening one per request;
+            # it is checked before reuse, so a dropped connection is replaced, not an error.
+            "CONN_MAX_AGE": config("DB_CONN_MAX_AGE", default=60, cast=int),
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 

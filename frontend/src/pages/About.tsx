@@ -52,7 +52,7 @@ export default function About() {
             <Reveal direction="right" delay={100}>
               <div className="relative">
                 <img
-                  src="https://images.unsplash.com/photo-1741635914985-256817ecba26?w=700&h=520&fit=crop&auto=format"
+                  src="/about-cashew.webp"
                   alt="Cashew production in Tanzania"
                   className="rounded-xl w-full object-cover"
                   style={{ height: 460 }}

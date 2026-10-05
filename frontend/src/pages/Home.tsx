@@ -9,8 +9,8 @@ import Reveal from '../components/Reveal'
 import { useState, useEffect } from 'react'
 
 const heroImages = [
-  'https://images.unsplash.com/photo-1573555657105-47a0bb37c3ea?w=1920&h=1080&fit=crop&auto=format',
-  'https://images.unsplash.com/photo-1741635914985-256817ecba26?w=1920&h=1080&fit=crop&auto=format',
+  '/hero-cashew-1.webp',
+  '/hero-cashew-2.webp',
   '/cahsnuts_image1.webp',
 ]
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from '../App'
 import { Providers, signInAs } from '../tests/providers'
@@ -9,16 +9,19 @@ import AdminDashboard from './AdminDashboard'
 
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 
-function renderAt(path: string) {
-  return render(
+/** Opens a page through the app and waits for it: some pages load on demand. */
+async function renderAt(path: string) {
+  const utils = render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   )
+  await waitFor(() => expect(screen.queryByTestId('page-loading')).not.toBeInTheDocument())
+  return utils
 }
 
 async function openApprovedApplicationAsApplicant() {
-  renderAt('/application-status')
+  await renderAt('/application-status')
   fireEvent.change(screen.getByPlaceholderText('company@email.com'), { target: { value: 'info@coastal.co.tz' } })
   fireEvent.change(screen.getByPlaceholderText('TCTA-APP-2026-00001'), { target: { value: 'TCTA-APP-2026-00026' } })
   click('Check Status')
@@ -26,8 +29,8 @@ async function openApprovedApplicationAsApplicant() {
 }
 
 describe('paying after approval', () => {
-  it('sends visitors without an approved application to the status check first', () => {
-    renderAt('/payment')
+  it('sends visitors without an approved application to the status check first', async () => {
+    await renderAt('/payment')
     expect(screen.getByText(/Payment opens once TCTA has approved your application/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check Application Status' })).toBeInTheDocument()
   })
