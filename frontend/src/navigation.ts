@@ -7,7 +7,6 @@ export const PAGE_PATHS: Record<Page, string> = {
   about: '/about',
   membership: '/membership',
   team: '/team',
-  announcements: '/announcements',
   news: '/news',
   events: '/events',
   contact: '/contact',
@@ -26,6 +25,8 @@ const PAGES_BY_PATH = new Map(
 
 export function pageFromPath(pathname: string): Page | undefined {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  // A news article (/news/<id>) belongs to News.
+  if (normalized.startsWith(`${PAGE_PATHS.news}/`)) return 'news'
   return PAGES_BY_PATH.get(normalized)
 }
 

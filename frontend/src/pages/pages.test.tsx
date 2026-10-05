@@ -4,7 +4,6 @@ import { render } from '@testing-library/react'
 import { Providers } from '../tests/providers'
 import About from './About'
 import AdminDashboard from './AdminDashboard'
-import Announcements from './Announcements'
 import ApplicationStatus from './ApplicationStatus'
 import CertificateVerify from './CertificateVerify'
 import Contact from './Contact'
@@ -24,7 +23,6 @@ const pages: [string, ComponentType][] = [
   ['About', About],
   ['Membership', Membership],
   ['Team', Team],
-  ['Announcements', Announcements],
   ['News', News],
   ['Events', Events],
   ['Contact', Contact],

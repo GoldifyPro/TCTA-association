@@ -14,8 +14,8 @@ import Home from './pages/Home'
 import About from './pages/About'
 import Membership from './pages/Membership'
 import Team from './pages/Team'
-import Announcements from './pages/Announcements'
 import News from './pages/News'
+import NewsArticle from './pages/NewsArticle'
 import Events from './pages/Events'
 import Contact from './pages/Contact'
 import Registration from './pages/Registration'
@@ -33,7 +33,6 @@ const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['about', About],
   ['membership', Membership],
   ['team', Team],
-  ['announcements', Announcements],
   ['news', News],
   ['events', Events],
   ['contact', Contact],
@@ -98,6 +97,7 @@ function AppShell() {
             </RequireRole>
           }
         />
+        <Route path={`${PAGE_PATHS.news}/:id`} element={<NewsArticle />} />
         <Route path="*" element={<Navigate to={PAGE_PATHS.home} replace />} />
       </Routes>
 

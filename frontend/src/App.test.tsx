@@ -53,6 +53,13 @@ describe('App routing', () => {
     expect(screen.queryByRole('button', { name: 'What We Do' })).not.toBeInTheDocument()
   })
 
+  it('has no combined Announcements page; News and Events have their own', async () => {
+    renderAt('/announcements')
+    expect(currentPath()).toBe('/')
+    await userEvent.click(screen.getByRole('button', { name: 'Events' }))
+    expect(currentPath()).toBe('/events')
+  })
+
   it('updates the URL when navigating from the navbar', async () => {
     renderAt('/')
     await userEvent.click(screen.getAllByRole('button', { name: 'About' })[0])

@@ -1,6 +1,6 @@
 export type Page =
   | 'home' | 'about' | 'membership' | 'team'
-  | 'announcements' | 'news' | 'events' | 'contact'
+  | 'news' | 'events' | 'contact'
   | 'register' | 'app-status' | 'payment' | 'membership-active'
   | 'verify'
   | 'dashboard'

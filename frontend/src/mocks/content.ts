@@ -1,5 +1,4 @@
-import type { Announcement, Bulletin, Exhibition, MemberUpdate } from '../api/types'
-import { unsplash } from './images'
+import type { Bulletin } from '../api/types'
 
 export const MOCK_BULLETINS: Bulletin[] = [
   { id: 'MB-2026-09', title: 'September Market Update: Cashew Prices Stabilize', publishedAt: '2026-09-25', category: 'Market Update', status: 'PUBLISHED', content: 'Global cashew kernel prices have stabilized around the 9,500-10,000 TZS/kg range. Demand from Asian markets remains strong with increased orders from Vietnam and India for processing. Local exports are expected to increase by 15% in Q4.' },
@@ -17,29 +16,3 @@ export const MOCK_ADMIN_BULLETINS: Bulletin[] = [
   { id: 'BULL-2026-003', title: 'Price Trend Analysis', publishedAt: '2026-09-15', category: 'Market Update', status: 'DRAFT', content: '' },
 ]
 
-export const MOCK_ANNOUNCEMENTS: Announcement[] = [
-  { id: 'ANN-2026-001', title: 'System Maintenance Notice', publishedAt: '2026-09-24', type: 'ALERT' },
-  { id: 'ANN-2026-002', title: 'New Member Welcome', publishedAt: '2026-09-20', type: 'INFO' },
-  { id: 'ANN-2026-003', title: 'Policy Update', publishedAt: '2026-09-18', type: 'UPDATE' },
-]
-
-export const MOCK_MEMBER_UPDATES: MemberUpdate[] = [
-  { category: 'Announcement', publishedAt: '2026-09-01', title: 'One-Stop Centre is Open', body: 'The TCTA One-Stop Centre in Mtwara is fully operational for the 2026 cashew season. Members can submit issues through the portal or visit in person.' },
-  { category: 'Market Update', publishedAt: '2026-09-01', title: '2026 Season Update', body: 'The 2026 cashew buying season is now underway. Members are advised to keep documentation of all purchases and raise any issues promptly through the One-Stop Centre.' },
-  { category: 'Regulatory', publishedAt: '2026-08-01', title: 'Quality Standards Reminder', body: 'Members are reminded of the current quality standards for cashew accepted at TCTA-registered warehouses. Please review the TCB grading specifications for 2026.' },
-]
-
-export const MOCK_EXHIBITIONS: Exhibition[] = [
-  { id: 'EXH-2026-001', name: 'Tanzania Trade & Commodities Fair 2026', location: 'Dar es Salaam', startDate: '2026-10-15', endDate: '2026-10-18', status: 'UPCOMING', booth: 'A-12', contact: 'TCTA Exhibitions Team', imageUrl: unsplash('1573555657105-47a0bb37c3ea') },
-  { id: 'EXH-2026-002', name: 'East African Agribusiness Conference', location: 'Nairobi, Kenya', startDate: '2026-11-22', endDate: '2026-11-24', status: 'UPCOMING', booth: 'Premium Pavilion', contact: 'Regional Affairs Division', imageUrl: unsplash('1741635914985-256817ecba26') },
-  { id: 'EXH-2026-003', name: 'Global Nuts & Dried Fruits Expo', location: 'Dubai, UAE', startDate: '2026-12-05', endDate: '2026-12-08', status: 'REGISTRATION_OPEN', booth: 'International Hall', contact: 'Trade & Export Division', imageUrl: unsplash('1710141530542-f792450e736e') },
-  { id: 'EXH-2026-004', name: 'African Food & Beverage Summit', location: 'Johannesburg, South Africa', startDate: '2027-01-18', endDate: '2027-01-20', status: 'PLANNING', booth: 'TBD', contact: 'International Relations Team', imageUrl: unsplash('1778079247396-9c0e01c83c8b') },
-  { id: 'EXH-2025-012', name: 'Mtwara Regional Business Expo 2025', location: 'Mtwara', startDate: '2025-06-12', endDate: '2025-06-14', status: 'COMPLETED', booth: 'A-5', contact: 'Regional Marketing', imageUrl: unsplash('1744973055006-a1c7dd30da62') },
-  { id: 'EXH-2025-011', name: 'Tanzania Export Council Showcase', location: 'Dar es Salaam', startDate: '2025-05-08', endDate: '2025-05-10', status: 'COMPLETED', booth: 'Gold Sponsor', contact: 'Export Development Team', imageUrl: unsplash('1573555657105-47a0bb37c3ea') },
-]
-
-// Admin exhibition list in the approved design uses its own sample events.
-export const MOCK_ADMIN_EXHIBITIONS: Exhibition[] = [
-  { id: 'EXH-2026-001', name: 'East Africa Trade Fair', location: 'Dar es Salaam', startDate: '2026-10-15', endDate: '2026-10-18', status: 'UPCOMING', booth: '', contact: '', imageUrl: '' },
-  { id: 'EXH-2026-002', name: 'International Cashew Summit', location: 'Mombasa', startDate: '2026-10-22', endDate: '2026-10-25', status: 'UPCOMING', booth: '', contact: '', imageUrl: '' },
-]

@@ -1,49 +1,76 @@
+import { eventDates, eventImage, eventIsPast, eventMonth } from '../api/events'
+import { RESOURCES } from '../api/resources'
+import type { EventItem } from '../api/types'
+import { useResource } from '../api/useResource'
+import { ResourceStatus } from '../components/Loaded'
 import Reveal from '../components/Reveal'
+import { EVENT_TYPE_LABELS, todayISO } from '../lib/format'
 
-const events = [
-  {
-    type: 'Member Meeting',
-    title: 'TCTA Member Assembly — 2026 Season Opening',
-    month: 'Oct',
-    year: '2026',
-    location: 'Mtwara, Tanzania',
-    dateDetail: 'Date to be confirmed',
-    desc: 'The annual member assembly to discuss TCTA operations, plans for the 2026 cashew season and key issues affecting traders.',
-    img: '1573555657105-47a0bb37c3ea',
-  },
-  {
-    type: 'Training',
-    title: 'Member Orientation: One-Stop Centre & Member Services',
-    month: 'Oct',
-    year: '2026',
-    location: 'Mtwara, Tanzania',
-    dateDetail: 'Date to be confirmed',
-    desc: 'An orientation session for new TCTA members covering how to use the One-Stop Centre, how to lodge a claim and other member services.',
-    img: '1741635914985-256817ecba26',
-  },
-  {
-    type: 'Industry Event',
-    title: 'Tanzania Cashew Industry Convention 2026',
-    month: 'Nov',
-    year: '2026',
-    location: 'Dar es Salaam, Tanzania',
-    dateDetail: 'Date to be confirmed',
-    desc: 'The annual cashew industry convention bringing together traders, buyers, government officials and industry stakeholders.',
-    img: '1778079247396-9c0e01c83c8b',
-  },
-  {
-    type: 'TCTA Meeting',
-    title: 'TCTA Leadership Council Quarterly Meeting',
-    month: 'Dec',
-    year: '2026',
-    location: 'Mtwara, Tanzania',
-    dateDetail: 'Date to be confirmed',
-    desc: 'Quarterly meeting of the TCTA Leadership Council to review operations, finances and member feedback.',
-    img: '1744973055006-a1c7dd30da62',
-  },
-]
+function EventCard({ event, index }: { event: EventItem; index: number }) {
+  return (
+    <Reveal delay={index * 70}>
+      <div
+        className="bg-white rounded-xl overflow-hidden transition-shadow h-full flex flex-col"
+        style={{ border: '1px solid #E5E0D8' }}
+        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.1)')}
+        onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
+      >
+        {/* Image */}
+        <div
+          className="w-full h-48 bg-cover bg-center shrink-0"
+          style={{
+            backgroundColor: '#D9EDE2',
+            backgroundImage: `url(${eventImage(event)})`,
+          }}
+        />
+        {/* Content */}
+        <div className="p-6 flex flex-col flex-1">
+          {/* Date and Type */}
+          <div className="flex flex-wrap items-center gap-3 mb-3">
+            <span className="text-sm font-bold" style={{ fontFamily: 'Lora, Georgia, serif', color: '#0F2118' }}>
+              {eventMonth(event)}
+            </span>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ backgroundColor: '#F4F4F4', color: '#4D4540' }}>
+              {EVENT_TYPE_LABELS[event.type]}
+            </span>
+            {event.registrationOpen && (
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ backgroundColor: '#FEF3C7', color: '#7A5C10' }}>
+                Registration open
+              </span>
+            )}
+          </div>
+          {/* Title */}
+          <h3 className="font-bold mb-3 text-sm leading-snug" style={{ color: '#0F2118', fontFamily: 'Lora, Georgia, serif' }}>
+            {event.title}
+          </h3>
+          {/* Location and Date Detail */}
+          <div className="flex flex-wrap gap-2 mb-3">
+            <span className="text-xs" style={{ color: '#A09890' }}>
+              📍 {event.location}
+            </span>
+            <span className="text-xs" style={{ color: '#A09890' }}>
+              {eventDates(event)}
+            </span>
+          </div>
+          {/* Description */}
+          {event.description && (
+            <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: '#4D4540' }}>
+              {event.description}
+            </p>
+          )}
+          {(event.booth || event.contact) && (
+            <p className="text-xs mt-3" style={{ color: '#746C64' }}>
+              {[event.booth && `Booth: ${event.booth}`, event.contact && `Contact: ${event.contact}`].filter(Boolean).join(' · ')}
+            </p>
+          )}
+        </div>
+      </div>
+    </Reveal>
+  )
+}
 
 export default function Events() {
+  const state = useResource(RESOURCES.events)
   return (
     <div className="pt-16">
       {/* Header */}
@@ -56,75 +83,38 @@ export default function Events() {
             Events
           </h1>
           <p className="text-base mx-auto" style={{ color: '#7FA891', fontWeight: 300 }}>
-            Member meetings, training sessions, industry events and TCTA gatherings.
+            Member meetings, training sessions, industry events, exhibitions and TCTA gatherings.
           </p>
         </div>
       </div>
 
       <section className="py-20 bg-white max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 auto-rows-fr">
-          {events.map((event, i) => (
-            <Reveal key={i} delay={i * 70}>
-              <div
-                className="bg-white rounded-xl overflow-hidden cursor-pointer transition-shadow h-full flex flex-col"
-                style={{ border: '1px solid #E5E0D8' }}
-                onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.1)')}
-                onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
-              >
-                {/* Image */}
-                <div
-                  className="w-full h-48 bg-cover bg-center shrink-0"
-                  style={{
-                    backgroundColor: '#D9EDE2',
-                    backgroundImage: `url(https://images.unsplash.com/photo-${event.img}?w=600&h=300&fit=crop&auto=format)`,
-                  }}
-                />
-
-                {/* Content */}
-                <div className="p-6 flex flex-col flex-1">
-                  {/* Date and Type */}
-                  <div className="flex items-center gap-3 mb-3">
-                    <span
-                      className="text-sm font-bold"
-                      style={{ fontFamily: 'Lora, Georgia, serif', color: '#0F2118' }}
-                    >
-                      {event.month} {event.year}
-                    </span>
-                    <span
-                      className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      style={{ backgroundColor: '#F4F4F4', color: '#4D4540' }}
-                    >
-                      {event.type}
-                    </span>
+        <ResourceStatus state={state} onRetry={state.reload}>
+          {events => {
+            const today = todayISO()
+            const upcoming = events.filter(e => !eventIsPast(e, today))
+            const past = events.filter(e => eventIsPast(e, today)).reverse()
+            return (
+              <>
+                {upcoming.length === 0 ? (
+                  <p className="text-center text-sm py-10" style={{ color: '#746C64' }}>No upcoming events at the moment.</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 auto-rows-fr">
+                    {upcoming.map((event, i) => <EventCard key={event.id} event={event} index={i} />)}
                   </div>
-
-                  {/* Title */}
-                  <h3
-                    className="font-bold mb-3 text-sm leading-snug"
-                    style={{ color: '#0F2118', fontFamily: 'Lora, Georgia, serif' }}
-                  >
-                    {event.title}
-                  </h3>
-
-                  {/* Location and Date Detail */}
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    <span className="text-xs" style={{ color: '#A09890' }}>
-                      📍 {event.location}
-                    </span>
-                    <span className="text-xs" style={{ color: '#A09890' }}>
-                      {event.dateDetail}
-                    </span>
+                )}
+                {past.length > 0 && (
+                  <div className="mt-20">
+                    <h2 className="text-2xl font-bold mb-8" style={{ color: '#0F2118', fontFamily: 'Lora, Georgia, serif' }}>Past Events</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 auto-rows-fr opacity-80">
+                      {past.map((event, i) => <EventCard key={event.id} event={event} index={i} />)}
+                    </div>
                   </div>
-
-                  {/* Description */}
-                  <p className="text-xs leading-relaxed" style={{ color: '#4D4540' }}>
-                    {event.desc}
-                  </p>
-                </div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+                )}
+              </>
+            )
+          }}
+        </ResourceStatus>
       </section>
     </div>
   )

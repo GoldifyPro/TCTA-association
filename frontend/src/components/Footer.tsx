@@ -5,7 +5,8 @@ const quickLinks: { label: string; page: Page }[] = [
   { label: 'About TCTA', page: 'about' },
   { label: 'Membership', page: 'membership' },
   { label: 'Our Team', page: 'team' },
-  { label: 'Announcements', page: 'announcements' },
+  { label: 'News', page: 'news' },
+  { label: 'Events', page: 'events' },
   { label: 'Contact', page: 'contact' },
 ]
 

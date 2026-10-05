@@ -45,7 +45,7 @@ export default function Navbar({ currentPage }: { currentPage?: Page }) {
     setDropdownOpen(false)
   }
 
-  const isAnnouncements = currentPage === 'news' || currentPage === 'events' || currentPage === 'announcements'
+  const isAnnouncements = currentPage === 'news' || currentPage === 'events'
 
   return (
     <header

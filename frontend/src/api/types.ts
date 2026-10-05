@@ -504,35 +504,54 @@ export interface Bulletin {
   publishedAt: ISODate
 }
 
-export type AnnouncementType = 'ALERT' | 'INFO' | 'UPDATE'
+export type NewsCategory = 'TCTA_NEWS' | 'CASHEW_INDUSTRY' | 'MARKET_UPDATE' | 'REGULATORY'
+export type NewsStatus = 'DRAFT' | 'PUBLISHED'
 
-export interface Announcement {
-  id: string
+/** A News & Updates post: informative only. The public list and members get published posts. */
+export interface NewsPost {
+  id: number
   title: string
-  type: AnnouncementType
-  publishedAt: ISODate
-}
-
-export interface MemberUpdate {
-  category: string
-  title: string
+  category: NewsCategory
+  /** Shown on the news cards. */
+  summary: string
+  /** The full article; paragraphs separated by blank lines. */
   body: string
-  publishedAt: ISODate
+  status: NewsStatus
+  publishedOn: ISODate
+  /** `/api/news/<id>/image/` (see `fileUrl`), or null. */
+  imageUrl: string | null
+  attachmentUrl: string | null
+  attachmentName: string
 }
 
-export type ExhibitionStatus = 'PLANNING' | 'REGISTRATION_OPEN' | 'UPCOMING' | 'COMPLETED'
+/** What an admin writes; files travel separately (`NewsFiles`). */
+export type NewsChanges = Pick<NewsPost, 'title' | 'category' | 'summary' | 'body' | 'status' | 'publishedOn'>
 
-export interface Exhibition {
-  id: string
-  name: string
+export type EventType = 'MEMBER_MEETING' | 'TRAINING' | 'INDUSTRY_EVENT' | 'TCTA_MEETING' | 'EXHIBITION'
+
+/** Something that happens on a date: meetings, trainings, industry events and exhibitions. */
+export interface EventItem {
+  id: number
+  title: string
+  type: EventType
   location: string
   startDate: ISODate
-  endDate: ISODate
-  status: ExhibitionStatus
+  /** null for a one-day event. */
+  endDate: ISODate | null
+  /** false: only the month is shown, with "Date to be confirmed". */
+  dateConfirmed: boolean
+  description: string
+  /** TCTA's booth or stand, for exhibitions. */
   booth: string
+  /** Who to contact, or how to register. */
   contact: string
-  imageUrl: string
+  registrationOpen: boolean
+  status: NewsStatus
+  /** `/api/events/<id>/image/` (see `eventImage`), or null. */
+  imageUrl: string | null
 }
+
+export type EventChanges = Omit<EventItem, 'id' | 'imageUrl'>
 
 // ── Payments ─────────────────────────────────────────────
 

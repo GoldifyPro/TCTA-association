@@ -1,12 +1,12 @@
 import type {
-  AnnouncementType,
+  NewsCategory,
   ApplicationDocumentKind,
   ApplicationStatus,
   AuctionStatus,
   ClaimStatus,
   ClaimType,
   DocumentStatus,
-  ExhibitionStatus,
+  EventType,
   ISODate,
   ISODateTime,
   PaymentStatus,
@@ -136,17 +136,19 @@ export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
   ARCHIVED: 'Archived',
 }
 
-export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
-  ALERT: 'Alert',
-  INFO: 'Info',
-  UPDATE: 'Update',
+export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
+  TCTA_NEWS: 'TCTA News',
+  CASHEW_INDUSTRY: 'Cashew Industry',
+  MARKET_UPDATE: 'Market Updates',
+  REGULATORY: 'Regulatory',
 }
 
-export const EXHIBITION_STATUS_LABELS: Record<ExhibitionStatus, string> = {
-  PLANNING: 'Planning',
-  REGISTRATION_OPEN: 'Registration Open',
-  UPCOMING: 'Upcoming',
-  COMPLETED: 'Completed',
+export const EVENT_TYPE_LABELS: Record<EventType, string> = {
+  MEMBER_MEETING: 'Member Meeting',
+  TRAINING: 'Training',
+  INDUSTRY_EVENT: 'Industry Event',
+  TCTA_MEETING: 'TCTA Meeting',
+  EXHIBITION: 'Exhibition',
 }
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
