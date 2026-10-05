@@ -282,10 +282,27 @@ export interface CompletedAuction {
 }
 
 export interface CooperativeUnion {
+  id: number
+  /** Short name, e.g. TANECU. */
   name: string
+  fullName: string
+  region: string
+  /** Districts or area it covers. */
   location: string
-  memberCount: number
+  contactPerson: string
+  contactPhone: string
+  contactEmail: string
+  /** Official website, '' if none. */
+  website: string
+  /** Member AMCOS; null until an admin adds it. */
+  memberCount: number | null
+  description: string
+  /** Members only receive active unions. */
+  isActive: boolean
 }
+
+/** What an admin fills in to add or edit a union. */
+export type UnionChanges = Omit<CooperativeUnion, 'id'>
 
 export interface UnionSales {
   unionName: string

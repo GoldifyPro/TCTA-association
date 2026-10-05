@@ -9,6 +9,7 @@ urlpatterns = [
     path("api/traders/", include("apps.traders.urls")),
     path("api/claims/", include("apps.claims.urls")),
     path("api/payments/", include("apps.payments.urls")),
+    path("api/unions/", include("apps.unions.urls")),
 ]
 
 if settings.DEBUG:
