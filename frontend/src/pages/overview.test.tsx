@@ -5,6 +5,9 @@ import { MOCK_CLAIMS, MOCK_TRADERS, mockApplicationSummaries } from '../mocks'
 import { MemoryRouter } from 'react-router'
 import AdminDashboard from './AdminDashboard'
 import Home from './Home'
+import Membership from './Membership'
+import { mockPaymentSettings } from '../mocks'
+import { formatNumber } from '../lib/format'
 
 function card(label: string) {
   return screen.getByText(label).nextElementSibling?.textContent
@@ -32,5 +35,19 @@ describe('public website statistics', () => {
     expect(screen.getByText('Active Members').previousElementSibling).toHaveTextContent('1,245')
     expect(screen.getByText('Countries Reached').previousElementSibling).toHaveTextContent('32')
     expect(screen.getByText('Issues Resolved').previousElementSibling).toHaveTextContent('2,847')
+  })
+})
+
+describe('membership fees on the public pages', () => {
+  it('come from Admin › Settings, like the Payment page', () => {
+    const { registrationFee, annualFee, joiningTotal } = mockPaymentSettings()
+    const { unmount } = render(<MemoryRouter><Home /></MemoryRouter>)
+    expect(screen.getByText(`TZS ${formatNumber(joiningTotal)}`)).toBeInTheDocument()
+    unmount()
+
+    render(<MemoryRouter><Membership /></MemoryRouter>)
+    for (const fee of [registrationFee, annualFee, joiningTotal]) {
+      expect(screen.getByText(formatNumber(fee), { exact: false })).toBeInTheDocument()
+    }
   })
 })

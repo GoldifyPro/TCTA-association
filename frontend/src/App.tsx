@@ -12,7 +12,6 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import Home from './pages/Home'
 import About from './pages/About'
-import WhatWeDo from './pages/WhatWeDo'
 import Membership from './pages/Membership'
 import Team from './pages/Team'
 import Announcements from './pages/Announcements'
@@ -32,7 +31,6 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['home', Home],
   ['about', About],
-  ['what-we-do', WhatWeDo],
   ['membership', Membership],
   ['team', Team],
   ['announcements', Announcements],

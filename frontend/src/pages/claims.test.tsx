@@ -34,6 +34,7 @@ describe('member claims', () => {
   it('lodges a claim with evidence files and lists them on the claim', async () => {
     render(<Dashboard />, { wrapper: Providers })
     click(/Lodge a Claim/)
+    expect(screen.getByRole('note', { name: 'Before you lodge a claim' })).toHaveTextContent('we do not guarantee or promise specific outcomes')
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Quantity Shortage' } })
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Short by 2 tonnes' } })
     pickFiles(pdf('ticket.pdf'), pdf('photo.png', 3 * 1024 * 1024))

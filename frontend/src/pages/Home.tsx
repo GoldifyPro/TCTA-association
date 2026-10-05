@@ -1,6 +1,7 @@
 import { useNav } from '../navigation'
 import { RESOURCES } from '../api/resources'
 import type { PublicStats } from '../api/types'
+import { useFees } from '../api/useFees'
 import { useResource } from '../api/useResource'
 import type { ResourceState } from '../api/useResource'
 import { formatNumber } from '../lib/format'
@@ -53,6 +54,9 @@ const processSteps = [
   { step: '04', label: 'Resolution', desc: 'The issue is followed through to conclusion. Members stay informed throughout.' },
 ]
 
+/** A fee as on the approved design (`TZS 2,000,000`), or a dash until it loads. */
+const tzs = (amount?: number) => (amount === undefined ? '—' : `TZS ${formatNumber(amount)}`)
+
 /** A Home page figure, or a dash while it loads or if the server can't be reached. */
 function figure(stats: ResourceState<PublicStats>, key: keyof PublicStats): string {
   return stats.status === 'success' ? formatNumber(stats.data[key]) : '—'
@@ -61,6 +65,7 @@ function figure(stats: ResourceState<PublicStats>, key: keyof PublicStats): stri
 export default function Home() {
   const navigate = useNav()
   const stats = useResource(RESOURCES.publicStats)
+  const fees = useFees()
   const [heroIdx, setHeroIdx] = useState(0)
   const [fading, setFading] = useState(false)
 
@@ -119,7 +124,7 @@ export default function Home() {
           >
             <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#4ADE80' }} />
             <span className="text-xs font-medium tracking-widest uppercase" style={{ color: '#65A57E' }}>
-              One-Stop Centre Open — Mtwara, 2026 Seasons
+              One-Stop Centre now open in Mtwara for the 2026 season
             </span>
           </div>
 
@@ -200,13 +205,10 @@ export default function Home() {
                   <br />for the whole ecosystem.
                 </h2>
                 <p className="text-base leading-relaxed mb-5" style={{ color: '#4D4540' }}>
-                  TCTA Limited was founded in 2018 by a group of cashew traders based in Mtwara, the heart of Tanzania's cashew belt. They saw that buyers faced the same problems every season—disputed weights, quality claims, warehouse issues and fraud—and that each trader was left to fight these battles alone.
-                </p>
-                <p className="text-base leading-relaxed mb-5" style={{ color: '#4D4540' }}>
-                  <em>Problems that are hard to solve alone are easier to solve together.</em>
+                  Founded in 2018 by cashew traders in Mtwara, TCTA brings together those who used to face disputed weights, quality claims, warehouse issues and fraud alone, and protects the whole cashew ecosystem so the sector grows for everyone.
                 </p>
                 <p className="text-base leading-relaxed mb-8" style={{ color: '#4D4540' }}>
-                  Our aim reaches beyond traders. A healthy cashew sector depends on farmers being paid fairly and on time, on traders and buyers working with confidence, and on regulators having a reliable partner in the trade. TCTA protects the interests of this whole ecosystem so that the sector grows for everyone in it.
+                  <em>Problems that are hard to solve alone are easier to solve together.</em>
                 </p>
                 <button
                   onClick={() => navigate('about')}
@@ -269,17 +271,6 @@ export default function Home() {
             ))}
           </div>
 
-          <Reveal delay={380}>
-            <div className="mt-12 text-center">
-              <button
-                onClick={() => navigate('what-we-do')}
-                className="text-sm font-semibold transition-colors"
-                style={{ color: '#1B3D2B' }}
-              >
-                Read more →
-              </button>
-            </div>
-          </Reveal>
         </div>
       </section>
 
@@ -321,19 +312,6 @@ export default function Home() {
             ))}
           </div>
 
-          <Reveal delay={360}>
-            <div className="mt-12 text-center">
-              <button
-                onClick={() => navigate('what-we-do')}
-                className="text-sm font-semibold px-8 py-3 rounded-lg transition-all duration-200"
-                style={{ color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}
-                onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.45)')}
-                onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)')}
-              >
-                How it works →
-              </button>
-            </div>
-          </Reveal>
         </div>
       </section>
 
@@ -420,14 +398,14 @@ export default function Home() {
                   Stronger together.
                 </h2>
                 <p className="text-base leading-relaxed mb-10" style={{ color: '#4D4540' }}>
-                  TCTA's work is practical, direct and focused on supporting members throughout the cashew trading seasons. From quality disputes to warehouse issues, we are the organised voice the ecosystem needs. Whether a member faces a fraud case, a quantity shortage or a regulatory challenge, TCTA steps in — systematically, collectively and with authority.
+                  When a member faces a dispute, a shortage or fraud, TCTA steps in collectively and with authority.
                 </p>
 
                 <div className="space-y-3 mb-10">
                   {[
                     'Single point of contact for all trading issues',
                     'Collective representation with authorities and regulators',
-                    'Practical dispute support — quality, quantity, fraud',
+                    'Practical support with quality, quantity and fraud disputes',
                     'Shared market intelligence across the TCTA network',
                     'Greater credibility as a registered TCTA member',
                   ].map((b, i) => (
@@ -456,14 +434,14 @@ export default function Home() {
 
             <Reveal direction="right" delay={100}>
               <div>
-                <p className="text-base font-semibold uppercase tracking-widest mb-4" style={{ color: '#C49228' }}>Membership Fees — 2026 Season</p>
+                <p className="text-base font-semibold uppercase tracking-widest mb-4" style={{ color: '#C49228' }}>Membership Fees for the 2026 Season</p>
 
                 {/* Fee cards — separated */}
                 <div className="space-y-3 mb-4">
                   {[
-                    { label: 'Registration Fee', sub: 'Paid once, upon joining', amount: 'TZS 2,000,000', dark: false },
-                    { label: 'Annual Membership Fee', sub: 'Payable each season', amount: 'TZS 1,000,000', dark: false },
-                    { label: 'Total — Year 1', sub: 'Registration + Annual Fee', amount: 'TZS 3,000,000', dark: true },
+                    { label: 'Registration Fee', sub: 'Paid once, upon joining', amount: tzs(fees?.registrationFee), dark: false },
+                    { label: 'Annual Membership Fee', sub: 'Payable each season', amount: tzs(fees?.annualFee), dark: false },
+                    { label: 'Total for Year 1', sub: 'Registration + Annual Fee', amount: tzs(fees?.joiningTotal), dark: true },
                   ].map((row, i) => (
                     <div
                       key={i}

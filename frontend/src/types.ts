@@ -1,5 +1,5 @@
 export type Page =
-  | 'home' | 'about' | 'what-we-do' | 'membership' | 'team'
+  | 'home' | 'about' | 'membership' | 'team'
   | 'announcements' | 'news' | 'events' | 'contact'
   | 'register' | 'app-status' | 'payment' | 'membership-active'
   | 'verify'

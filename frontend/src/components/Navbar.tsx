@@ -5,7 +5,6 @@ import type { Page } from '../types'
 const navItems: { label: string; page: Page }[] = [
   { label: 'Home', page: 'home' },
   { label: 'About', page: 'about' },
-  { label: 'What We Do', page: 'what-we-do' },
   { label: 'Membership', page: 'membership' },
   { label: 'Our Team', page: 'team' },
   { label: 'Contact', page: 'contact' },

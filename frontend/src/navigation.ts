@@ -5,7 +5,6 @@ import type { Page } from './types'
 export const PAGE_PATHS: Record<Page, string> = {
   home: '/',
   about: '/about',
-  'what-we-do': '/what-we-do',
   membership: '/membership',
   team: '/team',
   announcements: '/announcements',

@@ -3,7 +3,6 @@ import type { Page } from '../types'
 
 const quickLinks: { label: string; page: Page }[] = [
   { label: 'About TCTA', page: 'about' },
-  { label: 'What We Do', page: 'what-we-do' },
   { label: 'Membership', page: 'membership' },
   { label: 'Our Team', page: 'team' },
   { label: 'Announcements', page: 'announcements' },
@@ -45,7 +44,7 @@ export default function Footer() {
               style={{ backgroundColor: '#1B3D2B', color: '#C9E5D4', border: '1px solid #2D6045' }}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" />
-              One-Stop Centre — Mtwara
+              One-Stop Centre in Mtwara
             </span>
           </div>
 

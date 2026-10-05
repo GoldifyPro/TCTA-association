@@ -47,6 +47,12 @@ describe('App routing', () => {
     expect(currentPath()).toBe('/')
   })
 
+  it('has no What We Do page or link', () => {
+    renderAt('/what-we-do')
+    expect(currentPath()).toBe('/')
+    expect(screen.queryByRole('button', { name: 'What We Do' })).not.toBeInTheDocument()
+  })
+
   it('updates the URL when navigating from the navbar', async () => {
     renderAt('/')
     await userEvent.click(screen.getAllByRole('button', { name: 'About' })[0])

@@ -18,12 +18,10 @@ import News from './News'
 import PaymentScreen from './PaymentScreen'
 import Registration from './Registration'
 import Team from './Team'
-import WhatWeDo from './WhatWeDo'
 
 const pages: [string, ComponentType][] = [
   ['Home', Home],
   ['About', About],
-  ['WhatWeDo', WhatWeDo],
   ['Membership', Membership],
   ['Team', Team],
   ['Announcements', Announcements],

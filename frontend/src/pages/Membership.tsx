@@ -1,10 +1,14 @@
 import Reveal from '../components/Reveal'
+import { useFees } from '../api/useFees'
+import { formatNumber } from '../lib/format'
 import { useNav } from '../navigation'
+
+// A fee from Admin › Settings, or a dash until it loads.
+const amount = (n?: number) => (n === undefined ? '—' : formatNumber(n))
 
 const benefits = [
   {
     title: 'Single Point of Contact',
-    desc: 'One place to raise all issues — quality, quantity, disputes, fraud and fair pricing across the supply chain.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -13,7 +17,6 @@ const benefits = [
   },
   {
     title: 'Collective Representation',
-    desc: 'TCTA speaks on behalf of all members—farmers, traders, buyers and exporters—with greater authority than any individual actor.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
@@ -22,7 +25,6 @@ const benefits = [
   },
   {
     title: 'Dispute Support',
-    desc: 'Practical support for all ecosystem members when dealing with quality, quantity, payment and warehouse issues.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
@@ -31,7 +33,6 @@ const benefits = [
   },
   {
     title: 'Authority Engagement',
-    desc: 'Representation with government ministries, TCB, regulatory bodies and other authorities on behalf of the sector.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
@@ -40,7 +41,6 @@ const benefits = [
   },
   {
     title: 'Market Intelligence',
-    desc: 'Access to market research, price information and season updates shared across the TCTA network.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
@@ -49,7 +49,6 @@ const benefits = [
   },
   {
     title: 'Ecosystem Network',
-    desc: 'Connect with farmers, traders, buyers and exporters across Tanzania—share experience and build trusted relationships.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
@@ -58,7 +57,6 @@ const benefits = [
   },
   {
     title: 'Greater Credibility',
-    desc: 'TCTA membership signals that you are part of an organised, accountable and transparent ecosystem partner.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -67,7 +65,6 @@ const benefits = [
   },
   {
     title: 'Protection Through Unity',
-    desc: 'Individual ecosystem actors are vulnerable. When farmers, traders and buyers work together with a collective voice, everyone is protected.',
     icon: (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>
@@ -85,6 +82,7 @@ const appSteps = [
 
 export default function Membership() {
   const navigate = useNav()
+  const fees = useFees()
 
   return (
     <div className="pt-16">
@@ -98,8 +96,8 @@ export default function Membership() {
             Membership
           </h1>
           <p className="text-base mb-10" style={{ color: '#7FA891', fontWeight: 300 }}>
-            TCTA membership is open to qualified participants in the cashew ecosystem—farmers, traders,
-            buyers, and exporters. We work together to build a fair, organized and growing sector.
+            TCTA membership is open to qualified participants in the cashew ecosystem, including farmers,
+            traders, buyers and exporters. We work together to build a fair, organized and growing sector.
             Membership is subject to application and approval by TCTA.
           </p>
           <button
@@ -138,10 +136,7 @@ export default function Membership() {
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#EBF4EE', color: '#1B3D2B' }}>
                     {b.icon}
                   </div>
-                  <div>
-                    <h3 className="font-semibold text-sm mb-1.5" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{b.title}</h3>
-                    <p className="text-sm leading-relaxed" style={{ color: '#4D4540' }}>{b.desc}</p>
-                  </div>
+                  <h3 className="font-semibold text-sm" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{b.title}</h3>
                 </div>
               </Reveal>
             ))}
@@ -175,7 +170,7 @@ export default function Membership() {
                   </svg>
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#C49228' }}>Registration Fee</p>
-                <p className="text-3xl font-bold text-white" style={{ fontFamily: 'Lora, Georgia, serif' }}>2,000,000 <span className="text-base font-normal" style={{ color: '#7FA891' }}>TZS</span></p>
+                <p className="text-3xl font-bold text-white" style={{ fontFamily: 'Lora, Georgia, serif' }}>{amount(fees?.registrationFee)} <span className="text-base font-normal" style={{ color: '#7FA891' }}>TZS</span></p>
                 <p className="text-xs" style={{ color: '#7FA891' }}>Paid once, upon joining</p>
               </div>
             </Reveal>
@@ -188,7 +183,7 @@ export default function Membership() {
                   </svg>
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#C49228' }}>Annual Membership</p>
-                <p className="text-3xl font-bold text-white" style={{ fontFamily: 'Lora, Georgia, serif' }}>1,000,000 <span className="text-base font-normal" style={{ color: '#7FA891' }}>TZS</span></p>
+                <p className="text-3xl font-bold text-white" style={{ fontFamily: 'Lora, Georgia, serif' }}>{amount(fees?.annualFee)} <span className="text-base font-normal" style={{ color: '#7FA891' }}>TZS</span></p>
                 <p className="text-xs" style={{ color: '#7FA891' }}>Payable each season</p>
               </div>
             </Reveal>
@@ -200,8 +195,8 @@ export default function Membership() {
                     <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
                   </svg>
                 </div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-white opacity-80">Total — Year 1</p>
-                <p className="text-3xl font-bold text-white" style={{ fontFamily: 'Lora, Georgia, serif' }}>3,000,000 <span className="text-base font-normal opacity-75">TZS</span></p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-white opacity-80">Total for Year 1</p>
+                <p className="text-3xl font-bold text-white" style={{ fontFamily: 'Lora, Georgia, serif' }}>{amount(fees?.joiningTotal)} <span className="text-base font-normal opacity-75">TZS</span></p>
                 <p className="text-xs text-white opacity-70">Registration + Annual Fee</p>
               </div>
             </Reveal>

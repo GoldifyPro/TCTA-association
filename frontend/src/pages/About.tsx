@@ -35,13 +35,16 @@ export default function About() {
                 </h2>
                 <div className="space-y-4" style={{ color: '#4D4540' }}>
                   <p className="text-base leading-relaxed">
-                    TCTA Limited was founded in 2018 by a group of cashew traders based in Mtwara, the heart of Tanzania's cashew belt. They saw that buyers faced the same problems every season—disputed weights, quality claims, warehouse issues and fraud—and that each trader was left to fight these battles alone.
+                    TCTA Limited was founded in 2018 by cashew traders in Mtwara, the heart of Tanzania's cashew belt. Season after season, we saw the same problems hold back everyone in the trade, from disputed weights and quality claims to warehouse issues and fraud, and each of us was left to face them alone.
                   </p>
                   <p className="text-base leading-relaxed">
-                    <em>Problems that are hard to solve alone are easier to solve together.</em> Our aim reaches beyond traders. A healthy cashew sector depends on farmers being paid fairly and on time, on traders and buyers working with confidence, and on regulators having a reliable partner in the trade. TCTA protects the interests of this whole ecosystem so that the sector grows for everyone in it.
+                    <em>Problems that are hard to solve alone are easier to solve together.</em>
                   </p>
                   <p className="text-base leading-relaxed">
-                    The association was registered in Dar es Salaam as a company limited by guarantee, with no share capital, so it exists to serve its members, not to make a profit from them. In 2026 the founders are renewing TCTA with a stronger presence on the ground: a seasonal office in Mtwara where members can bring issues and get support in one place.
+                    That is why our aim reaches beyond traders. A healthy cashew sector needs farmers who are paid fairly and on time, traders and buyers who can work with confidence, and regulators who have a reliable partner in the trade. We protect the interests of this whole community, so that the sector grows for everyone in it.
+                  </p>
+                  <p className="text-base leading-relaxed">
+                    TCTA is registered in Dar es Salaam as a company limited by guarantee, without share capital, because we exist to serve our members and not to profit from them. Each season we run an office in Mtwara where members can bring their issues and get support in one place.
                   </p>
                 </div>
               </div>
@@ -209,15 +212,6 @@ export default function About() {
                 onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#C49228')}
               >
                 Apply for Membership
-              </button>
-              <button
-                onClick={() => navigate('what-we-do')}
-                className="px-8 py-3.5 rounded-lg font-semibold text-sm transition-all duration-200"
-                style={{ color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.2)' }}
-                onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.45)')}
-                onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)')}
-              >
-                What We Do
               </button>
             </div>
           </Reveal>
