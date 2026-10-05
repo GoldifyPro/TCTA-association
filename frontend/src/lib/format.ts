@@ -14,7 +14,6 @@ import type {
   ProductStatus,
   ReceiptMethod,
   ReceiptStatus,
-  PublicationStatus,
   StaffRole,
   StaffStatus,
   TraderStatus,
@@ -128,12 +127,6 @@ export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
   UNDER_REVIEW: 'Under Review',
   IN_PROGRESS: 'In Progress',
   RESOLVED: 'Resolved',
-}
-
-export const PUBLICATION_STATUS_LABELS: Record<PublicationStatus, string> = {
-  DRAFT: 'Draft',
-  PUBLISHED: 'Published',
-  ARCHIVED: 'Archived',
 }
 
 export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {

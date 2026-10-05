@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Event, NewsPost
+from .models import Event, MarketBulletin, NewsPost
 
 
 @admin.register(NewsPost)
@@ -23,6 +23,19 @@ class EventAdmin(admin.ModelAdmin):
     list_filter = ["status", "type"]
     search_fields = ["title", "location"]
     date_hierarchy = "start_date"
+    readonly_fields = ["created_by", "created_at", "updated_at"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(MarketBulletin)
+class MarketBulletinAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "period", "status", "published_on"]
+    list_filter = ["status"]
+    search_fields = ["title", "issue_number", "period"]
     readonly_fields = ["created_by", "created_at", "updated_at"]
 
     def save_model(self, request, obj, form, change):

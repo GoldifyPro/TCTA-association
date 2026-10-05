@@ -12,7 +12,8 @@ const navItems: { label: string; page: Page }[] = [
 
 const announcementItems: { label: string; page: Page; desc: string }[] = [
   { label: 'News', page: 'news', desc: 'TCTA news, industry and market updates' },
-  { label: 'Events', page: 'events', desc: 'Member meetings, training and industry events' },
+  { label: 'Events', page: 'events', desc: 'Meetings, trainings, industry events and exhibitions' },
+  { label: 'Market Bulletins', page: 'bulletins', desc: "TCTA's official market bulletins" },
 ]
 
 export default function Navbar({ currentPage }: { currentPage?: Page }) {
@@ -45,7 +46,7 @@ export default function Navbar({ currentPage }: { currentPage?: Page }) {
     setDropdownOpen(false)
   }
 
-  const isAnnouncements = currentPage === 'news' || currentPage === 'events'
+  const isAnnouncements = currentPage === 'news' || currentPage === 'events' || currentPage === 'bulletins'
 
   return (
     <header

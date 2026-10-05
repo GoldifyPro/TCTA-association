@@ -90,3 +90,32 @@ class Event(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class MarketBulletin(models.Model):
+    """TCTA's official market bulletin: a numbered issue for a period, usually with the bulletin as a PDF."""
+
+    Status = NewsPost.Status
+
+    issue_number = models.CharField(max_length=30, blank=True, help_text="e.g. 12 or 2026/09")
+    title = models.CharField(max_length=255)
+    period = models.CharField(max_length=100, help_text="The period it covers, e.g. September 2026.")
+    summary = models.TextField(help_text="Shown on the bulletin list.")
+    content = models.TextField(blank=True, help_text="The bulletin's text, if it isn't only in the PDF.")
+    pdf = models.FileField(storage=private_storage, upload_to="bulletins/", blank=True)
+
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    published_on = models.DateField(default=timezone.localdate)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="bulletins_written"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Market bulletin"
+        ordering = ["-published_on", "-created_at"]
+        indexes = [models.Index(fields=["status", "-published_on"])]
+
+    def __str__(self) -> str:
+        return f"{self.issue_number} {self.title}".strip()

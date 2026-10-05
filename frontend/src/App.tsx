@@ -16,6 +16,7 @@ import Membership from './pages/Membership'
 import Team from './pages/Team'
 import News from './pages/News'
 import NewsArticle from './pages/NewsArticle'
+import Bulletins from './pages/Bulletins'
 import Events from './pages/Events'
 import Contact from './pages/Contact'
 import Registration from './pages/Registration'
@@ -35,6 +36,7 @@ const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['team', Team],
   ['news', News],
   ['events', Events],
+  ['bulletins', Bulletins],
   ['contact', Contact],
   ['register', Registration],
   ['app-status', ApplicationStatus],

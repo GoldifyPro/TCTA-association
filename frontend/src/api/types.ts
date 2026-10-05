@@ -493,17 +493,6 @@ export interface ClaimReply {
 
 // ── Content ──────────────────────────────────────────────
 
-export type PublicationStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
-
-export interface Bulletin {
-  id: string
-  title: string
-  category: string
-  content: string
-  status: PublicationStatus
-  publishedAt: ISODate
-}
-
 export type NewsCategory = 'TCTA_NEWS' | 'CASHEW_INDUSTRY' | 'MARKET_UPDATE' | 'REGULATORY'
 export type NewsStatus = 'DRAFT' | 'PUBLISHED'
 
@@ -526,6 +515,29 @@ export interface NewsPost {
 
 /** What an admin writes; files travel separately (`NewsFiles`). */
 export type NewsChanges = Pick<NewsPost, 'title' | 'category' | 'summary' | 'body' | 'status' | 'publishedOn'>
+
+/** TCTA's official market bulletin: a numbered issue for a period, usually as a PDF. */
+export interface MarketBulletin {
+  id: number
+  /** e.g. "12"; '' if none. */
+  issueNumber: string
+  title: string
+  /** The period it covers, e.g. "September 2026". */
+  period: string
+  summary: string
+  /** The bulletin's text, if it isn't only in the PDF. */
+  content: string
+  status: NewsStatus
+  publishedOn: ISODate
+  /** `/api/bulletins/<id>/pdf/` (see `fileUrl`), or null. */
+  pdfUrl: string | null
+  pdfName: string
+}
+
+export type BulletinChanges = Omit<MarketBulletin, 'id' | 'pdfUrl' | 'pdfName'>
+
+/** A bulletin drafted from the auction results, for an admin to edit. */
+export type BulletinDraft = Pick<MarketBulletin, 'title' | 'period' | 'summary' | 'content'>
 
 export type EventType = 'MEMBER_MEETING' | 'TRAINING' | 'INDUSTRY_EVENT' | 'TCTA_MEETING' | 'EXHIBITION'
 

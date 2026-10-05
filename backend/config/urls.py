@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/statistics/", include("apps.statistics.urls")),
     path("api/news/", include("apps.content.urls")),
     path("api/events/", include("apps.content.event_urls")),
+    path("api/bulletins/", include("apps.content.bulletin_urls")),
 ]
 
 if settings.DEBUG:

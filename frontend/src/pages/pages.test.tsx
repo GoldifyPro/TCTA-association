@@ -9,6 +9,7 @@ import CertificateVerify from './CertificateVerify'
 import Contact from './Contact'
 import Dashboard from './Dashboard'
 import Events from './Events'
+import Bulletins from './Bulletins'
 import Home from './Home'
 import Login from './Login'
 import Membership from './Membership'
@@ -25,6 +26,7 @@ const pages: [string, ComponentType][] = [
   ['Team', Team],
   ['News', News],
   ['Events', Events],
+  ['Bulletins', Bulletins],
   ['Contact', Contact],
   ['Registration', Registration],
   ['ApplicationStatus', ApplicationStatus],

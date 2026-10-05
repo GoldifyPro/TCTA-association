@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.uploads import file_problem
 
-from .models import Event, NewsPost
+from .models import Event, MarketBulletin, NewsPost
 
 
 class NewsPostSerializer(serializers.ModelSerializer):
@@ -140,3 +140,62 @@ class EventWriteSerializer(EventSerializer):
             event.image.delete(save=False)
             event.save(update_fields=["image"])
         return event
+
+
+class MarketBulletinSerializer(serializers.ModelSerializer):
+    pdf_url = serializers.SerializerMethodField()
+    pdf_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MarketBulletin
+        fields = [
+            "id",
+            "issue_number",
+            "title",
+            "period",
+            "summary",
+            "content",
+            "status",
+            "published_on",
+            "pdf_url",
+            "pdf_name",
+        ]
+
+    def get_pdf_url(self, bulletin: MarketBulletin) -> str | None:
+        return f"/api/bulletins/{bulletin.pk}/pdf/" if bulletin.pdf else None
+
+    def get_pdf_name(self, bulletin: MarketBulletin) -> str:
+        return bulletin.pdf.name.rsplit("/", 1)[-1] if bulletin.pdf else ""
+
+
+class MarketBulletinWriteSerializer(MarketBulletinSerializer):
+    pdf = serializers.FileField(write_only=True, required=False)
+    remove_pdf = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    class Meta(MarketBulletinSerializer.Meta):
+        fields = [*MarketBulletinSerializer.Meta.fields, "pdf", "remove_pdf"]
+
+    def validate_pdf(self, upload):
+        if not upload.name.lower().endswith(".pdf"):
+            raise serializers.ValidationError(f"{upload.name}: the bulletin must be a PDF.")
+        if problem := file_problem(upload):
+            raise serializers.ValidationError(problem)
+        return upload
+
+    def validate_title(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Give the bulletin a title.")
+        return value.strip()
+
+    def validate_summary(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Write a short summary for the bulletin list.")
+        return value.strip()
+
+    def save(self, **kwargs):
+        remove_pdf = self.validated_data.pop("remove_pdf", False)
+        bulletin = super().save(**kwargs)
+        if remove_pdf and bulletin.pdf and "pdf" not in self.validated_data:
+            bulletin.pdf.delete(save=False)
+            bulletin.save(update_fields=["pdf"])
+        return bulletin

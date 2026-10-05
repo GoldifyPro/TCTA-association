@@ -2,13 +2,22 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdminRole
 from apps.uploads import content_type_for
 
-from .models import Event, NewsPost
-from .serializers import EventSerializer, EventWriteSerializer, NewsPostSerializer, NewsPostWriteSerializer
+from .bulletin_draft import draft_bulletin
+from .models import Event, MarketBulletin, NewsPost
+from .serializers import (
+    EventSerializer,
+    EventWriteSerializer,
+    MarketBulletinSerializer,
+    MarketBulletinWriteSerializer,
+    NewsPostSerializer,
+    NewsPostWriteSerializer,
+)
 
 PUBLISHED = NewsPost.Status.PUBLISHED
 
@@ -138,3 +147,74 @@ class EventAdminDetailView(generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, instance: Event):
         instance.image.delete(save=False)
         instance.delete()
+
+
+class BulletinListView(PublicView, generics.ListAPIView):
+    """GET (anyone): published market bulletins, newest first."""
+
+    serializer_class = MarketBulletinSerializer
+    pagination_class = None
+    queryset = MarketBulletin.objects.filter(status=PUBLISHED)
+
+
+class BulletinPdfView(PublicView, APIView):
+    """GET (anyone): a published bulletin's PDF."""
+
+    def get(self, request, pk: int):
+        bulletin = get_object_or_404(MarketBulletin, pk=pk, status=PUBLISHED)
+        if not bulletin.pdf:
+            raise Http404
+        name = bulletin.pdf.name.rsplit("/", 1)[-1]
+        response = FileResponse(bulletin.pdf.open("rb"), filename=name, content_type=content_type_for(name))
+        response["Content-Disposition"] = f'inline; filename="{name}"'
+        return response
+
+
+class BulletinAdminListView(generics.ListCreateAPIView):
+    """GET (admins): every bulletin, drafts too. POST: add one (multipart with the PDF)."""
+
+    permission_classes = [IsAdminRole]
+    serializer_class = MarketBulletinWriteSerializer
+    pagination_class = None
+    queryset = MarketBulletin.objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+class BulletinAdminDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """GET/PATCH/DELETE (admins): edit, publish, unpublish or delete a bulletin."""
+
+    permission_classes = [IsAdminRole]
+    serializer_class = MarketBulletinWriteSerializer
+    queryset = MarketBulletin.objects.all()
+    http_method_names = ["get", "patch", "delete", "options"]
+
+    def perform_destroy(self, instance: MarketBulletin):
+        instance.pdf.delete(save=False)
+        instance.delete()
+
+
+class BulletinAdminPdfView(APIView):
+    """GET (admins): any bulletin's PDF, drafts included."""
+
+    permission_classes = [IsAdminRole]
+
+    def get(self, request, pk: int):
+        bulletin = get_object_or_404(MarketBulletin, pk=pk)
+        if not bulletin.pdf:
+            raise Http404
+        name = bulletin.pdf.name.rsplit("/", 1)[-1]
+        return FileResponse(bulletin.pdf.open("rb"), filename=name, content_type=content_type_for(name))
+
+
+class BulletinDraftView(APIView):
+    """GET (admins, optional ?season=2025/26): a draft bulletin worked out from the auction results."""
+
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        season = request.query_params.get("season") or None
+        if season and not (len(season) == 7 and season[:4].isdigit() and season[4] == "/" and season[5:].isdigit()):
+            season = None
+        return Response(draft_bulletin(season))

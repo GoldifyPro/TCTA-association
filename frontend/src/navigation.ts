@@ -9,6 +9,7 @@ export const PAGE_PATHS: Record<Page, string> = {
   team: '/team',
   news: '/news',
   events: '/events',
+  bulletins: '/bulletins',
   contact: '/contact',
   register: '/register',
   'app-status': '/application-status',

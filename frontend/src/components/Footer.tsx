@@ -7,6 +7,7 @@ const quickLinks: { label: string; page: Page }[] = [
   { label: 'Our Team', page: 'team' },
   { label: 'News', page: 'news' },
   { label: 'Events', page: 'events' },
+  { label: 'Market Bulletins', page: 'bulletins' },
   { label: 'Contact', page: 'contact' },
 ]
 
