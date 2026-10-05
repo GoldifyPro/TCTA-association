@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.uploads import file_problem
 
-from .models import Event, MarketBulletin, NewsPost
+from .models import ContactMessage, Event, MarketBulletin, NewsPost
 
 
 class NewsPostSerializer(serializers.ModelSerializer):
@@ -199,3 +199,48 @@ class MarketBulletinWriteSerializer(MarketBulletinSerializer):
             bulletin.pdf.delete(save=False)
             bulletin.save(update_fields=["pdf"])
         return bulletin
+
+
+class ContactMessageSerializer(serializers.ModelSerializer):
+    """The public form. `website` is a trap for spam robots: people never see it, so it must stay empty."""
+
+    website = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    class Meta:
+        model = ContactMessage
+        fields = ["name", "email", "phone", "subject", "message", "website"]
+
+    def validate_name(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Enter your name.")
+        return value.strip()
+
+    def validate_message(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Write your message.")
+        return value.strip()
+
+
+class ContactMessageAdminSerializer(serializers.ModelSerializer):
+    handled_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ContactMessage
+        fields = [
+            "id",
+            "name",
+            "email",
+            "phone",
+            "subject",
+            "message",
+            "received_at",
+            "handled",
+            "handled_by_name",
+            "handled_at",
+            "note",
+        ]
+        read_only_fields = ["name", "email", "phone", "subject", "message", "received_at", "handled_at"]
+
+    def get_handled_by_name(self, message: ContactMessage) -> str:
+        user = message.handled_by
+        return (user.get_full_name() or user.email) if user else ""

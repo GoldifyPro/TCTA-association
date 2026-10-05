@@ -26,6 +26,7 @@ import AnnouncementsSection from './admin-dashboard/sections/AnnouncementsSectio
 import ReportsSection from './admin-dashboard/sections/ReportsSection'
 import UsersSection from './admin-dashboard/sections/UsersSection'
 import SettingsSection from './admin-dashboard/sections/SettingsSection'
+import MessagesSection from './admin-dashboard/sections/MessagesSection'
 
 const applicationKey = (application: ApplicationSummary) => application.applicationId
 
@@ -41,8 +42,12 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
   const [applicationChanges, setApplicationChanges] = useState<ApplicationSummary[]>([])
   const applications =
     applicationsState.status === 'success' ? mergeByKey(applicationsState.data, applicationChanges, applicationKey) : []
+  // Contact page messages, for the Messages count.
+  const messagesState = useResource(RESOURCES.adminMessages)
+  const messages = messagesState.status === 'success' ? messagesState.data : []
   const badges = {
     claims: claims.filter(needsReply).length,
+    messages: messages.filter(m => !m.handled).length,
     // New applications to review plus receipts to confirm.
     verification: applications.filter(a => a.status === 'SUBMITTED' || a.receiptsPending > 0).length,
   }
@@ -91,6 +96,11 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
               {section === 'auction-history' && <AuctionHistorySection />}
               {section === 'bulletins' && <BulletinsSection />}
               {section === 'exhibitions' && <ExhibitionsSection />}
+              {section === 'messages' && (
+                <ResourceStatus state={messagesState} onRetry={messagesState.reload}>
+                  {items => <MessagesSection messages={items} onChanged={messagesState.reload} />}
+                </ResourceStatus>
+              )}
               {section === 'claims' && (
                 <ResourceStatus state={claimsState} onRetry={claimsState.reload}>
                   {() => <ClaimsSection claims={claims} initialSearch={claimSearch} onUpdate={claim => setClaimChanges(prev => upsertById(prev, claim))} />}

@@ -1,16 +1,20 @@
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdminRole
 from apps.uploads import content_type_for
 
 from .bulletin_draft import draft_bulletin
-from .models import Event, MarketBulletin, NewsPost
+from .models import ContactMessage, Event, MarketBulletin, NewsPost
 from .serializers import (
+    ContactMessageAdminSerializer,
+    ContactMessageSerializer,
     EventSerializer,
     EventWriteSerializer,
     MarketBulletinSerializer,
@@ -218,3 +222,46 @@ class BulletinDraftView(APIView):
         if season and not (len(season) == 7 and season[:4].isdigit() and season[4] == "/" and season[5:].isdigit()):
             season = None
         return Response(draft_bulletin(season))
+
+
+class ContactView(PublicView, APIView):
+    """POST (anyone, rate-limited): a message from the Contact page."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "contact"
+
+    def post(self, request):
+        form = ContactMessageSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        # A filled-in trap field means a robot: answer as if it worked, but keep nothing.
+        if not form.validated_data.pop("website", ""):
+            form.save()
+        return Response(status=201)
+
+
+class ContactAdminListView(generics.ListAPIView):
+    """GET (admins): messages from the Contact page, newest first."""
+
+    permission_classes = [IsAdminRole]
+    serializer_class = ContactMessageAdminSerializer
+    pagination_class = None
+    queryset = ContactMessage.objects.select_related("handled_by")
+
+
+class ContactAdminDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """PATCH (admins) `{handled, note}`: mark a message handled (or not) and keep a note. DELETE: remove it."""
+
+    permission_classes = [IsAdminRole]
+    serializer_class = ContactMessageAdminSerializer
+    queryset = ContactMessage.objects.select_related("handled_by")
+    http_method_names = ["get", "patch", "delete", "options"]
+
+    def perform_update(self, serializer):
+        message = serializer.instance
+        handled = serializer.validated_data.get("handled", message.handled)
+        if handled and not message.handled:
+            serializer.save(handled_by=self.request.user, handled_at=timezone.now())
+        elif not handled:
+            serializer.save(handled_by=None, handled_at=None)
+        else:
+            serializer.save()

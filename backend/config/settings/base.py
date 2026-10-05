@@ -144,6 +144,8 @@ REST_FRAMEWORK = {
         "applications": config("APPLICATION_THROTTLE_RATE", default="10/hour"),
         "application_status": "30/hour",
         "receipts": "20/hour",
+        # The website's Contact form (per IP).
+        "contact": config("CONTACT_THROTTLE_RATE", default="5/hour"),
     },
 }
 

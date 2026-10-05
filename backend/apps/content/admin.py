@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Event, MarketBulletin, NewsPost
+from .models import ContactMessage, Event, MarketBulletin, NewsPost
 
 
 @admin.register(NewsPost)
@@ -42,3 +42,11 @@ class MarketBulletinAdmin(admin.ModelAdmin):
         if not change:
             obj.created_by = request.user
         super().save_model(request, obj, form, change)
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ["name", "email", "subject", "received_at", "handled"]
+    list_filter = ["handled", "subject"]
+    search_fields = ["name", "email", "message"]
+    readonly_fields = ["name", "email", "phone", "subject", "message", "received_at", "handled_by", "handled_at"]

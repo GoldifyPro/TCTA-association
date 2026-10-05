@@ -1,5 +1,6 @@
 import * as mocks from '../mocks'
 import type {
+  ContactMessage,
   NewsPost,
   AdminOverview,
   PublicStats,
@@ -65,9 +66,10 @@ const DEFINITIONS = {
   adminNews: list<NewsPost>('/news/manage/', mocks.mockAllNews),
   events: list<EventItem>('/events/', mocks.mockEvents),
   adminEvents: list<EventItem>('/events/manage/', mocks.mockAllEvents),
+  adminMessages: list<ContactMessage>('/contact/manage/', mocks.mockMessages),
 
   myPayments: list<Payment>('/payments/mine/', () => mocks.MOCK_MEMBER_PAYMENTS),
-  staffUsers: list<StaffUser>('/staff/', () => mocks.MOCK_STAFF_USERS),
+  staffUsers: list<StaffUser>('/staff/', mocks.mockStaffUsers),
 }
 
 export type ResourceKey = keyof typeof DEFINITIONS

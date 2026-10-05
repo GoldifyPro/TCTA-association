@@ -18,6 +18,8 @@ urlpatterns = [
     path("api/news/", include("apps.content.urls")),
     path("api/events/", include("apps.content.event_urls")),
     path("api/bulletins/", include("apps.content.bulletin_urls")),
+    path("api/contact/", include("apps.content.contact_urls")),
+    path("api/staff/", include("apps.accounts.staff_urls")),
 ]
 
 if settings.DEBUG:

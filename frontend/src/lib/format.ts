@@ -1,4 +1,5 @@
 import type {
+  ContactSubject,
   NewsCategory,
   ApplicationDocumentKind,
   ApplicationStatus,
@@ -134,6 +135,14 @@ export const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
   CASHEW_INDUSTRY: 'Cashew Industry',
   MARKET_UPDATE: 'Market Updates',
   REGULATORY: 'Regulatory',
+}
+
+export const CONTACT_SUBJECT_LABELS: Record<ContactSubject, string> = {
+  MEMBERSHIP: 'Membership Enquiry',
+  MEMBER_SUPPORT: 'Member Support',
+  ONE_STOP_CENTRE: 'One-Stop Centre',
+  GENERAL: 'General Enquiry',
+  OTHER: 'Other',
 }
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {

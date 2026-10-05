@@ -13,6 +13,7 @@ export type AdminSection =
   | 'bulletins'
   | 'exhibitions'
   | 'claims'
+  | 'messages'
   | 'announcements'
   | 'reports'
   | 'users'

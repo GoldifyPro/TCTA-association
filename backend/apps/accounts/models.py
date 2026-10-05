@@ -37,6 +37,15 @@ class User(AbstractUser):
     username = None
     email = models.EmailField("email address", unique=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+
+    class StaffRole(models.TextChoices):
+        ADMIN = "ADMIN", "Admin"
+        MANAGER = "MANAGER", "Manager"
+        EDITOR = "EDITOR", "Editor"
+
+    # For TCTA staff (role ADMIN). Only a label for now: every staff account has full access until
+    # TCTA decides what managers and editors may do.
+    staff_role = models.CharField(max_length=20, choices=StaffRole.choices, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     is_email_verified = models.BooleanField(default=False)
     must_change_password = models.BooleanField(

@@ -539,6 +539,28 @@ export type BulletinChanges = Omit<MarketBulletin, 'id' | 'pdfUrl' | 'pdfName'>
 /** A bulletin drafted from the auction results, for an admin to edit. */
 export type BulletinDraft = Pick<MarketBulletin, 'title' | 'period' | 'summary' | 'content'>
 
+export type ContactSubject = 'MEMBERSHIP' | 'MEMBER_SUPPORT' | 'ONE_STOP_CENTRE' | 'GENERAL' | 'OTHER'
+
+/** What a visitor sends from the Contact page. */
+export interface NewContactMessage {
+  name: string
+  email: string
+  phone: string
+  subject: ContactSubject
+  message: string
+}
+
+/** A Contact page message in Admin › Messages. */
+export interface ContactMessage extends NewContactMessage {
+  id: number
+  receivedAt: ISODateTime
+  handled: boolean
+  handledByName: string
+  handledAt: ISODateTime | null
+  /** For TCTA only, e.g. how it was answered. */
+  note: string
+}
+
 export type EventType = 'MEMBER_MEETING' | 'TRAINING' | 'INDUSTRY_EVENT' | 'TCTA_MEETING' | 'EXHIBITION'
 
 /** Something that happens on a date: meetings, trainings, industry events and exhibitions. */
@@ -583,9 +605,19 @@ export interface Payment {
 export type StaffRole = 'ADMIN' | 'MANAGER' | 'EDITOR'
 export type StaffStatus = 'ACTIVE' | 'REVOKED'
 
+/** A TCTA staff account (Admin › User Management). Every staff account has full access for now. */
 export interface StaffUser {
+  id: number
+  firstName: string
+  lastName: string
   name: string
   email: string
-  role: StaffRole
+  /** A label until TCTA decides what managers and editors may do. */
+  staffRole: StaffRole
   status: StaffStatus
+  lastLogin: ISODateTime | null
+  /** The signed-in admin's own account (can't be revoked). */
+  isYou: boolean
 }
+
+export type StaffChanges = Pick<StaffUser, 'firstName' | 'lastName' | 'email' | 'staffRole'>

@@ -119,3 +119,35 @@ class MarketBulletin(models.Model):
 
     def __str__(self) -> str:
         return f"{self.issue_number} {self.title}".strip()
+
+
+class ContactMessage(models.Model):
+    """A message sent from the website's Contact page, handled by the secretariat."""
+
+    class Subject(models.TextChoices):
+        MEMBERSHIP = "MEMBERSHIP", "Membership Enquiry"
+        MEMBER_SUPPORT = "MEMBER_SUPPORT", "Member Support"
+        ONE_STOP_CENTRE = "ONE_STOP_CENTRE", "One-Stop Centre"
+        GENERAL = "GENERAL", "General Enquiry"
+        OTHER = "OTHER", "Other"
+
+    name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30, blank=True)
+    subject = models.CharField(max_length=30, choices=Subject.choices)
+    message = models.TextField(max_length=5000)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    handled = models.BooleanField(default=False)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="messages_handled"
+    )
+    handled_at = models.DateTimeField(null=True, blank=True)
+    note = models.TextField(blank=True, help_text="For TCTA only, e.g. how it was answered.")
+
+    class Meta:
+        ordering = ["-received_at"]
+        indexes = [models.Index(fields=["handled", "-received_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.name}: {self.get_subject_display()}"

@@ -1,13 +1,41 @@
 import Reveal from '../components/Reveal'
 import { useState } from 'react'
+import { ApiError } from '../api/client'
+import { sendContactMessage } from '../api/contact'
+import type { ContactSubject } from '../api/types'
+import { CONTACT_SUBJECT_LABELS } from '../lib/format'
+
+const SUBJECTS = Object.keys(CONTACT_SUBJECT_LABELS) as ContactSubject[]
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' })
+  const empty = { name: '', email: '', phone: '', subject: '' as ContactSubject | '', message: '' }
+  const [form, setForm] = useState(empty)
+  // A field people never see: robots fill it in, so the backend ignores those messages.
+  const [website, setWebsite] = useState('')
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setSent(true)
+    if (sending || !form.subject) return
+    setSending(true)
+    setError('')
+    try {
+      await sendContactMessage({ ...form, subject: form.subject }, website)
+      setForm(empty)
+      setSent(true)
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 429
+          ? 'Too many messages from this connection. Please try again later, or call or email us.'
+          : err instanceof ApiError
+            ? err.message
+            : 'Your message could not be sent. Please try again.',
+      )
+    } finally {
+      setSending(false)
+    }
   }
 
   const inputStyle = {
@@ -122,17 +150,15 @@ export default function Contact() {
                         <select
                           required
                           value={form.subject}
-                          onChange={e => setForm({ ...form, subject: e.target.value })}
+                          onChange={e => setForm({ ...form, subject: e.target.value as ContactSubject | '' })}
                           style={{ ...inputStyle, color: form.subject ? '#0F2118' : '#A09890' }}
                           onFocus={e => (e.target.style.borderColor = '#1B3D2B')}
                           onBlur={e => (e.target.style.borderColor = '#E5E0D8')}
                         >
                           <option value="">Select a subject</option>
-                          <option>Membership Enquiry</option>
-                          <option>Member Support</option>
-                          <option>One-Stop Centre</option>
-                          <option>General Enquiry</option>
-                          <option>Other</option>
+                          {SUBJECTS.map(subject => (
+                            <option key={subject} value={subject}>{CONTACT_SUBJECT_LABELS[subject]}</option>
+                          ))}
                         </select>
                       </div>
                     </div>
@@ -149,14 +175,30 @@ export default function Contact() {
                         placeholder="Your message..."
                       />
                     </div>
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                      value={website}
+                      onChange={e => setWebsite(e.target.value)}
+                      style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}
+                    />
+                    {error && (
+                      <div role="alert" className="p-3 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
+                        {error}
+                      </div>
+                    )}
                     <button
                       type="submit"
+                      disabled={sending}
                       className="px-8 py-3.5 rounded-lg text-white font-semibold text-sm transition-all duration-200"
-                      style={{ backgroundColor: '#1B3D2B' }}
+                      style={{ backgroundColor: '#1B3D2B', opacity: sending ? 0.7 : 1 }}
                       onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#0F2118')}
                       onMouseLeave={e => (e.currentTarget.style.backgroundColor = '#1B3D2B')}
                     >
-                      Send Message
+                      {sending ? 'Sending…' : 'Send Message'}
                     </button>
                   </form>
                 )}
