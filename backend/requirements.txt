@@ -17,8 +17,7 @@ Pillow>=10.4,<12
 # Excel uploads (auction timetables)
 openpyxl>=3.1,<4
 
-# Background tasks
-celery>=5.4,<6
+# Shared cache in production (rate limits)
 redis>=5.0,<7
 
 # Production serving

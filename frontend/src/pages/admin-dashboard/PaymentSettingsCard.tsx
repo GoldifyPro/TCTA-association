@@ -3,18 +3,8 @@ import { ApiError } from '../../api/client'
 import { getPaymentInstructions, updatePaymentInstructions } from '../../api/payments'
 import type { PaymentInstructions } from '../../api/types'
 import { formatTzs } from '../../lib/format'
-
-const fieldClass = 'w-full px-3 py-2 rounded border text-sm bg-white'
-const fieldStyle = { borderColor: '#E0D8CE', color: '#1A1714' }
-
-function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
-  return (
-    <label className={`block ${wide ? 'md:col-span-2' : ''}`}>
-      <span className="block text-xs font-semibold mb-1" style={{ color: '#746C64' }}>{label}</span>
-      {children}
-    </label>
-  )
-}
+import Field from '../../components/Field'
+import { fieldClass, fieldStyle } from '../../lib/form'
 
 /** Fees and TCTA's account details, as shown to applicants on the Payment page. */
 export default function PaymentSettingsCard() {

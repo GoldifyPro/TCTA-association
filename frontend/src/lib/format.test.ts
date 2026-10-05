@@ -9,7 +9,6 @@ import {
   formatMonthYear,
   formatNumber,
   formatPricePerKg,
-  formatTimeLeft,
   formatTonnes,
   formatTzs,
   formatWeekday,
@@ -56,19 +55,6 @@ describe('today', () => {
 
   it('shows a timestamp in the time it was recorded, not shifted to the viewer', () => {
     expect(formatDateTime('2026-09-22T10:15:00+03:00')).toBe('22 Sep 2026, 10:15')
-  })
-})
-
-describe('time left', () => {
-  const now = Date.parse('2026-09-20T10:00:00Z')
-
-  it('rounds up to the next minute', () => {
-    expect(formatTimeLeft('2026-09-20T12:44:30Z', now)).toBe('2h 45m')
-    expect(formatTimeLeft('2026-09-20T15:30:00Z', now)).toBe('5h 30m')
-  })
-
-  it('never goes negative', () => {
-    expect(formatTimeLeft('2026-09-20T09:00:00Z', now)).toBe('0h 0m')
   })
 })
 

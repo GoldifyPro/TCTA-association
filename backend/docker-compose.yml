@@ -1,4 +1,4 @@
-# Local development stack: Postgres, Redis, Django (runserver) and a Celery worker.
+# Local development stack: Postgres, Redis and Django (runserver).
 services:
   postgres:
     image: postgres:15-alpine
@@ -41,27 +41,9 @@ services:
       - .:/app
     ports:
       - "8000:8000"
-    environment: &django-env
+    environment:
       DJANGO_SETTINGS_MODULE: config.settings.development
       DB_HOST: postgres
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  celery:
-    build:
-      context: .
-      args:
-        REQUIREMENTS: requirements-dev.txt
-    container_name: tcta_celery
-    command: celery -A config worker -l info
-    volumes:
-      - .:/app
-    environment: *django-env
     depends_on:
       postgres:
         condition: service_healthy

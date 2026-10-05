@@ -30,7 +30,7 @@ The website's photos (`frontend/public/*.webp`, `*.jpg`) are stored with **Git L
 - **A persistent folder for uploaded files** (applications' documents, receipts, claim evidence, news pictures, bulletins). See `PRIVATE_MEDIA_ROOT` below. It must survive redeploys and be **backed up**.
 - HTTPS in front (nginx, a load balancer or the platform's own TLS). Django expects the proxy to set `X-Forwarded-Proto`.
 
-Celery is in the project but nothing uses it yet, so no worker is needed for now.
+No background-task worker is needed.
 
 ### Settings (environment variables)
 

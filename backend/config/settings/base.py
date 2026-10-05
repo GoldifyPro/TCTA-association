@@ -33,10 +33,8 @@ LOCAL_APPS = [
     "apps.traders",
     "apps.claims",
     "apps.auctions",
-    "apps.certificates",
     "apps.unions",
     "apps.payments",
-    "apps.bulletins",
     "apps.statistics",
     "apps.content",
 ]
@@ -169,12 +167,6 @@ CORS_ALLOWED_ORIGINS = config(
     cast=Csv(),
 )
 
-CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://localhost:6379/0")
-CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://localhost:6379/0")
-CELERY_ACCEPT_CONTENT = ["json"]
-CELERY_TASK_SERIALIZER = "json"
-CELERY_RESULT_SERIALIZER = "json"
-CELERY_TIMEZONE = TIME_ZONE
 
 EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = config("EMAIL_HOST", default="")

@@ -6,9 +6,8 @@ import type { AuctionTimetable } from '../api/types'
 import { useResource } from '../api/useResource'
 import { seasonOf, todayISO } from '../lib/format'
 import FilePicker from './FilePicker'
+import { fieldClass, fieldStyle } from '../lib/form'
 
-const fieldClass = 'w-full px-3 py-2 rounded border text-sm bg-white'
-const fieldStyle = { borderColor: '#E0D8CE', color: '#1A1714' }
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
 function AddTimetableForm({ onAdded, onCancel }: { onAdded: () => void; onCancel: () => void }) {

@@ -74,12 +74,6 @@ export function formatDateTime(iso: ISODateTime): string {
   return `${formatDateShort(iso.slice(0, 10))}, ${iso.slice(11, 16)}`
 }
 
-/** Remaining time rounded up to the minute: `2h 45m`. */
-export function formatTimeLeft(endsAt: ISODateTime, now: number = Date.now()): string {
-  const minutes = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 60000))
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
-}
-
 /** `8500` → `8,500` */
 export function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
