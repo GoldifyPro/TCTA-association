@@ -1,5 +1,9 @@
 import { useNav } from '../navigation'
-import { useAppCtx } from '../appState'
+import { RESOURCES } from '../api/resources'
+import type { PublicStats } from '../api/types'
+import { useResource } from '../api/useResource'
+import type { ResourceState } from '../api/useResource'
+import { formatNumber } from '../lib/format'
 import Reveal from '../components/Reveal'
 import { useState, useEffect } from 'react'
 
@@ -49,9 +53,14 @@ const processSteps = [
   { step: '04', label: 'Resolution', desc: 'The issue is followed through to conclusion. Members stay informed throughout.' },
 ]
 
+/** A Home page figure, or a dash while it loads or if the server can't be reached. */
+function figure(stats: ResourceState<PublicStats>, key: keyof PublicStats): string {
+  return stats.status === 'success' ? formatNumber(stats.data[key]) : '—'
+}
+
 export default function Home() {
   const navigate = useNav()
-  const { memberCount } = useAppCtx()
+  const stats = useResource(RESOURCES.publicStats)
   const [heroIdx, setHeroIdx] = useState(0)
   const [fading, setFading] = useState(false)
 
@@ -343,7 +352,7 @@ export default function Home() {
                 }}
               >
                 <div className="text-5xl font-bold text-white mb-3" style={{ fontFamily: 'Lora, Georgia, serif' }}>
-                  {memberCount.toLocaleString()}
+                  {figure(stats, 'activeMembers')}
                 </div>
                 <p className="text-sm font-semibold" style={{ color: '#A2CCB5' }}>Active Members</p>
                 <p className="text-xs mt-2" style={{ color: '#65A57E' }}>Across the ecosystem</p>
@@ -366,10 +375,9 @@ export default function Home() {
                 }}
               >
                 <div className="text-5xl font-bold text-white mb-3" style={{ fontFamily: 'Lora, Georgia, serif', color: '#C49228' }}>
-                  32
+                  {figure(stats, 'countriesReached')}
                 </div>
                 <p className="text-sm font-semibold" style={{ color: '#A2CCB5' }}>Countries Reached</p>
-                <p className="text-xs mt-2" style={{ color: '#65A57E' }}>Through exports</p>
               </div>
             </Reveal>
 
@@ -389,10 +397,9 @@ export default function Home() {
                 }}
               >
                 <div className="text-5xl font-bold text-white mb-3" style={{ fontFamily: 'Lora, Georgia, serif' }}>
-                  2,847
+                  {figure(stats, 'issuesResolved')}
                 </div>
                 <p className="text-sm font-semibold" style={{ color: '#A2CCB5' }}>Issues Resolved</p>
-                <p className="text-xs mt-2" style={{ color: '#65A57E' }}>Since 2018</p>
               </div>
             </Reveal>
           </div>

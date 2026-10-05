@@ -17,7 +17,6 @@ export type AppCtxType = {
   setRegData: (d: RegFormData) => void
   certificateState: CertificateState
   setCertificateState: (state: Partial<CertificateState>) => void
-  memberCount: number
   trackedApplication: TrackedApplication | null
   setTrackedApplication: (application: TrackedApplication | null) => void
 }
@@ -41,7 +40,6 @@ export const AppCtx = createContext<AppCtxType>({
   setRegData: () => {},
   certificateState: { membershipCertIssued: false, clearanceCertIssued: false },
   setCertificateState: () => {},
-  memberCount: 1245,
   trackedApplication: null,
   setTrackedApplication: () => {},
 })

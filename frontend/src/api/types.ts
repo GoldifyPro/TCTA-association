@@ -255,6 +255,30 @@ export interface MemberDocument {
 
 // ── Auctions & market ────────────────────────────────────
 
+/** The numbers on the public website (no login). */
+export interface PublicStats {
+  /** Members whose status is ACTIVE. */
+  activeMembers: number
+  /** Distinct countries active members are registered in. */
+  countriesReached: number
+  /** Claims marked resolved. */
+  issuesResolved: number
+}
+
+/** The numbers on Admin › Overview. */
+export interface AdminOverview {
+  /** Members whose status is ACTIVE. */
+  totalMembers: number
+  /** Auctions on TMX today. */
+  activeAuctions: number
+  /** Claims not yet resolved. */
+  pendingClaims: number
+  /** Applications waiting for review. */
+  newApplications: number
+  /** When the server answered (it checks the database first). */
+  checkedAt: ISODateTime
+}
+
 /** SCHEDULED: before results (Upcoming, then Ongoing from its date); the others are results (Auction History). */
 export type AuctionStatus = 'SCHEDULED' | 'SOLD' | 'UNSOLD' | 'CANCELLED'
 

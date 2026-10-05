@@ -1,5 +1,7 @@
 import * as mocks from '../mocks'
 import type {
+  AdminOverview,
+  PublicStats,
   Auction,
   AuctionTimetable,
   AdminClaim,
@@ -39,6 +41,8 @@ const item = <T>(path: string, mock: () => T): Definition<T> => ({ path, mock, l
 // approved design's own sample rows in mock mode.
 const DEFINITIONS = {
   myProfile: item<MemberProfile>('/traders/me/', () => mocks.MOCK_MEMBER_PROFILE),
+  adminOverview: item<AdminOverview>('/statistics/overview/', mocks.mockAdminOverview),
+  publicStats: item<PublicStats>('/statistics/public/', () => mocks.MOCK_PUBLIC_STATS),
   traders: list<Trader>('/traders/', () => mocks.MOCK_TRADERS),
   applications: list<ApplicationSummary>('/traders/applications/', mocks.mockApplicationSummaries),
   myDocuments: list<MemberDocument>('/traders/me/documents/', () => mocks.MOCK_MEMBER_DOCUMENTS),

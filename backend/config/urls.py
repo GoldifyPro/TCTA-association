@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/unions/", include("apps.unions.urls")),
     path("api/auctions/", include("apps.auctions.urls")),
     path("api/statistics/union-sales/", UnionSalesView.as_view(), name="union-sales"),
+    path("api/statistics/", include("apps.statistics.urls")),
 ]
 
 if settings.DEBUG:

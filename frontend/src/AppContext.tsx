@@ -26,7 +26,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setRegData,
         certificateState,
         setCertificateState,
-        memberCount: 1245,
         trackedApplication,
         setTrackedApplication,
       }}
