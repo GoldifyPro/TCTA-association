@@ -7,6 +7,7 @@ Monorepo with a React frontend and a Django REST backend. They are separate proj
 - `frontend/` — React 19 + Vite 8 + Tailwind CSS v4 + TypeScript (npm)
 - `backend/` — Django 4.2 + Django REST Framework + Celery, PostgreSQL + Redis (Docker)
 - `docs/` — planning and architecture notes (may be out of date; trust the code)
+- `DEPLOYMENT.md` — hosting guide (settings, build, LFS images, SPA fallback, backups); keep it in step when settings or live features change
 
 ## Frontend (`frontend/`)
 
