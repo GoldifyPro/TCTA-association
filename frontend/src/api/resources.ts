@@ -1,23 +1,22 @@
 import * as mocks from '../mocks'
 import type {
+  Auction,
+  AuctionTimetable,
   AdminClaim,
   ApplicationSummary,
   Announcement,
   Bulletin,
   CatalogueProduct,
   Claim,
-  CompletedAuction,
   CooperativeUnion,
   Exhibition,
   MemberDocument,
   MemberProfile,
   MemberUpdate,
-  OngoingAuction,
   Payment,
   StaffUser,
   Trader,
   UnionSales,
-  UpcomingAuction,
 } from './types'
 
 /**
@@ -44,12 +43,13 @@ const DEFINITIONS = {
   applications: list<ApplicationSummary>('/traders/applications/', mocks.mockApplicationSummaries),
   myDocuments: list<MemberDocument>('/traders/me/documents/', () => mocks.MOCK_MEMBER_DOCUMENTS),
 
-  ongoingAuctions: list<OngoingAuction>('/auctions/ongoing/', () => mocks.MOCK_ONGOING_AUCTIONS),
-  upcomingAuctions: list<UpcomingAuction>('/auctions/upcoming/', () => mocks.MOCK_UPCOMING_AUCTIONS),
-  completedAuctions: list<CompletedAuction>('/auctions/completed/', () => mocks.MOCK_COMPLETED_AUCTIONS),
+  ongoingAuctions: list<Auction>('/auctions/ongoing/', mocks.mockOngoingAuctions),
+  upcomingAuctions: list<Auction>('/auctions/upcoming/', mocks.mockUpcomingAuctions),
+  completedAuctions: list<Auction>('/auctions/completed/', mocks.mockCompletedAuctions),
+  auctionTimetables: list<AuctionTimetable>('/auctions/timetables/', mocks.mockAuctionTimetables),
 
   unions: list<CooperativeUnion>('/unions/', () => mocks.MOCK_UNIONS),
-  unionSales: list<UnionSales>('/statistics/union-sales/', () => mocks.MOCK_UNION_SALES),
+  unionSales: list<UnionSales>('/statistics/union-sales/', mocks.mockUnionSales),
   products: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS),
   adminProducts: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS.slice(0, 3)),
 

@@ -2,7 +2,7 @@ import type {
   AnnouncementType,
   ApplicationDocumentKind,
   ApplicationStatus,
-  AuctionResult,
+  AuctionStatus,
   ClaimStatus,
   ClaimType,
   DocumentStatus,
@@ -179,9 +179,11 @@ export const APPLICATION_DOCUMENT_LABELS: Record<ApplicationDocumentKind, string
   OTHER: 'Other Relevant Documents',
 }
 
-export const AUCTION_RESULT_LABELS: Record<AuctionResult, string> = {
+export const AUCTION_STATUS_LABELS: Record<AuctionStatus, string> = {
+  SCHEDULED: 'Scheduled',
   SOLD: 'Sold',
-  UNSOLD: 'Unsold',
+  UNSOLD: 'Not sold',
+  CANCELLED: 'Cancelled',
 }
 
 export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
@@ -218,6 +220,12 @@ export const STAFF_STATUS_LABELS: Record<StaffStatus, string> = {
 }
 
 /** Today's date in the viewer's timezone as `YYYY-MM-DD`. */
+/** The cashew season a date falls in; seasons start in July (10 Nov 2025 and 5 Jan 2026 are both 2025/26). */
+export function seasonOf(iso: ISODate): string {
+  const start = Number(iso.slice(0, 4)) - (Number(iso.slice(5, 7)) < 7 ? 1 : 0)
+  return `${start}/${String((start + 1) % 100).padStart(2, '0')}`
+}
+
 export function todayISO(now = new Date()): ISODate {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
 }

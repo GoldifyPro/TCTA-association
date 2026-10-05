@@ -14,6 +14,9 @@ psycopg[binary]>=3.2,<4
 # Media (ImageField)
 Pillow>=10.4,<12
 
+# Excel uploads (auction timetables)
+openpyxl>=3.1,<4
+
 # Background tasks
 celery>=5.4,<6
 redis>=5.0,<7

@@ -1,37 +1,14 @@
+import AuctionTimetables from '../../../components/AuctionTimetables'
+import { UpcomingAuctionsTable } from '../../../components/AuctionViews'
 import Loaded from '../../../components/Loaded'
 import { RESOURCES } from '../../../api/resources'
-import type { UpcomingAuction } from '../../../api/types'
-import { formatDateLong, formatWeekday } from '../../../lib/format'
 
-function UpcomingAuctionsView({ items }: { items: UpcomingAuction[] }) {
+export default function UpcomingAuctionsSection() {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>Upcoming Auctions</h1>
-
-      <div className="overflow-x-auto">
-        <table className="w-full" style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ backgroundColor: '#1B3D2B', color: 'white' }}>
-              <th className="px-6 py-3 text-left text-sm font-semibold">Association</th>
-              <th className="px-6 py-3 text-left text-sm font-semibold">Day</th>
-              <th className="px-6 py-3 text-left text-sm font-semibold">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item, i) => (
-              <tr key={i} style={{ borderBottom: '1px solid #E0D8CE' }}>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{item.association}</td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatWeekday(item.startsAt)}</td>
-                <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{formatDateLong(item.startsAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <AuctionTimetables />
+      <Loaded resource={RESOURCES.upcomingAuctions}>{items => <UpcomingAuctionsTable items={items} />}</Loaded>
     </div>
   )
-}
-
-export default function UpcomingAuctionsSection() {
-  return <Loaded resource={RESOURCES.upcomingAuctions}>{items => <UpcomingAuctionsView items={items} />}</Loaded>
 }

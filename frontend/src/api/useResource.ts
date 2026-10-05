@@ -36,8 +36,13 @@ export function useResource<T>(resource: Resource<T>): ResourceState<T> & { relo
   }, [live, resource, attempt])
 
   const reload = useCallback(() => {
+    if (!live) {
+      // Sample data can change in the demo (e.g. an admin adds an auction); read it again.
+      setState({ status: 'success', data: resource.mock() })
+      return
+    }
     setState({ status: 'loading' })
     setAttempt(a => a + 1)
-  }, [])
+  }, [live, resource])
   return { ...state, reload }
 }

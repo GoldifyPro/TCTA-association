@@ -3,6 +3,8 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.auctions.views import UnionSalesView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("apps.accounts.urls")),
@@ -10,6 +12,8 @@ urlpatterns = [
     path("api/claims/", include("apps.claims.urls")),
     path("api/payments/", include("apps.payments.urls")),
     path("api/unions/", include("apps.unions.urls")),
+    path("api/auctions/", include("apps.auctions.urls")),
+    path("api/statistics/union-sales/", UnionSalesView.as_view(), name="union-sales"),
 ]
 
 if settings.DEBUG:

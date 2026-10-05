@@ -1,36 +1,134 @@
 import { ApiError } from '../api/client'
+import { seasonOf, todayISO } from '../lib/format'
 import type {
+  Auction,
+  AuctionChanges,
+  AuctionImportResult,
+  AuctionImportRow,
+  AuctionTimetable,
+  NewAuctionTimetable,
   CatalogueProduct,
-  CompletedAuction,
   CooperativeUnion,
-  OngoingAuction,
   UnionChanges,
   UnionSales,
-  UpcomingAuction,
 } from '../api/types'
-import { unsplash } from './images'
 
-const endsIn = (hours: number, minutes: number) =>
-  new Date(Date.now() + (hours * 60 + minutes) * 60_000).toISOString()
+const daysFromToday = (days: number) => {
+  const day = new Date()
+  day.setDate(day.getDate() + days)
+  return todayISO(day)
+}
 
-export const MOCK_ONGOING_AUCTIONS: OngoingAuction[] = [
-  { id: 'AUC-2026-001', productName: 'Raw Cashew Kernels (W320)', quantityTonnes: 500, currentBidPerKg: 8200, bidCount: 14, endsAt: endsIn(2, 45), imageUrl: unsplash('1573555657105-47a0bb37c3ea') },
-  { id: 'AUC-2026-002', productName: 'Roasted Cashews Premium', quantityTonnes: 200, currentBidPerKg: 11800, bidCount: 8, endsAt: endsIn(5, 30), imageUrl: unsplash('1741635914985-256817ecba26') },
+type AuctionRow = [id: number, unionId: number, number: number, days: number, venue: string, offered: number | null, rest?: Partial<Auction>]
+
+// Dates are relative to today so each list always has something in it.
+const AUCTION_ROWS: AuctionRow[] = [
+  [1, 1, 5, 3, 'Mchichira, Tandahimba', 3500],
+  [2, 6, 5, 4, 'Nanyamba', null],
+  [3, 7, 4, 6, 'Ruangwa', 2400],
+  [4, 2, 3, 8, 'Lindi', null],
+  [5, 3, 3, 10, 'Kibiti', null],
+  [6, 1, 4, 0, 'Mchichira, Tandahimba', 3200, { reference: 'TMX-TANECU-RCN-CAT.004', hasCatalogue: true }],
+  [7, 6, 4, -1, 'Nanyamba', 4500],
+  [8, 1, 3, -7, 'Newala', 3000, { status: 'SOLD', soldTonnes: 2850, highestPrice: 3150, lowestPrice: 2600, averagePrice: 2900 }],
+  [9, 6, 3, -8, 'Masasi', 5200, { status: 'SOLD', soldTonnes: 5000, highestPrice: 3100, lowestPrice: 2550, averagePrice: 2850 }],
+  [10, 7, 3, -10, 'Nachingwea', 2100, { status: 'UNSOLD', highestPrice: 2300, lowestPrice: 1900, notes: 'The union refused the prices offered.' }],
+  [11, 4, 2, -12, 'Tunduru', 900, { status: 'SOLD', soldTonnes: 900, highestPrice: 2950, lowestPrice: 2700, averagePrice: 2820 }],
+  [12, 3, 2, -14, 'Kibiti', null, { status: 'CANCELLED', notes: 'Postponed by the union.' }],
 ]
 
-export const MOCK_UPCOMING_AUCTIONS: UpcomingAuction[] = [
-  { association: 'Mtwara Cashew Traders Association', startsAt: '2026-09-28' },
-  { association: 'Coastal Cashew Exporters', startsAt: '2026-09-30' },
-  { association: 'Southern Region Producers Union', startsAt: '2026-10-05' },
-  { association: 'Tanzanian Cashew Cooperative', startsAt: '2026-10-12' },
-  { association: 'Lindi District Traders Group', startsAt: '2026-10-18' },
-]
+/** Fills in what the backend works out: union name, season, display ID, total value and remaining tonnes. */
+function withDerived(auction: Auction): Auction {
+  const unionName = MOCK_UNIONS.find(u => u.id === auction.union)?.name ?? ''
+  const { date, number, reference, soldTonnes, averagePrice, offeredTonnes } = auction
+  return {
+    ...auction,
+    unionName,
+    season: seasonOf(date),
+    displayId: reference || (number ? `${unionName} #${number}` : unionName),
+    totalValue: soldTonnes !== null && averagePrice !== null ? soldTonnes * 1000 * averagePrice : null,
+    remainingTonnes: soldTonnes !== null && offeredTonnes !== null ? Math.max(offeredTonnes - soldTonnes, 0) : null,
+  }
+}
 
-export const MOCK_COMPLETED_AUCTIONS: CompletedAuction[] = [
-  { id: 'AUC-2026-PLT-001', association: 'Mtwara Cashew Traders Association', quantityTonnes: 400, finalPricePerKg: 8150, result: 'SOLD', closedAt: '2026-09-15' },
-  { id: 'AUC-2026-PLT-002', association: 'Coastal Cashew Exporters', quantityTonnes: 250, finalPricePerKg: 11900, result: 'SOLD', closedAt: '2026-09-10' },
-  { id: 'AUC-2026-PLT-003', association: 'Southern Region Producers Union', quantityTonnes: 600, finalPricePerKg: 4300, result: 'SOLD', closedAt: '2026-09-05' },
-]
+// Changes made in the demo: saved auctions by id (new ones too) and deleted ids.
+const savedAuctions = new Map<number, Auction>()
+const deletedAuctions = new Set<number>()
+
+function mockAuctions(): Auction[] {
+  const rows = AUCTION_ROWS.map(([id, union, number, days, venue, offeredTonnes, rest = {}]): Auction =>
+    withDerived({
+      id, union, unionName: '', number, reference: '', displayId: '', date: daysFromToday(days), season: '', venue, offeredTonnes,
+      hasCatalogue: false, status: 'SCHEDULED', soldTonnes: null, highestPrice: null, lowestPrice: null, averagePrice: null,
+      totalValue: null, remainingTonnes: null, notes: '', ...rest,
+    }),
+  )
+  const known = new Set(rows.map(a => a.id))
+  const added = [...savedAuctions.values()].filter(a => !known.has(a.id))
+  return [...rows.map(a => savedAuctions.get(a.id) ?? a), ...added]
+    .filter(a => !deletedAuctions.has(a.id))
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** The backend's rules for results (see `apps/auctions/models.py`). */
+function auctionProblem(changes: AuctionChanges): string | null {
+  const { status, date, soldTonnes, highestPrice, lowestPrice, averagePrice, offeredTonnes } = changes
+  if ((status === 'SOLD' || status === 'UNSOLD') && date > todayISO()) return 'Results can only be entered on or after the auction date.'
+  if (status !== 'SOLD') return null
+  if (soldTonnes === null || highestPrice === null || lowestPrice === null || averagePrice === null) {
+    return 'A sold auction needs the tonnes sold and the highest, lowest and average prices.'
+  }
+  if (!(lowestPrice <= averagePrice && averagePrice <= highestPrice)) return 'The average price must be between the lowest and highest prices.'
+  if (offeredTonnes !== null && soldTonnes > offeredTonnes) return 'Tonnes sold cannot be more than the tonnes offered.'
+  return null
+}
+
+const CLEARED_RESULTS = { soldTonnes: null, highestPrice: null, lowestPrice: null, averagePrice: null }
+
+/** Schedules (no id) or edits a sample auction; `withCatalogue` marks a catalogue as attached. */
+export function mockSaveAuction(id: number | null, changes: AuctionChanges, withCatalogue: boolean): Auction {
+  const problem = auctionProblem(changes)
+  if (problem) throw new ApiError(problem, 400)
+  const all = mockAuctions()
+  const current = id === null ? undefined : all.find(a => a.id === id)
+  const results = changes.status === 'SOLD' ? {} : changes.status === 'UNSOLD' ? { soldTonnes: null } : CLEARED_RESULTS
+  const base: Auction = current ?? {
+    id: Math.max(0, ...all.map(a => a.id), ...savedAuctions.keys()) + 1,
+    unionName: '', displayId: '', season: '', hasCatalogue: false, totalValue: null, remainingTonnes: null, ...changes,
+  }
+  const auction = withDerived({ ...base, ...changes, ...results, hasCatalogue: withCatalogue || base.hasCatalogue })
+  savedAuctions.set(auction.id, auction)
+  return auction
+}
+
+export function mockDeleteAuction(id: number): void {
+  const auction = mockAuctions().find(a => a.id === id)
+  if (auction && (auction.status === 'SOLD' || auction.status === 'UNSOLD')) {
+    throw new ApiError('An auction with results cannot be deleted. Mark it cancelled instead.', 400)
+  }
+  deletedAuctions.add(id)
+}
+
+const today = () => todayISO()
+const newestFirst = (a: Auction, b: Auction) => b.date.localeCompare(a.date)
+
+export const mockUpcomingAuctions = () => mockAuctions().filter(a => a.status === 'SCHEDULED' && a.date > today())
+export const mockOngoingAuctions = () => mockAuctions().filter(a => a.status === 'SCHEDULED' && a.date <= today())
+export const mockCompletedAuctions = () => mockAuctions().filter(a => a.status !== 'SCHEDULED').sort(newestFirst)
+
+export const mockUnionSales = (): UnionSales[] =>
+  mockCompletedAuctions()
+    .filter(a => a.status === 'SOLD')
+    .map(a => ({
+      id: a.id,
+      unionName: a.unionName,
+      volumeTonnes: a.offeredTonnes ?? a.soldTonnes ?? 0,
+      pricePerKg: a.averagePrice ?? 0,
+      soldTonnes: a.soldTonnes ?? 0,
+      totalValueTzs: a.totalValue ?? 0,
+      remainingTonnes: a.remainingTonnes,
+      saleDate: a.date,
+    }))
 
 const union = (id: number, name: string, fullName: string, region: string, location: string): CooperativeUnion => ({
   id, name, fullName, region, location, contactPerson: '', contactPhone: '', contactEmail: '', website: '', memberCount: null, description: '', isActive: true,
@@ -62,19 +160,6 @@ export function mockSaveUnion(id: number | null, changes: UnionChanges): Coopera
   return union
 }
 
-export const MOCK_UNION_SALES: UnionSales[] = [
-  { unionName: 'TANECU LTD', volumeTonnes: 450, pricePerKg: 8500, soldTonnes: 320, totalValueTzs: 2720000, remainingTonnes: 130, saleDate: '2026-09-15' },
-  { unionName: 'LINDI MWAMBAO LTD', volumeTonnes: 380, pricePerKg: 8200, soldTonnes: 280, totalValueTzs: 2296000, remainingTonnes: 100, saleDate: '2026-09-18' },
-  { unionName: 'CORECU LTD', volumeTonnes: 520, pricePerKg: 8800, soldTonnes: 380, totalValueTzs: 3344000, remainingTonnes: 140, saleDate: '2026-09-20' },
-  { unionName: 'TAMCU LTD', volumeTonnes: 310, pricePerKg: 8100, soldTonnes: 210, totalValueTzs: 1701000, remainingTonnes: 100, saleDate: '2026-09-12' },
-  { unionName: 'TARECU LTD', volumeTonnes: 420, pricePerKg: 8600, soldTonnes: 290, totalValueTzs: 2494000, remainingTonnes: 130, saleDate: '2026-09-17' },
-  { unionName: 'MAMCU LTD', volumeTonnes: 560, pricePerKg: 8700, soldTonnes: 420, totalValueTzs: 3654000, remainingTonnes: 140, saleDate: '2026-09-22' },
-  { unionName: 'RUNALI LTD', volumeTonnes: 480, pricePerKg: 8400, soldTonnes: 350, totalValueTzs: 2940000, remainingTonnes: 130, saleDate: '2026-09-19' },
-  { unionName: 'SIFACU LTD', volumeTonnes: 350, pricePerKg: 8300, soldTonnes: 240, totalValueTzs: 1992000, remainingTonnes: 110, saleDate: '2026-09-14' },
-  { unionName: 'MOFACU LTD', volumeTonnes: 390, pricePerKg: 8600, soldTonnes: 270, totalValueTzs: 2322000, remainingTonnes: 120, saleDate: '2026-09-16' },
-  { unionName: 'KYECU LTD', volumeTonnes: 410, pricePerKg: 8200, soldTonnes: 300, totalValueTzs: 2460000, remainingTonnes: 110, saleDate: '2026-09-21' },
-]
-
 export const MOCK_PRODUCTS: CatalogueProduct[] = [
   { name: 'Raw Cashew Kernels', category: 'Raw Materials', grade: 'W320', pricePerKg: 8500, availableTonnes: 2450, status: 'AVAILABLE' },
   { name: 'Roasted & Salted Kernels', category: 'Processed', grade: 'W240', pricePerKg: 12000, availableTonnes: 1200, status: 'AVAILABLE' },
@@ -83,3 +168,52 @@ export const MOCK_PRODUCTS: CatalogueProduct[] = [
   { name: 'Cashew Pieces', category: 'By-products', grade: 'Standard', pricePerKg: 4200, availableTonnes: 3100, status: 'AVAILABLE' },
   { name: 'Broken Cashew Kernels', category: 'By-products', grade: 'Grade B', pricePerKg: 3800, availableTonnes: 2800, status: 'AVAILABLE' },
 ]
+
+/** Stands in for a catalogue PDF in the demo. */
+export const mockCatalogueFile = () => new Blob(['Sample sales catalogue (demo).'], { type: 'text/plain' })
+
+/** The demo can't read files: any upload previews these rows, as the backend would for a real file. */
+export function mockImportAuctions(confirm: boolean): AuctionImportResult {
+  const row = (r: number, unionName: string, days: number, venue: string, problems: string[] = []): AuctionImportRow => {
+    const union = MOCK_UNIONS.find(u => u.name === unionName)?.id ?? null
+    return { row: r, union, unionName, number: 6, date: daysFromToday(days), venue, reference: '', offeredTonnes: null, problems, duplicate: false, ready: problems.length === 0 }
+  }
+  const rows = [
+    row(2, 'TANECU', 17, 'Mchichira, Tandahimba'),
+    row(3, 'MAMCU', 18, 'Nanyamba'),
+    row(4, 'TANECO', 19, '', ['Union "TANECO" not found. Did you mean TANECU?']),
+  ]
+  if (!confirm) return { rows, created: 0 }
+  for (const r of rows.filter(r => r.ready)) {
+    mockSaveAuction(null, { union: r.union ?? 0, number: r.number, reference: '', date: r.date ?? '', venue: r.venue, offeredTonnes: null, status: 'SCHEDULED', soldTonnes: null, highestPrice: null, lowestPrice: null, averagePrice: null, notes: '' }, false)
+  }
+  return { rows, created: rows.filter(r => r.ready).length }
+}
+
+export const mockAuctionTemplate = () =>
+  new Blob(['Union,Auction No.,Date,Venue,Their Auction ID,Tonnes on offer\nTANECU,3,14/11/2026,"Mchichira, Tandahimba",TMX-TANECU-RCN-CAT.003,3200\n'], { type: 'text/csv' })
+
+const mockTimetableList: AuctionTimetable[] = [
+  { id: 1, title: 'TANECU auction timetable', union: 1, unionName: 'TANECU', season: seasonOf(todayISO()), fileName: 'ratiba-tanecu.pdf', uploadedAt: '2026-10-01T09:00:00+03:00' },
+]
+
+export const mockAuctionTimetables = () => [...mockTimetableList]
+
+export function mockAddTimetable(timetable: NewAuctionTimetable): AuctionTimetable {
+  const added = {
+    id: Math.max(0, ...mockTimetableList.map(t => t.id)) + 1,
+    title: timetable.title,
+    union: timetable.union,
+    unionName: MOCK_UNIONS.find(u => u.id === timetable.union)?.name ?? '',
+    season: timetable.season,
+    fileName: timetable.file.name,
+    uploadedAt: new Date().toISOString(),
+  }
+  mockTimetableList.unshift(added)
+  return added
+}
+
+export function mockDeleteTimetable(id: number): void {
+  const index = mockTimetableList.findIndex(t => t.id === id)
+  if (index !== -1) mockTimetableList.splice(index, 1)
+}

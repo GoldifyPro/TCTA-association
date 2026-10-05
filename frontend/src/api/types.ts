@@ -255,31 +255,85 @@ export interface MemberDocument {
 
 // ── Auctions & market ────────────────────────────────────
 
-export interface OngoingAuction {
-  id: string
-  productName: string
-  quantityTonnes: number
-  currentBidPerKg: number
-  bidCount: number
-  endsAt: ISODateTime
-  imageUrl: string
+/** SCHEDULED: before results (Upcoming, then Ongoing from its date); the others are results (Auction History). */
+export type AuctionStatus = 'SCHEDULED' | 'SOLD' | 'UNSOLD' | 'CANCELLED'
+
+/** A union's auction on TMX, entered by TCTA admins: the schedule beforehand, the results afterwards. */
+export interface Auction {
+  id: number
+  union: number
+  unionName: string
+  /** The union's auction number this season. */
+  number: number | null
+  /** The union's or TMX's own ID (e.g. TMX-TANECU-RCN-CAT.001), '' if none. */
+  reference: string
+  /** `reference`, or e.g. "TANECU #3". */
+  displayId: string
+  date: ISODate
+  /** e.g. "2025/26" */
+  season: string
+  venue: string
+  offeredTonnes: number | null
+  hasCatalogue: boolean
+  status: AuctionStatus
+  soldTonnes: number | null
+  /** TZS per kg */
+  highestPrice: number | null
+  lowestPrice: number | null
+  averagePrice: number | null
+  totalValue: number | null
+  remainingTonnes: number | null
+  notes: string
 }
 
-export interface UpcomingAuction {
-  association: string
-  startsAt: ISODate
+/** One row of an uploaded timetable, previewed before the auctions are added. */
+export interface AuctionImportRow {
+  /** The row number in the spreadsheet. */
+  row: number
+  union: number | null
+  /** The matched union, or the text in the file when it didn't match. */
+  unionName: string
+  number: number | null
+  date: ISODate | null
+  venue: string
+  reference: string
+  offeredTonnes: number | null
+  problems: string[]
+  /** Already scheduled (same union and date): skipped. */
+  duplicate: boolean
+  ready: boolean
 }
 
-export type AuctionResult = 'SOLD' | 'UNSOLD'
-
-export interface CompletedAuction {
-  id: string
-  association: string
-  quantityTonnes: number
-  finalPricePerKg: number
-  result: AuctionResult
-  closedAt: ISODate
+export interface AuctionImportResult {
+  rows: AuctionImportRow[]
+  /** How many auctions were added (0 for a preview). */
+  created: number
 }
+
+/** An original timetable document (PDF or image) as the union or TMX sent it. */
+export interface AuctionTimetable {
+  id: number
+  title: string
+  union: number | null
+  unionName: string
+  /** e.g. "2025/26" */
+  season: string
+  fileName: string
+  uploadedAt: ISODateTime
+}
+
+export interface NewAuctionTimetable {
+  title: string
+  union: number | null
+  season: string
+  file: File
+}
+
+/** What an admin fills in to schedule an auction or record its results. */
+export type AuctionChanges = Pick<
+  Auction,
+  'union' | 'number' | 'reference' | 'date' | 'venue' | 'offeredTonnes' | 'status' | 'soldTonnes' | 'highestPrice' | 'lowestPrice' | 'averagePrice' | 'notes'
+>
 
 export interface CooperativeUnion {
   id: number
@@ -304,13 +358,16 @@ export interface CooperativeUnion {
 /** What an admin fills in to add or edit a union. */
 export type UnionChanges = Omit<CooperativeUnion, 'id'>
 
+/** A sold auction, as a row of Quantity Sold (calculated by the backend). */
 export interface UnionSales {
+  id: number
   unionName: string
   volumeTonnes: number
   pricePerKg: number
   soldTonnes: number
   totalValueTzs: number
-  remainingTonnes: number
+  /** null when the tonnes offered weren't recorded. */
+  remainingTonnes: number | null
   saleDate: ISODate
 }
 
