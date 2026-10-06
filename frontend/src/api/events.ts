@@ -8,7 +8,7 @@ import type { EventChanges, EventItem } from './types'
 // Events (exhibitions included). Reading follows `events` (public); writing follows `adminEvents`.
 
 // Events without their own picture use one of the site's cashew photos.
-const FALLBACK_IMAGES = ['/cahsnuts_image1.webp', '/cahsnuts_image3.jpg', '/cashenuts_image4.webp']
+const FALLBACK_IMAGES = ['/cashew-kernels.webp', '/cahsnuts_image3.jpg', '/cashenuts_image4.webp']
 
 export function eventImage(event: EventItem): string {
   return event.imageUrl ? fileUrl(event.imageUrl) : FALLBACK_IMAGES[event.id % FALLBACK_IMAGES.length]

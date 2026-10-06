@@ -11,7 +11,7 @@ export function fileUrl(path: string): string {
 }
 
 // Posts without their own image use one of the site's cashew photos.
-const FALLBACK_IMAGES = ['/cahsnuts_image1.webp', '/cahsnuts_image3.jpg', '/cashenuts_image4.webp']
+const FALLBACK_IMAGES = ['/cashew-kernels.webp', '/cahsnuts_image3.jpg', '/cashenuts_image4.webp']
 
 /** The picture for a post's card and article page. */
 export function newsImage(post: NewsPost): string {

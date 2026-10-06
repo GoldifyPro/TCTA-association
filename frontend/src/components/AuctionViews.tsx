@@ -87,7 +87,7 @@ export function OngoingAuctionCards({ items, renderAction }: { items: Auction[];
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {items.map(auction => (
         <div key={auction.id} className="rounded-lg overflow-hidden" style={{ border: '1px solid #E5E0D8', backgroundColor: 'white' }}>
-          <div className="h-40 bg-cover bg-center" style={{ backgroundImage: 'url(/cahsnuts_image1.webp)' }} />
+          <div className="h-40 bg-cover bg-center" style={{ backgroundImage: 'url(/cashew-kernels.webp)' }} />
           <div className="p-5">
             <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>Auction ID: {auction.displayId}</p>
             <h3 className="text-sm font-bold mb-2" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{auction.unionName} LTD</h3>

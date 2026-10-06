@@ -645,10 +645,11 @@ export default function Registration() {
         )}
 
         {/* Navigation Buttons */}
-        <div className="flex items-center justify-between mt-10 pt-8" style={{ borderTop: '1px solid #E0D8CE' }}>
+        {/* On phones: stacked, full width, the next step on top. From sm up: side by side. */}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-0 mt-10 pt-8" style={{ borderTop: '1px solid #E0D8CE' }}>
           <button
             onClick={() => step > 0 ? goToStep(step - 1) : navigate('membership')}
-            className="px-6 py-3 rounded text-sm font-medium"
+            className="w-full sm:w-auto whitespace-nowrap px-6 py-3 rounded text-sm font-medium"
             style={{ border: '1.5px solid #E0D8CE', color: '#3D3830' }}
           >
             {step === 0 ? '← Back to Membership' : '← Previous'}
@@ -656,7 +657,7 @@ export default function Registration() {
           {step < steps.length - 1 ? (
             <button
               onClick={nextStep}
-              className="px-8 py-3 rounded text-white font-semibold text-sm"
+              className="w-full sm:w-auto whitespace-nowrap px-8 py-3 rounded text-white font-semibold text-sm"
               style={{ backgroundColor: '#1B3D2B' }}
             >
               Next: {steps[step + 1]} →
@@ -665,7 +666,7 @@ export default function Registration() {
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="px-8 py-3 rounded text-white font-semibold text-sm"
+              className="w-full sm:w-auto whitespace-nowrap px-8 py-3 rounded text-white font-semibold text-sm"
               style={{ backgroundColor: '#C49228', opacity: submitting ? 0.7 : 1 }}
             >
               {submitting ? 'Submitting…' : 'Submit Application'}

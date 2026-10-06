@@ -1,2 +1,7 @@
 User-agent: *
-Disallow: /
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /payment
+Disallow: /application-status
+Disallow: /forgot-password
+Disallow: /reset-password

@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react'
 const heroImages = [
   '/hero-cashew-1.webp',
   '/hero-cashew-2.webp',
-  '/cahsnuts_image1.webp',
+  '/cashew-kernels.webp',
 ]
 
 const services = [
@@ -179,7 +179,7 @@ export default function Home() {
             <Reveal direction="left">
               <div className="relative">
                 <img
-                  src="/cahsnuts_image1.webp"
+                  src="/cashew-kernels.webp"
                   alt="Cashew trading in Tanzania"
                   className="w-full object-cover rounded-xl"
                   style={{ height: 480 }}
@@ -189,7 +189,7 @@ export default function Home() {
                   style={{ boxShadow: '0 8px 40px rgba(0,0,0,0.10)', border: '1px solid #E5E0D8' }}
                 >
                   <div className="text-2xl font-bold mb-0.5" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Founded 2018</div>
-                  <div className="text-xs" style={{ color: '#746C64' }}>By Tanzanian traders, for Tanzanian traders</div>
+                  <div className="text-xs" style={{ color: '#746C64' }}>Uniting farmers, traders, buyers and exporters</div>
                 </div>
               </div>
             </Reveal>
