@@ -103,7 +103,7 @@ Vite reads these **at build time**, so set them before `npm run build` and rebui
 | Variable | Value |
 |---|---|
 | `VITE_API_URL` | The API's address, no trailing slash: `https://api.tcta.or.tz` |
-| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports` |
+| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal` |
 
 That list is every feature the API supports today. **Don't use `VITE_USE_MOCKS=false` yet**: a few dashboard sections (Sales Catalogue) have no API behind them and would show an error instead of their sample content.
 

@@ -15,6 +15,7 @@ import type {
   EventItem,
   MemberDocument,
   MemberProfile,
+  RenewalStatus,
   Payment,
   StaffUser,
   Trader,
@@ -69,6 +70,9 @@ const DEFINITIONS = {
   adminMessages: list<ContactMessage>('/contact/manage/', mocks.mockMessages),
 
   myPayments: list<Payment>('/payments/mine/', () => mocks.MOCK_MEMBER_PAYMENTS),
+  myRenewal: item<RenewalStatus>('/payments/renewal/', () =>
+    mocks.mockRenewalStatus(mocks.MOCK_MEMBER_PROFILE.memberId, mocks.MOCK_MEMBER_PROFILE.validUntil),
+  ),
   staffUsers: list<StaffUser>('/staff/', mocks.mockStaffUsers),
 }
 

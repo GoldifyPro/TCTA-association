@@ -1,16 +1,21 @@
 import csv
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import generics
+from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from apps.accounts.permissions import IsAdminRole, IsMember
-from apps.uploads import content_type_for
+from apps.payments import renewals
+from apps.payments.models import Receipt
+from apps.payments.serializers import NewRenewalReceiptSerializer
+from apps.uploads import content_type_for, file_problem
 
 from .models import ApplicationDocument, MemberEvent, Trader
 from .passwords import generate_temporary_password
@@ -19,6 +24,7 @@ from .serializers import MemberDetailSerializer, MemberProfileSerializer, Trader
 
 class MyProfileView(generics.RetrieveAPIView):
     permission_classes = [IsMember]
+    allow_lapsed = True
     serializer_class = MemberProfileSerializer
 
     def get_object(self) -> Trader:
@@ -28,7 +34,9 @@ class MyProfileView(generics.RetrieveAPIView):
 class TraderListView(generics.ListAPIView):
     permission_classes = [IsAdminRole]
     serializer_class = TraderSerializer
-    queryset = Trader.objects.order_by("-join_date", "-member_id")
+    queryset = Trader.objects.annotate(
+        renewal_pending=Exists(Receipt.objects.filter(trader=OuterRef("pk"), status=Receipt.Status.SUBMITTED))
+    ).order_by("-join_date", "-member_id")
     # The admin table shows every trader and has no paging yet.
     pagination_class = None
 
@@ -41,6 +49,51 @@ class MemberDetailView(generics.RetrieveUpdateAPIView):
     queryset = Trader.objects.select_related("user").prefetch_related("events__author__trader_profile")
     lookup_field = "member_id"
     http_method_names = ["get", "patch", "options"]
+
+
+def _member_detail(request, member_id: str, code: int = status.HTTP_200_OK) -> Response:
+    trader = MemberDetailView.queryset.get(member_id=member_id)
+    return Response(MemberDetailSerializer(trader, context={"request": request}).data, status=code)
+
+
+class RecordRenewalView(APIView):
+    """POST (admins; `method`, `reference`, `amount`, `paid_on`, optional `file`): an annual fee paid at the office.
+
+    Confirmed straight away, so the membership is extended.
+    """
+
+    permission_classes = [IsAdminRole]
+
+    @transaction.atomic
+    def post(self, request, member_id: str):
+        trader = get_object_or_404(Trader, member_id=member_id)
+        form = NewRenewalReceiptSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        upload = request.FILES.get("file")
+        if upload is not None and (problem := file_problem(upload)):
+            raise ValidationError({"file": [problem]})
+        file_fields = {"file": upload, "name": upload.name[:255], "size": upload.size} if upload else {}
+        receipt = Receipt.objects.create(trader=trader, **file_fields, **form.validated_data)
+        renewals.confirm(receipt, request.user)
+        return _member_detail(request, member_id, status.HTTP_201_CREATED)
+
+
+class ReviewRenewalView(APIView):
+    """POST .../renewals/<id>/confirm/ or .../reject/ {reason} (admins): a member's renewal receipt."""
+
+    permission_classes = [IsAdminRole]
+    decision = Receipt.Status.CONFIRMED
+
+    @transaction.atomic
+    def post(self, request, member_id: str, receipt_id: int):
+        receipt = get_object_or_404(Receipt.objects.select_for_update(), pk=receipt_id, trader__member_id=member_id)
+        if receipt.status != Receipt.Status.SUBMITTED:
+            raise ValidationError({"detail": "This receipt has already been dealt with."})
+        if self.decision == Receipt.Status.CONFIRMED:
+            renewals.confirm(receipt, request.user)
+        else:
+            renewals.reject(receipt, request.user, str(request.data.get("reason", "")).strip())
+        return _member_detail(request, member_id)
 
 
 class ResetPasswordView(APIView):

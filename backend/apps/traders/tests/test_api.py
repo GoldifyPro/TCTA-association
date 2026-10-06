@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from django.utils import timezone
 
 from apps.accounts.tests.factories import AdminFactory, TraderFactory, UserFactory
+from apps.traders.models import one_year_from
 
 pytestmark = pytest.mark.django_db
 
@@ -18,14 +19,18 @@ class TestMyProfile:
 
         response = api_client.get(ME_URL)
 
-        year = timezone.localdate().year
+        today = timezone.localdate()
+        end = one_year_from(today)
         assert response.status_code == 200
         assert response.json() == {
             "member_id": trader.member_id,
             "business_name": "Coastal Cashew Traders Ltd",
             "status": "ACTIVE",
-            "season": year,
-            "valid_until": f"{year}-12-31",
+            "season": end.year,
+            "valid_until": end.isoformat(),
+            "membership_state": "CURRENT",
+            "renewal_opens_on": (end - timedelta(days=60)).isoformat(),
+            "access_until": (end + timedelta(days=30)).isoformat(),
             "location": "Mtwara",
             "country": "Tanzania",
             "join_date": timezone.localdate().isoformat(),
@@ -46,7 +51,7 @@ class TestMyProfile:
         assert api_client.get(ME_URL).status_code == 403
         trader.refresh_from_db()
         assert trader.valid_until is None and trader.approval_date is None
-        assert trader.membership_end.isoformat() == f"{timezone.localdate().year}-12-31"
+        assert trader.membership_end == one_year_from(timezone.localdate())
 
     def test_member_account_without_a_profile_gets_404(self, api_client):
         api_client.force_authenticate(UserFactory())
@@ -76,7 +81,9 @@ class TestTraderList:
             "location": "Mtwara",
             "status": "PENDING",
             "join_date": timezone.localdate().isoformat(),
-            "valid_until": f"{timezone.localdate().year}-12-31",
+            "valid_until": one_year_from(timezone.localdate()).isoformat(),
+            "membership_state": "CURRENT",
+            "renewal_pending": False,
         }
 
     def test_members_and_anonymous_users_are_refused(self, api_client):

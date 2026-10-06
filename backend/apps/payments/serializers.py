@@ -1,6 +1,7 @@
+from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Payment, PaymentSettings
+from .models import Payment, PaymentSettings, Receipt
 
 
 class PaymentSettingsSerializer(serializers.ModelSerializer):
@@ -36,3 +37,53 @@ class MemberPaymentSerializer(serializers.ModelSerializer):
 
     def get_status(self, payment: Payment) -> str:
         return "SUCCESS"  # only confirmed payments are recorded
+
+
+class RenewalReceiptSerializer(serializers.ModelSerializer):
+    """A renewal receipt as the member sees it (frontend `RenewalReceipt`)."""
+
+    class Meta:
+        model = Receipt
+        fields = ["id", "method", "reference", "amount", "paid_on", "status", "rejection_reason", "submitted_at"]
+        read_only_fields = fields
+
+
+class AdminRenewalReceiptSerializer(RenewalReceiptSerializer):
+    """…and as an admin sees it on the member's page (frontend `AdminRenewalReceipt`; file at the receipts URL)."""
+
+    reviewed_by = serializers.CharField(source="reviewed_by.display_name", default=None)
+    duplicate_reference = serializers.BooleanField(read_only=True)
+    valid_until = serializers.DateField(source="payment.valid_until", default=None)
+
+    class Meta(RenewalReceiptSerializer.Meta):
+        fields = [
+            *RenewalReceiptSerializer.Meta.fields,
+            "name",
+            "size",
+            "reviewed_by",
+            "reviewed_at",
+            "duplicate_reference",
+            "valid_until",
+        ]
+        read_only_fields = fields
+
+
+class NewRenewalReceiptSerializer(serializers.ModelSerializer):
+    """What a member (or an admin recording an office payment) sends; the file comes separately."""
+
+    class Meta:
+        model = Receipt
+        fields = ["method", "reference", "amount", "paid_on"]
+
+    def validate_reference(self, value: str) -> str:
+        return value.strip()
+
+    def validate_amount(self, value: int) -> int:
+        if value <= 0:
+            raise serializers.ValidationError("Enter the amount paid.")
+        return value
+
+    def validate_paid_on(self, value):
+        if value > timezone.localdate():
+            raise serializers.ValidationError("The payment date cannot be in the future.")
+        return value

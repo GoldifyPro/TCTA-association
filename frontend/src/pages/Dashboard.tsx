@@ -4,13 +4,13 @@ import DashboardSidebar from './member-dashboard/DashboardSidebar'
 import MobileSectionSelector from './member-dashboard/MobileSectionSelector'
 import DocumentPreviewModal from './member-dashboard/DocumentPreviewModal'
 import CertificateModal from './member-dashboard/CertificateModal'
+import { MembershipBanner, RenewToOpen } from './member-dashboard/MembershipBanner'
 import { todayISO } from './member-dashboard/constants'
 import type { CertificateType, ClaimForm, Section } from './member-dashboard/types'
 import type { Claim, ClaimReply } from '../api/types'
 import { ApiError } from '../api/client'
 import { createClaim, markClaimsSeen, replyToClaim } from '../api/claims'
 import { mergeById, upsertById } from '../lib/collections'
-import { formatDateLong } from '../lib/format'
 import { RESOURCES } from '../api/resources'
 import { useResource } from '../api/useResource'
 import { ResourceStatus } from '../components/Loaded'
@@ -34,6 +34,8 @@ import NewClaimSection from './member-dashboard/sections/NewClaimSection'
 import UpdatesSection from './member-dashboard/sections/UpdatesSection'
 
 const EMPTY_CLAIM_FORM: ClaimForm = { type: '', description: '', details: '', files: [] }
+// What a member whose membership has lapsed (30 days after it ended) can still open.
+const OPEN_WHEN_LAPSED: Section[] = ['payments', 'account']
 
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<Section>('ongoing-auctions')
@@ -41,6 +43,9 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [previewDoc, setPreviewDoc] = useState<string | null>(null)
   const profile = useResource(RESOURCES.myProfile)
   const businessName = profile.status === 'success' ? profile.data.businessName : ''
+  const lapsed = profile.status === 'success' && profile.data.membershipState === 'LAPSED'
+  // The section on screen, or the renewal notice in its place.
+  const shown: Section | 'renew' = lapsed && !OPEN_WHEN_LAPSED.includes(section) ? 'renew' : section
   const myClaims = useResource(RESOURCES.myClaims)
   // Claims lodged or replied to since loading, applied over the loaded list.
   const [claimChanges, setClaimChanges] = useState<Claim[]>([])
@@ -104,35 +109,32 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
           <div className="max-w-4xl mx-auto px-6 py-8">
             <MobileSectionSelector section={section} onSelect={selectSection} badges={{ claims: section === 'claims' ? 0 : newResponses }} />
 
-            {profile.status === 'success' && profile.data.validUntil < todayISO && (
-              <div role="status" className="mb-6 p-4 rounded-lg text-sm" style={{ backgroundColor: '#FEE2E2', color: '#991B1B' }}>
-                Your membership expired on {formatDateLong(profile.data.validUntil)}. Please contact TCTA to renew.
-              </div>
-            )}
+            {profile.status === 'success' && <MembershipBanner profile={profile.data} onRenew={() => selectSection('payments')} />}
+            {shown === 'renew' && <RenewToOpen onRenew={() => selectSection('payments')} />}
 
-            {section === 'account' && (
+            {shown === 'account' && (
               <ResourceStatus state={profile} onRetry={profile.reload}>
                 {data => <AccountSection profile={data} />}
               </ResourceStatus>
             )}
-            {section === 'certificates' && <CertificatesSection onView={setShowCert} />}
-            {section === 'sales-catalogue' && <SalesCatalogueSection />}
-            {section === 'upcoming-auctions' && <UpcomingAuctionsSection />}
-            {section === 'ongoing-auctions' && <OngoingAuctionsSection />}
-            {section === 'cooperative-unions' && <CooperativeUnionsSection />}
-            {section === 'auction-history' && <AuctionHistorySection />}
-            {section === 'quantity-sold' && <QuantitySoldSection />}
-            {section === 'statistics' && <StatisticsSection />}
-            {section === 'marketing-bulletin' && <MarketingBulletinSection />}
-            {section === 'exhibitions' && <ExhibitionsSection />}
-            {section === 'documents' && <DocumentsSection onPreview={setPreviewDoc} />}
-            {section === 'payments' && <PaymentsSection />}
-            {section === 'claims' && (
+            {shown === 'certificates' && <CertificatesSection onView={setShowCert} />}
+            {shown === 'sales-catalogue' && <SalesCatalogueSection />}
+            {shown === 'upcoming-auctions' && <UpcomingAuctionsSection />}
+            {shown === 'ongoing-auctions' && <OngoingAuctionsSection />}
+            {shown === 'cooperative-unions' && <CooperativeUnionsSection />}
+            {shown === 'auction-history' && <AuctionHistorySection />}
+            {shown === 'quantity-sold' && <QuantitySoldSection />}
+            {shown === 'statistics' && <StatisticsSection />}
+            {shown === 'marketing-bulletin' && <MarketingBulletinSection />}
+            {shown === 'exhibitions' && <ExhibitionsSection />}
+            {shown === 'documents' && <DocumentsSection onPreview={setPreviewDoc} />}
+            {shown === 'payments' && <PaymentsSection />}
+            {shown === 'claims' && (
               <ResourceStatus state={myClaims} onRetry={myClaims.reload}>
                 {() => <ClaimsSection claims={claims} onLodgeClaim={() => selectSection('new-claim')} onReply={replyToMyClaim} />}
               </ResourceStatus>
             )}
-            {section === 'new-claim' && (
+            {shown === 'new-claim' && (
               <NewClaimSection
                 form={claimForm}
                 onChange={setClaimForm}
@@ -148,7 +150,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
                 }}
               />
             )}
-            {section === 'updates' && <UpdatesSection />}
+            {shown === 'updates' && <UpdatesSection />}
           </div>
         </main>
       </div>

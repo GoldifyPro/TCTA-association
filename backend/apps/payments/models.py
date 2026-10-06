@@ -68,16 +68,21 @@ class Receipt(models.Model):
         CONFIRMED = "CONFIRMED", "Confirmed"
         REJECTED = "REJECTED", "Rejected"
 
+    # An applicant's receipt (registration) or a member's (renewal).
     application = models.ForeignKey(
         "traders.Application", null=True, blank=True, on_delete=models.CASCADE, related_name="receipts"
+    )
+    trader = models.ForeignKey(
+        "traders.Trader", null=True, blank=True, on_delete=models.CASCADE, related_name="renewal_receipts"
     )
     method = models.CharField(max_length=20, choices=Method.choices)
     reference = models.CharField(max_length=100, help_text="Bank or mobile money transaction reference.")
     amount = models.PositiveIntegerField(help_text="TZS, as the payer reported it.")
     paid_on = models.DateField()
-    file = models.FileField(upload_to=receipt_file_path, storage=private_storage)
-    name = models.CharField(max_length=255)
-    size = models.PositiveIntegerField()
+    # Optional only for a payment an admin received at the office and recorded themselves.
+    file = models.FileField(upload_to=receipt_file_path, storage=private_storage, blank=True)
+    name = models.CharField(max_length=255, blank=True)
+    size = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
     submitted_at = models.DateTimeField(default=timezone.now, editable=False)
     reviewed_at = models.DateTimeField(null=True, blank=True)
@@ -112,6 +117,9 @@ class Payment(models.Model):
     amount = models.PositiveIntegerField(help_text="TZS")
     season = models.PositiveIntegerField()
     paid_on = models.DateField()
+    # Annual fees: the last day of the membership year it paid for.
+    valid_until = models.DateField(null=True, blank=True)
+    receipt = models.OneToOneField(Receipt, null=True, blank=True, on_delete=models.SET_NULL, related_name="payment")
     confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

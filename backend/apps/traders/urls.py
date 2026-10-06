@@ -7,7 +7,9 @@ from .views import (
     MyDocumentFileView,
     MyDocumentsView,
     MyProfileView,
+    RecordRenewalView,
     ResetPasswordView,
+    ReviewRenewalView,
     TraderListView,
 )
 
@@ -63,4 +65,15 @@ urlpatterns = [
     path("me/documents/<int:pk>/", MyDocumentFileView.as_view(), name="my-document-file"),
     path("<str:member_id>/", MemberDetailView.as_view(), name="member-detail"),
     path("<str:member_id>/reset-password/", ResetPasswordView.as_view(), name="member-reset-password"),
+    path("<str:member_id>/renewals/", RecordRenewalView.as_view(), name="member-renewal-record"),
+    path(
+        "<str:member_id>/renewals/<int:receipt_id>/confirm/",
+        ReviewRenewalView.as_view(),
+        name="member-renewal-confirm",
+    ),
+    path(
+        "<str:member_id>/renewals/<int:receipt_id>/reject/",
+        ReviewRenewalView.as_view(decision="REJECTED"),
+        name="member-renewal-reject",
+    ),
 ]

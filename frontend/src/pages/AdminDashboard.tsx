@@ -4,7 +4,7 @@ import AdminSidebar from './admin-dashboard/AdminSidebar'
 import AdminMobileMenu from './admin-dashboard/AdminMobileMenu'
 import type { AdminSection } from './admin-dashboard/types'
 import { needsReply } from './admin-dashboard/claimFilters'
-import type { AdminClaim, ApplicationSummary } from '../api/types'
+import type { AdminClaim, ApplicationSummary, Trader } from '../api/types'
 import { RESOURCES } from '../api/resources'
 import { useResource } from '../api/useResource'
 import { ResourceStatus } from '../components/Loaded'
@@ -29,6 +29,7 @@ import SettingsSection from './admin-dashboard/sections/SettingsSection'
 import MessagesSection from './admin-dashboard/sections/MessagesSection'
 
 const applicationKey = (application: ApplicationSummary) => application.applicationId
+const traderKey = (trader: Trader) => trader.memberId
 
 export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<AdminSection>('overview')
@@ -42,12 +43,17 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
   const [applicationChanges, setApplicationChanges] = useState<ApplicationSummary[]>([])
   const applications =
     applicationsState.status === 'success' ? mergeByKey(applicationsState.data, applicationChanges, applicationKey) : []
+  // Members too, for the count of renewal receipts waiting.
+  const tradersState = useResource(RESOURCES.traders)
+  const [traderChanges, setTraderChanges] = useState<Trader[]>([])
+  const traders = tradersState.status === 'success' ? mergeByKey(tradersState.data, traderChanges, traderKey) : []
   // Contact page messages, for the Messages count.
   const messagesState = useResource(RESOURCES.adminMessages)
   const messages = messagesState.status === 'success' ? messagesState.data : []
   const badges = {
     claims: claims.filter(needsReply).length,
     messages: messages.filter(m => !m.handled).length,
+    traders: traders.filter(t => t.renewalPending).length,
     // New applications to review plus receipts to confirm.
     verification: applications.filter(a => a.status === 'SUBMITTED' || a.receiptsPending > 0).length,
   }
@@ -84,12 +90,18 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
             <div className="max-w-7xl mx-auto">
               {section === 'overview' && <OverviewSection />}
               {section === 'traders' && (
-                <TradersSection
-                  onViewClaims={memberId => {
-                    setSection('claims')
-                    setClaimSearch(memberId)
-                  }}
-                />
+                <ResourceStatus state={tradersState} onRetry={tradersState.reload}>
+                  {() => (
+                    <TradersSection
+                      members={traders}
+                      onUpdate={member => setTraderChanges(prev => upsertByKey(prev, member, traderKey))}
+                      onViewClaims={memberId => {
+                        setSection('claims')
+                        setClaimSearch(memberId)
+                      }}
+                    />
+                  )}
+                </ResourceStatus>
               )}
               {section === 'ongoing-auctions' && <OngoingAuctionsSection />}
               {section === 'upcoming-auctions' && <UpcomingAuctionsSection />}

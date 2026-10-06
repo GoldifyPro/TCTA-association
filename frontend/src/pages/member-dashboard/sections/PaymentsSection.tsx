@@ -3,6 +3,7 @@ import { RESOURCES } from '../../../api/resources'
 import type { Payment } from '../../../api/types'
 import { PAYMENT_STATUS_LABELS, PAYMENT_TYPE_LABELS, formatDateShort, formatTzs } from '../../../lib/format'
 import StatusBadge from '../StatusBadge'
+import RenewalCard from '../RenewalCard'
 
 function PaymentsView({ items }: { items: Payment[] }) {
   const totalPaid = items.filter(p => p.status === 'SUCCESS').reduce((sum, p) => sum + p.amountTzs, 0)
@@ -12,6 +13,7 @@ function PaymentsView({ items }: { items: Payment[] }) {
       <h1 className="text-2xl font-bold mb-6" style={{ fontFamily: 'Lora, Georgia, serif', color: '#1B3D2B' }}>
         Payments
       </h1>
+      <RenewalCard />
       <div className="bg-white rounded-lg overflow-hidden mb-6" style={{ border: '1px solid #E0D8CE' }}>
         <div className="px-6 py-4" style={{ borderBottom: '1px solid #E0D8CE', backgroundColor: '#F4F4F4' }}>
           <h3 className="font-semibold text-sm" style={{ color: '#1B3D2B' }}>2026 Season Payments</h3>

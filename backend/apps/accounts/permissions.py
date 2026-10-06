@@ -14,6 +14,14 @@ class IsMember(BasePermission):
         if reason := user.access_blocked_reason:
             self.message = reason
             return False
+        # Thirty days after the membership ends, only the pages needed to renew stay open (`allow_lapsed`).
+        trader = getattr(user, "trader_profile", None)
+        if trader and not getattr(view, "allow_lapsed", False) and trader.membership_state == "LAPSED":
+            self.message = (
+                f"Your membership ended on {trader.membership_end:%d %B %Y}. "
+                "Renew it on the Payments page to use the rest of the system."
+            )
+            return False
         return True
 
 

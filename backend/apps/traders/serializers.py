@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import User
+from apps.payments.serializers import AdminRenewalReceiptSerializer
 
 from .models import MemberEvent, Trader
 
@@ -11,10 +12,25 @@ class MemberProfileSerializer(serializers.ModelSerializer):
 
     season = serializers.IntegerField(read_only=True)
     valid_until = serializers.DateField(source="membership_end", read_only=True)
+    membership_state = serializers.CharField(read_only=True)
+    renewal_opens_on = serializers.DateField(read_only=True)
+    access_until = serializers.DateField(read_only=True)
 
     class Meta:
         model = Trader
-        fields = ["member_id", "business_name", "status", "season", "valid_until", "location", "country", "join_date"]
+        fields = [
+            "member_id",
+            "business_name",
+            "status",
+            "season",
+            "valid_until",
+            "membership_state",
+            "renewal_opens_on",
+            "access_until",
+            "location",
+            "country",
+            "join_date",
+        ]
         read_only_fields = fields
 
 
@@ -23,6 +39,9 @@ class TraderSerializer(serializers.ModelSerializer):
 
     phone = serializers.CharField(source="business_phone", read_only=True)
     valid_until = serializers.DateField(source="membership_end", read_only=True)
+    membership_state = serializers.CharField(read_only=True)
+    # Annotated by the view: a renewal receipt is waiting for an admin.
+    renewal_pending = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = Trader
@@ -35,6 +54,8 @@ class TraderSerializer(serializers.ModelSerializer):
             "status",
             "join_date",
             "valid_until",
+            "membership_state",
+            "renewal_pending",
         ]
         read_only_fields = fields
 
@@ -61,6 +82,8 @@ class MemberDetailSerializer(serializers.ModelSerializer):
     last_login = serializers.DateTimeField(source="user.last_login", read_only=True)
     claims = serializers.SerializerMethodField()
     history = MemberEventSerializer(source="events", many=True, read_only=True)
+    membership_state = serializers.CharField(read_only=True)
+    renewal_receipts = serializers.SerializerMethodField()
     block_reason = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
@@ -82,9 +105,15 @@ class MemberDetailSerializer(serializers.ModelSerializer):
             "last_login",
             "claims",
             "history",
+            "membership_state",
+            "renewal_receipts",
             "block_reason",
         ]
         read_only_fields = ["member_id", "join_date", "approval_date"]
+
+    def get_renewal_receipts(self, trader: Trader) -> list:
+        receipts = trader.renewal_receipts.select_related("reviewed_by__trader_profile", "payment")
+        return AdminRenewalReceiptSerializer(receipts.order_by("-submitted_at", "-id"), many=True).data
 
     def get_claims(self, trader: Trader) -> dict:
         claims = trader.claims.all()

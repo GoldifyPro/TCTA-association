@@ -1,5 +1,6 @@
 import { ApiError } from '../api/client'
-import type { MemberDetail, MemberDocument, MemberProfile, MemberChanges, Trader } from '../api/types'
+import type { MemberDetail, MemberDocument, MemberProfile, MemberChanges, OfficePayment, Trader } from '../api/types'
+import { addDays, demoRenewalReceipt, membershipStateOf, officeReceipt, renewedUntil } from './renewals'
 
 export const CURRENT_MEMBER_ID = 'TCTA-MEM-2026-00025'
 
@@ -9,12 +10,18 @@ export const MOCK_MEMBER_PROFILE: MemberProfile = {
   status: 'ACTIVE',
   season: 2026,
   validUntil: '2026-12-31',
+  membershipState: membershipStateOf('2026-12-31'),
+  renewalOpensOn: addDays('2026-12-31', -60),
+  accessUntil: addDays('2026-12-31', 30),
   location: 'Mtwara',
   country: 'Tanzania',
   joinDate: '2026-01-15',
 }
 
-export const MOCK_TRADERS: Trader[] = [
+// Southern Region Producers' membership ended a while ago and their renewal receipt waits for an admin.
+const RENEWAL_WAITING = 'TCTA-MEM-2026-00022'
+
+const TRADER_ROWS: Omit<Trader, 'membershipState' | 'renewalPending'>[] = [
   { memberId: 'TCTA-MEM-2026-00025', businessName: 'Coastal Cashew Traders Ltd', contactPerson: 'Ahmed Hassan', phone: '+255 654 321 098', location: 'Mtwara', status: 'ACTIVE', joinDate: '2026-01-15', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00024', businessName: 'Premium Foods Inc', contactPerson: 'Fatima Mohamed', phone: '+255 765 432 109', location: 'Dar es Salaam', status: 'ACTIVE', joinDate: '2026-01-12', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00023', businessName: 'Global Traders Ltd', contactPerson: 'John Mwale', phone: '+255 876 543 210', location: 'Lindi', status: 'ACTIVE', joinDate: '2025-12-08', validUntil: '2026-12-31' },
@@ -24,6 +31,12 @@ export const MOCK_TRADERS: Trader[] = [
   { memberId: 'TCTA-MEM-2026-00019', businessName: 'Mtwara Exporters Union', contactPerson: 'Hassan Ali', phone: '+255 654 012 345', location: 'Mtwara', status: 'ACTIVE', joinDate: '2025-11-18', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00018', businessName: 'East Coast Commodities', contactPerson: 'Elizabeth Nyerere', phone: '+255 765 123 456', location: 'Dar es Salaam', status: 'ACTIVE', joinDate: '2025-11-10', validUntil: '2026-12-31' },
 ]
+
+export const MOCK_TRADERS: Trader[] = TRADER_ROWS.map(t => ({
+  ...t,
+  membershipState: membershipStateOf(t.validUntil),
+  renewalPending: t.memberId === RENEWAL_WAITING,
+}))
 
 export const MOCK_MEMBER_DOCUMENTS: MemberDocument[] = [
   { name: 'Certificate of Registration', fileName: 'cert-of-registration.pdf', status: 'UPLOADED' },
@@ -58,6 +71,50 @@ export function mockMemberDetail(memberId: string): MemberDetail {
     lastLogin: trader.status === 'ACTIVE' ? '2026-10-01T09:30:00+03:00' : null,
     claims: { total: memberId === CURRENT_MEMBER_ID ? 1 : 0, open: memberId === CURRENT_MEMBER_ID ? 1 : 0 },
     history: [],
+    membershipState: trader.membershipState,
+    renewalReceipts: memberId === RENEWAL_WAITING ? [demoRenewalReceipt(1, '2026-10-02', '2026-10-03T11:20:00+03:00')] : [],
+  }
+}
+
+/** Confirming adds a year (see `renewedUntil`) and records it in the history; rejecting needs a reason. */
+export function mockReviewRenewal(
+  memberId: string,
+  receiptId: number,
+  decision: 'CONFIRMED' | 'REJECTED',
+  reason: string,
+  author: string,
+  at: string,
+): MemberDetail {
+  const member = mockMemberDetail(memberId)
+  const receipt = member.renewalReceipts.find(r => r.id === receiptId)
+  if (!receipt || receipt.status !== 'SUBMITTED') throw new ApiError('This receipt has already been dealt with.', 400)
+  if (decision === 'REJECTED' && !reason.trim()) throw new ApiError('Give a reason; the member will see it.', 400)
+  const reviewed = { ...receipt, status: decision, rejectionReason: decision === 'REJECTED' ? reason.trim() : '', reviewedAt: at, reviewedBy: author }
+  let updated: MemberDetail = { ...member, renewalReceipts: member.renewalReceipts.map(r => (r.id === receiptId ? reviewed : r)) }
+  if (decision === 'CONFIRMED') updated = extend(updated, reviewed, author, at)
+  demoMembers.set(memberId, updated)
+  return updated
+}
+
+export function mockRecordRenewal(memberId: string, payment: OfficePayment, author: string, at: string): MemberDetail {
+  const member = mockMemberDetail(memberId)
+  const receipt = { ...officeReceipt(payment, author, at), status: 'CONFIRMED' as const }
+  const updated = extend({ ...member, renewalReceipts: [receipt, ...member.renewalReceipts] }, receipt, author, at)
+  demoMembers.set(memberId, updated)
+  return updated
+}
+
+function extend(member: MemberDetail, receipt: MemberDetail['renewalReceipts'][number], author: string, at: string): MemberDetail {
+  const validUntil = renewedUntil(member.validUntil, receipt.paidOn)
+  return {
+    ...member,
+    validUntil,
+    membershipState: membershipStateOf(validUntil),
+    renewalReceipts: member.renewalReceipts.map(r => (r.id === receipt.id ? { ...r, validUntil } : r)),
+    history: [
+      ...member.history,
+      { at, author, field: 'VALID_UNTIL', oldValue: member.validUntil, newValue: validUntil, reason: `Annual fee, TZS ${receipt.amount.toLocaleString('en-US')}` },
+    ],
   }
 }
 

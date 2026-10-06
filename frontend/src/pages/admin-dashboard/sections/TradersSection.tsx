@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import Loaded from '../../../components/Loaded'
 import { ApiError } from '../../../api/client'
-import { RESOURCES } from '../../../api/resources'
 import { exportMembers } from '../../../api/traders'
 import type { MemberDetail, Trader, TraderStatus } from '../../../api/types'
 import { useAuth } from '../../../auth/useAuth'
@@ -9,9 +7,10 @@ import { saveFile } from '../../../lib/files'
 import { formatDateShort, todayISO } from '../../../lib/format'
 import MemberModal from '../MemberModal'
 
-type StatusFilter = 'ALL' | TraderStatus
+type StatusFilter = 'ALL' | 'RENEWAL' | TraderStatus
 const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'ALL', label: 'All' },
+  { key: 'RENEWAL', label: 'Renewal pending' },
   { key: 'ACTIVE', label: 'Active' },
   { key: 'PENDING', label: 'Pending' },
   { key: 'SUSPENDED', label: 'Suspended' },
@@ -24,25 +23,45 @@ const matchesSearch = (member: Trader, search: string) => {
   return !query || [member.businessName, member.memberId, member.contactPerson, member.phone, member.location].some(text => text.toLowerCase().includes(query))
 }
 
-function TradersView({ items, onViewClaims }: { items: Trader[]; onViewClaims: (memberId: string) => void }) {
+const matchesFilter = (member: Trader, filter: StatusFilter) =>
+  filter === 'ALL' || (filter === 'RENEWAL' ? member.renewalPending : member.status === filter)
+
+/** The list row after the member popup saved a change (details, status or a renewal). */
+const traderFromDetail = (row: Trader, detail: MemberDetail): Trader => ({
+  ...row,
+  businessName: detail.businessName,
+  contactPerson: detail.contactPerson,
+  phone: detail.phone,
+  location: detail.location,
+  status: detail.status,
+  validUntil: detail.validUntil,
+  membershipState: detail.membershipState,
+  renewalPending: detail.renewalReceipts.some(receipt => receipt.status === 'SUBMITTED'),
+})
+
+/** Registered Traders. The parent loads the list (the menu counts renewals waiting) and keeps the changes. */
+export default function TradersSection({
+  members,
+  onUpdate,
+  onViewClaims,
+}: {
+  members: Trader[]
+  onUpdate: (member: Trader) => void
+  onViewClaims: (memberId: string) => void
+}) {
   const { user } = useAuth()
-  const [members, setMembers] = useState(items)
   const [openId, setOpenId] = useState<string | null>(null)
   const [filter, setFilter] = useState<StatusFilter>('ALL')
   const [search, setSearch] = useState('')
   const [exportError, setExportError] = useState('')
   const found = members.filter(member => matchesSearch(member, search))
-  const shown = found.filter(member => filter === 'ALL' || member.status === filter)
+  const shown = found.filter(member => matchesFilter(member, filter))
   const today = todayISO()
 
-  const updateRow = (detail: MemberDetail) =>
-    setMembers(prev =>
-      prev.map(m =>
-        m.memberId === detail.memberId
-          ? { ...m, businessName: detail.businessName, contactPerson: detail.contactPerson, phone: detail.phone, location: detail.location, status: detail.status, validUntil: detail.validUntil }
-          : m,
-      ),
-    )
+  const updateRow = (detail: MemberDetail) => {
+    const row = members.find(m => m.memberId === detail.memberId)
+    if (row) onUpdate(traderFromDetail(row, detail))
+  }
 
   const download = async () => {
     setExportError('')
@@ -82,7 +101,7 @@ function TradersView({ items, onViewClaims }: { items: Trader[]; onViewClaims: (
                 className="px-3 py-1.5 rounded-full text-xs font-semibold"
                 style={{ backgroundColor: active ? '#1B3D2B' : 'white', color: active ? 'white' : '#3D3830', border: `1px solid ${active ? '#1B3D2B' : '#E0D8CE'}` }}
               >
-                {label} ({found.filter(member => key === 'ALL' || member.status === key).length})
+                {label} ({found.filter(member => matchesFilter(member, key)).length})
               </button>
             )
           })}
@@ -129,6 +148,11 @@ function TradersView({ items, onViewClaims }: { items: Trader[]; onViewClaims: (
                         Expired
                       </span>
                     )}
+                    {member.renewalPending && (
+                      <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: '#FAF0D4', color: '#7A5C10' }}>
+                        Renewal pending
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{formatDateShort(member.joinDate)}</td>
                   <td className="px-6 py-4 text-center">
@@ -158,8 +182,4 @@ function TradersView({ items, onViewClaims }: { items: Trader[]; onViewClaims: (
       )}
     </div>
   )
-}
-
-export default function TradersSection({ onViewClaims }: { onViewClaims: (memberId: string) => void }) {
-  return <Loaded resource={RESOURCES.traders}>{items => <TradersView items={items} onViewClaims={onViewClaims} />}</Loaded>
 }

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Providers, signInAs } from '../tests/providers'
 import TradersSection from '../pages/admin-dashboard/sections/TradersSection'
+import Loaded from '../components/Loaded'
+import { RESOURCES } from './resources'
 import { login } from './auth'
 import { submitApplication } from './applications'
 
@@ -20,13 +22,18 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+// Registered Traders as the admin dashboard loads it.
+const Traders = () => (
+  <Loaded resource={RESOURCES.traders}>{items => <TradersSection members={items} onUpdate={() => {}} onViewClaims={() => {}} />}</Loaded>
+)
+
 describe('backend mode', () => {
   it('loads a section from the API, showing a loading state first', async () => {
     fetchMock.mockResolvedValueOnce(json([
       { member_id: 'TCTA-MEM-2026-00099', business_name: 'Api Traders Ltd', contact_person: 'Asha', phone: '+255 700 000 000', location: 'Mtwara', status: 'ACTIVE', join_date: '2026-02-03' },
     ]))
 
-    render(<TradersSection onViewClaims={() => {}} />, { wrapper: Providers })
+    render(<Traders />, { wrapper: Providers })
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     expect(await screen.findByText('Api Traders Ltd')).toBeInTheDocument()
@@ -39,7 +46,7 @@ describe('backend mode', () => {
       .mockResolvedValueOnce(json({ detail: 'Server unavailable' }, 503))
       .mockResolvedValueOnce(json([]))
 
-    render(<TradersSection onViewClaims={() => {}} />, { wrapper: Providers })
+    render(<Traders />, { wrapper: Providers })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

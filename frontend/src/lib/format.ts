@@ -69,6 +69,12 @@ export function formatDateRange(start: ISODate, end: ISODate): string {
   return `${formatDateShort(start)} - ${formatDateShort(end)}`
 }
 
+/** The same day a year later: `2026-12-31` → `2027-12-31` (29 February → 28 February). */
+export function sameDayNextYear(iso: ISODate): ISODate {
+  const { year, month, day } = parseDate(iso)
+  return `${year + 1}-${pad2(month)}-${pad2(month === 2 && day === 29 ? 28 : day)}`
+}
+
 /** `2026-09-22T10:15:00+03:00` → `22 Sep 2026, 10:15`, in the time the server recorded (Tanzania), not the viewer's. */
 export function formatDateTime(iso: ISODateTime): string {
   return `${formatDateShort(iso.slice(0, 10))}, ${iso.slice(11, 16)}`

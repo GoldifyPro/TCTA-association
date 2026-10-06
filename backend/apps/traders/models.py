@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from pathlib import PurePath
 
 from django.conf import settings
@@ -7,6 +7,17 @@ from django.db import models
 from django.utils import timezone
 
 from apps.uploads import private_storage
+
+RENEWAL_WINDOW_DAYS = 60  # renewal opens this many days before the membership ends
+GRACE_DAYS = 30  # after it ends, full access continues this long; then only Payments and Account
+
+
+def one_year_from(start: date) -> date:
+    """The last day of a membership year that starts on `start`: 10 Mar 2026 → 9 Mar 2027."""
+    try:
+        return start.replace(year=start.year + 1) - timedelta(days=1)
+    except ValueError:  # starts on 29 February
+        return date(start.year + 1, 2, 28)
 
 
 class Trader(models.Model):
@@ -54,7 +65,8 @@ class Trader(models.Model):
     valid_until = models.DateField(
         null=True,
         blank=True,
-        help_text="Last day of the current membership. Set to 31 December of the approval year when left empty.",
+        help_text="Last day of the current membership. Set to one year from approval when left empty; "
+        "each confirmed annual fee adds a year.",
     )
 
     # Certificate Flags (Independent)
@@ -82,7 +94,7 @@ class Trader(models.Model):
             self.member_id = self.next_member_id()
         if self.status == "ACTIVE":
             self.approval_date = self.approval_date or timezone.localdate()
-            self.valid_until = self.valid_until or date(self.approval_date.year, 12, 31)
+            self.valid_until = self.valid_until or one_year_from(self.approval_date)
         super().save(*args, **kwargs)
 
     @property
@@ -97,7 +109,33 @@ class Trader(models.Model):
 
     @property
     def membership_end(self) -> date:
-        return self.valid_until or date(self.season, 12, 31)
+        return self.valid_until or one_year_from(self.approval_date or self.join_date or timezone.localdate())
+
+    @property
+    def renewal_opens_on(self) -> date:
+        return self.membership_end - timedelta(days=RENEWAL_WINDOW_DAYS)
+
+    @property
+    def access_until(self) -> date:
+        """The last day of the grace period: after it, only Payments and Account until the member renews."""
+        return self.membership_end + timedelta(days=GRACE_DAYS)
+
+    @property
+    def membership_state(self) -> str:
+        """CURRENT, RENEWAL_DUE (renewal open), GRACE (ended, full access) or LAPSED (Payments and Account only)."""
+        today = timezone.localdate()
+        if today > self.access_until:
+            return "LAPSED"
+        if today > self.membership_end:
+            return "GRACE"
+        if today >= self.renewal_opens_on:
+            return "RENEWAL_DUE"
+        return "CURRENT"
+
+    def renewed_until(self, paid_on: date) -> date:
+        """Where a year's fee paid on `paid_on` takes the membership: a year on from the current end if paid
+        before it (no days lost), otherwise a year from the payment."""
+        return one_year_from(max(self.membership_end + timedelta(days=1), paid_on))
 
     @staticmethod
     def next_member_id(year: int | None = None) -> str:

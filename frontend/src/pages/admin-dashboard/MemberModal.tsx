@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../api/client'
+import { openApplicationFile } from '../../api/applications'
+import { recordRenewal, reviewRenewal } from '../../api/renewals'
 import { getMember, resetMemberPassword, updateMember } from '../../api/traders'
-import type { MemberDetail, MemberHistoryEntry, MemberChanges, TraderStatus } from '../../api/types'
-import { formatDateShort, formatDateTime, MEMBER_STATUS_LABELS } from '../../lib/format'
+import type { MemberDetail, MemberHistoryEntry, MemberChanges, OfficePayment, ReceiptMethod, TraderStatus } from '../../api/types'
+import { ACCEPTED_FILES } from '../../lib/files'
+import { formatDateShort, formatDateTime, MEMBER_STATUS_LABELS, RECEIPT_METHOD_LABELS, sameDayNextYear, todayISO } from '../../lib/format'
 import Modal from '../../components/Modal'
 import Field from '../../components/Field'
 import { fieldClass, fieldStyle } from '../../lib/form'
+import ReceiptRow from './ReceiptRow'
 
 const labelStyle = { color: '#746C64' }
 const STATUSES: TraderStatus[] = ['ACTIVE', 'PENDING', 'SUSPENDED', 'INACTIVE', 'BLOCKED']
@@ -36,6 +40,48 @@ const formOf = (m: MemberDetail): MemberChanges => ({
   status: m.status,
   validUntil: m.validUntil,
 })
+
+/** An annual fee an admin took at the office: saved as confirmed, so it extends the membership at once. */
+function OfficePaymentForm({ onSave, onCancel }: { onSave: (payment: OfficePayment) => Promise<void>; onCancel: () => void }) {
+  const [payment, setPayment] = useState<OfficePayment>({ method: 'BANK', reference: '', amount: 0, paidOn: todayISO(), file: null })
+  const [saving, setSaving] = useState(false)
+  const set = <K extends keyof OfficePayment>(key: K, value: OfficePayment[K]) => setPayment({ ...payment, [key]: value })
+  const complete = payment.reference.trim() !== '' && payment.amount > 0 && payment.paidOn !== ''
+  const save = async () => {
+    setSaving(true)
+    try {
+      await onSave({ ...payment, reference: payment.reference.trim() })
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <div className="rounded-lg p-4 mb-3" style={{ backgroundColor: '#F7F5F0' }}>
+      <div className="grid grid-cols-2 gap-3 mb-3">
+        <Field label="Method">
+          <select value={payment.method} onChange={e => set('method', e.target.value as ReceiptMethod)} className={fieldClass} style={fieldStyle}>
+            {(Object.entries(RECEIPT_METHOD_LABELS) as [ReceiptMethod, string][]).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </Field>
+        <Field label="Reference"><input value={payment.reference} onChange={e => set('reference', e.target.value)} className={fieldClass} style={fieldStyle} /></Field>
+        <Field label="Amount (TZS)">
+          <input inputMode="numeric" value={payment.amount || ''} onChange={e => set('amount', Number(e.target.value.replace(/[^\d]/g, '')))} className={fieldClass} style={fieldStyle} />
+        </Field>
+        <Field label="Date paid"><input type="date" value={payment.paidOn} max={todayISO()} onChange={e => set('paidOn', e.target.value)} className={fieldClass} style={fieldStyle} /></Field>
+      </div>
+      <label className="block text-xs mb-3" style={labelStyle}>
+        Receipt scan (optional){' '}
+        <input type="file" accept={ACCEPTED_FILES} aria-label="Receipt scan" onChange={e => set('file', e.target.files?.[0] ?? null)} className="text-xs" />
+      </label>
+      <div className="flex justify-end gap-2 text-xs">
+        <button onClick={onCancel} className="px-3 py-1.5 rounded" style={{ border: '1px solid #E0D8CE' }}>Cancel</button>
+        <button onClick={save} disabled={!complete || saving} className="px-3 py-1.5 rounded text-white font-semibold" style={{ backgroundColor: '#1B3D2B', opacity: complete && !saving ? 1 : 0.5 }}>
+          {saving ? 'Saving…' : 'Record Payment'}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function describe(entry: MemberHistoryEntry): string {
   if (entry.field === 'PASSWORD') return 'Password reset'
@@ -70,6 +116,8 @@ export default function MemberModal({
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [temporaryPassword, setTemporaryPassword] = useState('')
   const [copied, setCopied] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -90,7 +138,6 @@ export default function MemberModal({
   const changed = !!(member && form && JSON.stringify(formOf(member)) !== JSON.stringify(formFields))
   const blocking = form?.status === 'BLOCKED' && member?.status !== 'BLOCKED'
   const canSave = changed && (!blocking || blockReason.trim() !== '')
-  const nextSeasonEnd = `${new Date().getFullYear() + 1}-12-31`
 
   const save = async () => {
     if (!form || !canSave || saving) return
@@ -105,6 +152,35 @@ export default function MemberModal({
       setError(err instanceof ApiError ? err.message : 'Could not save. Please try again.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  // A renewal changed the membership: keep any unsaved edits, take the new end date.
+  const renewed = (updated: MemberDetail) => {
+    setMember(updated)
+    setForm(prev => prev && { ...prev, validUntil: updated.validUntil })
+    onSaved(updated)
+  }
+
+  const review = async (receiptId: number, decision: 'CONFIRMED' | 'REJECTED', reason: string) => {
+    setReviewing(true)
+    setError('')
+    try {
+      renewed(await reviewRenewal(memberId, receiptId, decision, reason, author))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save. Please try again.')
+    } finally {
+      setReviewing(false)
+    }
+  }
+
+  const record = async (payment: OfficePayment) => {
+    setError('')
+    try {
+      renewed(await recordRenewal(memberId, payment, author))
+      setRecording(false)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not record the payment. Please try again.')
     }
   }
 
@@ -196,15 +272,42 @@ export default function MemberModal({
             </Field>
           )}
           <div className="flex flex-wrap items-center gap-3 mb-6 text-xs" style={labelStyle}>
-            {form.validUntil < nextSeasonEnd && (
-              <button onClick={() => set('validUntil', nextSeasonEnd)} className="px-3 py-1.5 rounded font-semibold" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
-                Extend to {formatDateShort(nextSeasonEnd)}
-              </button>
-            )}
+            <button onClick={() => set('validUntil', sameDayNextYear(form.validUntil))} className="px-3 py-1.5 rounded font-semibold" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
+              Add one year
+            </button>
             <span>
               Joined {formatDateShort(member.joinDate)}
               {member.approvalDate && <> · Approved {formatDateShort(member.approvalDate)}</>}
             </span>
+          </div>
+
+          <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Annual Fee</h3>
+          <div className="mb-6">
+            <p className="text-xs mb-3" style={labelStyle}>
+              Each confirmed annual fee adds a year: from the current end date if paid before it, otherwise from the payment date.
+            </p>
+            {member.renewalReceipts.length > 0 && (
+              <ul aria-label="Annual fee receipts" className="space-y-2 mb-3">
+                {member.renewalReceipts.map(receipt => (
+                  <ReceiptRow
+                    key={receipt.id}
+                    receipt={receipt}
+                    editable
+                    busy={reviewing}
+                    payer="member"
+                    onOpen={() => openApplicationFile('receipts', receipt.id).catch(() => setError('Could not open the receipt.'))}
+                    onReview={(decision, reason) => review(receipt.id, decision, reason)}
+                  />
+                ))}
+              </ul>
+            )}
+            {recording ? (
+              <OfficePaymentForm onSave={record} onCancel={() => setRecording(false)} />
+            ) : (
+              <button onClick={() => setRecording(true)} className="px-3 py-1.5 rounded text-xs font-semibold" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
+                Record office payment…
+              </button>
+            )}
           </div>
 
           <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Login</h3>

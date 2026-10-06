@@ -4,7 +4,6 @@ import { Providers, signInAs } from '../tests/providers'
 import { saveSession } from '../auth/session'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
-import { MOCK_MEMBER_PROFILE } from '../mocks/traders'
 
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 
@@ -66,13 +65,12 @@ describe('admin member management', () => {
     expect(screen.getAllByText('Expired')).toHaveLength(1)
   })
 
-  it('extends membership to the end of next season', async () => {
+  it('adds a year to the membership by hand', async () => {
     const dialog = await openMember('Global Traders Ltd')
-    const nextSeasonEnd = `${new Date().getFullYear() + 1}-12-31`
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Extend to/ }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add one year' }))
 
-    expect(within(dialog).getByLabelText('Valid until')).toHaveValue(nextSeasonEnd)
+    expect(within(dialog).getByLabelText('Valid until')).toHaveValue('2027-12-31')
     expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 
@@ -154,18 +152,6 @@ describe('member passwords', () => {
     click('Save and Continue')
 
     expect(await screen.findByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
-  })
-
-  it('tells a member when their membership has expired', () => {
-    const validUntil = MOCK_MEMBER_PROFILE.validUntil
-    MOCK_MEMBER_PROFILE.validUntil = '2025-12-31'
-    try {
-      signInAs('MEMBER')
-      render(<Dashboard />, { wrapper: Providers })
-      expect(screen.getByRole('status')).toHaveTextContent('Your membership expired on 31 December 2025. Please contact TCTA to renew.')
-    } finally {
-      MOCK_MEMBER_PROFILE.validUntil = validUntil
-    }
   })
 
   it('lets a member change their password from the Account page', async () => {

@@ -40,7 +40,16 @@ export interface Trader {
   joinDate: ISODate
   /** Last day of the membership; earlier than today means it has expired. */
   validUntil: ISODate
+  membershipState: MembershipState
+  /** A renewal receipt is waiting for an admin to confirm it. */
+  renewalPending: boolean
 }
+
+/**
+ * Where a membership stands: CURRENT; RENEWAL_DUE (renewal opens 60 days before the end); GRACE (ended,
+ * full access for 30 more days); LAPSED (only Payments and Account until the member renews).
+ */
+export type MembershipState = 'CURRENT' | 'RENEWAL_DUE' | 'GRACE' | 'LAPSED'
 
 /** One member as the admin's member modal shows it (`GET /api/traders/{memberId}/`). */
 export interface MemberDetail {
@@ -62,6 +71,9 @@ export interface MemberDetail {
   claims: { total: number; open: number }
   /** Status, validity and password-reset changes, oldest first. */
   history: MemberHistoryEntry[]
+  membershipState: MembershipState
+  /** Annual fee receipts, newest first. */
+  renewalReceipts: AdminRenewalReceipt[]
 }
 
 export interface MemberHistoryEntry {
@@ -90,6 +102,10 @@ export interface MemberProfile {
   status: TraderStatus
   season: number
   validUntil: ISODate
+  membershipState: MembershipState
+  renewalOpensOn: ISODate
+  /** Last day of full access after the membership ends. */
+  accessUntil: ISODate
   location: string
   country: string
   joinDate: ISODate
@@ -136,6 +152,30 @@ export interface AdminReceipt extends ApplicationReceipt {
   /** Another receipt quotes the same transaction reference. */
   duplicateReference: boolean
 }
+
+/** A member's annual fee receipt as an admin sees it; `validUntil` is where it took the membership once confirmed. */
+export interface AdminRenewalReceipt extends AdminReceipt {
+  validUntil: ISODate | null
+}
+
+/** Member › Payments › Membership Renewal (`GET /api/payments/renewal/`; `POST` a receipt returns it again). */
+export interface RenewalStatus {
+  memberId: string
+  state: MembershipState
+  validUntil: ISODate
+  renewalOpensOn: ISODate
+  accessUntil: ISODate
+  annualFee: number
+  /** Where the membership would run to if the fee were paid today. */
+  renewsUntil: ISODate
+  /** Renewal is open and no receipt is waiting for confirmation. */
+  canUpload: boolean
+  /** Newest first. */
+  receipts: ApplicationReceipt[]
+}
+
+/** An annual fee an admin received at the office (`POST /api/traders/{memberId}/renewals/`); the scan is optional. */
+export type OfficePayment = Omit<NewReceipt, 'file'> & { file: File | null }
 
 /** Multipart body of `POST /api/traders/applications/receipts/` (no login; email + number identify the applicant). */
 export interface NewReceipt {

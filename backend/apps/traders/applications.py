@@ -126,7 +126,13 @@ def activate(application: Application, admin: User) -> tuple[Trader, str]:
         (Payment.Type.ANNUAL_FEE, fees.annual_fee),
     ):
         Payment.objects.create(
-            trader=trader, type=kind, amount=amount, season=trader.season, paid_on=paid_on, confirmed_by=admin
+            trader=trader,
+            type=kind,
+            amount=amount,
+            season=trader.approval_date.year,
+            paid_on=paid_on,
+            confirmed_by=admin,
+            valid_until=trader.valid_until if kind == Payment.Type.ANNUAL_FEE else None,
         )
     application.trader = trader
     application.status = Application.Status.ACTIVATED
