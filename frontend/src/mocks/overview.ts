@@ -2,8 +2,8 @@ import type { AdminOverview, PublicStats, SeasonStats } from '../api/types'
 import { nowISODateTime, seasonOf, todayISO } from '../lib/format'
 import { mockApplicationSummaries } from './applications'
 import { MOCK_CLAIMS } from './claims'
-import { mockOngoingAuctions } from './market'
-import { MOCK_TRADERS } from './traders'
+import { mockCompletedAuctions, mockOngoingAuctions } from './market'
+import { MOCK_TRADERS, mockMembersCsv } from './traders'
 
 /** Counted from the other sample data, so the demo's numbers match its lists. */
 export function mockAdminOverview(): AdminOverview {
@@ -55,4 +55,20 @@ export function mockSeasonStats(season: string | null, admin: boolean): SeasonSt
     marketShare: [share('MAMCU', 16), share('TANECU', 12), share('RUNALI', 10), share('CORECU', 9), share('TAMCU', 8), share('LINDI MWAMBAO', 7)],
     monthly: months.map(month => ({ month, tonnes: sold[month] ?? 0 })),
   }
+}
+
+/** Sample reports as CSV (the real ones are Excel workbooks made by the backend). */
+export function mockReport(kind: 'members' | 'sales' | 'auctions' | 'claims', season: string): Blob {
+  if (kind === 'members') return mockMembersCsv()
+  const rows: (string | number | null)[][] =
+    kind === 'claims'
+      ? [['Claim ID', 'Lodged', 'Member', 'Status'], ...MOCK_CLAIMS.map(c => [c.id, c.submittedAt, c.memberName, c.status])]
+      : [
+          ['Date', 'Union', 'Auction ID', 'Status', 'Tonnes sold', 'Average (TZS/kg)'],
+          ...mockCompletedAuctions()
+            .filter(a => kind === 'auctions' || a.status === 'SOLD')
+            .map(a => [a.date, a.unionName, a.displayId, a.status, a.soldTonnes, a.averagePrice]),
+        ]
+  const lines = [`Sample ${kind} report, season ${season}`, ...rows.map(row => row.map(cell => `"${cell ?? ''}"`).join(','))]
+  return new Blob([lines.join('\n')], { type: 'text/csv' })
 }

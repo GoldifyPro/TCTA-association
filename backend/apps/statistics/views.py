@@ -1,5 +1,6 @@
 from django.db import connection
 from django.db.models.functions import Lower, Trim
+from django.http import Http404, HttpResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
@@ -14,7 +15,17 @@ from apps.auctions.models import Auction, season_of
 from apps.claims.models import Claim
 from apps.traders.models import Application, Trader
 
+from .reports import REPORTS
 from .season import season_statistics, valid_season
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _season(request) -> str:
+    season = request.query_params.get("season") or season_of(timezone.localdate())
+    if not valid_season(season):
+        raise ValidationError({"season": ["Choose a season like 2025/26."]})
+    return season
 
 
 class OverviewView(APIView):
@@ -65,7 +76,20 @@ class SeasonStatsView(APIView):
         return [(IsMember | IsAdminRole)()]
 
     def get(self, request):
-        season = request.query_params.get("season") or season_of(timezone.localdate())
-        if not valid_season(season):
-            raise ValidationError({"season": ["Choose a season like 2025/26."]})
-        return Response(season_statistics(season, include_members=request.user.role == User.Role.ADMIN))
+        return Response(season_statistics(_season(request), include_members=request.user.role == User.Role.ADMIN))
+
+
+class ReportView(APIView):
+    """GET (admins, `?season=2025/26`): an Excel report: members, sales, auctions or claims."""
+
+    permission_classes = [IsAdminRole]
+
+    def get(self, request, kind):
+        if kind not in REPORTS:
+            raise Http404
+        season = _season(request)
+        title, build = REPORTS[kind]
+        name = title if kind == "members" else f"{title} {season.replace('/', '-')}"
+        response = HttpResponse(build(season), content_type=XLSX)
+        response["Content-Disposition"] = f'attachment; filename="{name}.xlsx"'
+        return response
