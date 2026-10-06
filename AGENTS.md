@@ -55,7 +55,7 @@ Tests: `src/pages/pages.test.tsx` renders every page (inside a `MemoryRouter`); 
 
 - **Backend mode is untested against a real server.** Login, token refresh, logout and every `RESOURCES` path are covered by tests with a mocked `fetch` only; the endpoints don't exist in Django yet. Tokens live in `localStorage` (readable by any script on the page) — consider httpOnly cookies when designing backend auth.
 - Dashboard sections are not yet in the URL (refresh returns to the default section).
-- Below `lg` (1024px) the member dashboard shows `MobileSectionSelector` (chips for every section, sub-sections expanded) above the content, and the admin dashboard uses the slide-in `AdminMobileMenu` (Auctions expands `AuctionSubmenu`, shared with the desktop sidebar). The mobile layouts were not part of the approved design — check them on a phone.
+- Below `lg` (1024px) the member dashboard opens `MemberMobileMenu` from the header's ☰ button (the same `SidebarNav` as the desktop sidebar; the button shows the count of new claim responses), and the admin dashboard uses the slide-in `AdminMobileMenu` (Auctions expands `AuctionSubmenu`, shared with the desktop sidebar). The mobile layouts were not part of the approved design — check them on a phone.
 
 ## Backend (`backend/`)
 

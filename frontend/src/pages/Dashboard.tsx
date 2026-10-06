@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import DashboardHeader from './member-dashboard/DashboardHeader'
 import DashboardSidebar from './member-dashboard/DashboardSidebar'
-import MobileSectionSelector from './member-dashboard/MobileSectionSelector'
+import MemberMobileMenu from './member-dashboard/MemberMobileMenu'
 import DocumentPreviewModal from './member-dashboard/DocumentPreviewModal'
 import CertificateModal from './member-dashboard/CertificateModal'
 import { MembershipBanner, RenewToOpen } from './member-dashboard/MembershipBanner'
@@ -40,6 +40,7 @@ const OPEN_WHEN_LAPSED: Section[] = ['payments', 'account']
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, setSection] = useState<Section>('ongoing-auctions')
   const [showCert, setShowCert] = useState<CertificateType>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [previewDoc, setPreviewDoc] = useState<string | null>(null)
   const profile = useResource(RESOURCES.myProfile)
   const businessName = profile.status === 'success' ? profile.data.businessName : ''
@@ -58,6 +59,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [latestClaimId, setLatestClaimId] = useState('')
 
   const selectSection = (next: Section) => {
+    setMenuOpen(false)
     if (next === 'claims' && section !== 'claims') markClaimsSeen()
     // Responses stay marked "new" while the member is looking at them, and are read once they leave.
     if (section === 'claims' && next !== 'claims') {
@@ -100,14 +102,26 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#ffffff' }}>
-      <DashboardHeader memberName={businessName} onLogout={onLogout} />
+      <DashboardHeader
+        memberName={businessName}
+        onLogout={onLogout}
+        menuOpen={menuOpen}
+        onToggleMenu={() => setMenuOpen(!menuOpen)}
+        menuBadge={section === 'claims' ? 0 : newResponses}
+      />
 
       <div className="flex flex-1">
         <DashboardSidebar section={section} onSelect={selectSection} badges={{ claims: section === 'claims' ? 0 : newResponses }} />
+        <MemberMobileMenu
+          open={menuOpen}
+          section={section}
+          onSelect={selectSection}
+          onClose={() => setMenuOpen(false)}
+          badges={{ claims: section === 'claims' ? 0 : newResponses }}
+        />
 
         <main className="flex-1 overflow-y-auto lg:ml-64">
           <div className="max-w-4xl mx-auto px-6 py-8">
-            <MobileSectionSelector section={section} onSelect={selectSection} badges={{ claims: section === 'claims' ? 0 : newResponses }} />
 
             {profile.status === 'success' && <MembershipBanner profile={profile.data} onRenew={() => selectSection('payments')} />}
             {shown === 'renew' && <RenewToOpen onRenew={() => selectSection('payments')} />}

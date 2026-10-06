@@ -19,11 +19,14 @@ afterEach(() => vi.restoreAllMocks())
 describe('member claims', () => {
   it('marks an unread TCTA response until the member has looked at My Claims', () => {
     render(<Dashboard />, { wrapper: Providers })
-    expect(badges()).toEqual(['1', '1']) // sidebar and mobile selector
+    expect(badges()).toEqual(['1']) // the sidebar's My Claims
+    const phoneMenu = screen.getByRole('button', { name: 'Open menu' })
+    expect(within(phoneMenu).getByTestId('count-badge')).toHaveTextContent('1') // and the phone menu button
 
     click('My Claims')
     expect(screen.getByText('New response')).toBeInTheDocument()
     expect(badges()).toEqual([])
+    expect(within(phoneMenu).queryByTestId('count-badge')).not.toBeInTheDocument()
 
     click('Statistics')
     click('My Claims')

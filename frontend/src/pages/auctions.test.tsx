@@ -9,6 +9,8 @@ const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAl
 function openMemberSection(name: string) {
   signInAs('MEMBER')
   render(<Dashboard />, { wrapper: Providers })
+  // Auction screens sit inside the sidebar's Auctions group.
+  if (/Auction/.test(name)) click(/^Auctions/)
   click(new RegExp(`^${name}$`))
 }
 

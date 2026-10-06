@@ -73,6 +73,7 @@ describe('admins writing News & Updates', () => {
   it('shows the published post to members under Updates', () => {
     signInAs('MEMBER')
     render(<Dashboard />, { wrapper: Providers })
+    click(/^Profile/)
     click(/^Updates/)
     expect(screen.getByText('Mtwara warehouses inspected')).toBeInTheDocument()
     expect(screen.queryByText('October price movements (draft)')).not.toBeInTheDocument()

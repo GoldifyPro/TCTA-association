@@ -47,16 +47,22 @@ describe('member dashboard', () => {
     expect(screen.getByText(/asked the warehouse operator in Mtwara to re-grade/)).toBeInTheDocument()
   })
 
-  it('reaches every section from the mobile selector, including profile and auction sub-sections', () => {
-    const { container } = render(<Dashboard />, { wrapper: Providers })
-    const selector = container.querySelector('main .lg\\:hidden') as HTMLElement
-    const chip = (name: string) => within(selector).getByRole('button', { name })
+  it('opens the phone menu from the header, reaches grouped sections and closes on choosing', () => {
+    render(<Dashboard />, { wrapper: Providers })
+    expect(screen.queryByRole('complementary', { name: 'Member menu' })).not.toBeInTheDocument()
 
-    fireEvent.click(chip('Payments'))
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = screen.getByRole('complementary', { name: 'Member menu' })
+    fireEvent.click(within(menu).getByRole('button', { name: /^Profile/ }))
+    fireEvent.click(within(menu).getByRole('button', { name: 'Payments' }))
     expect(screen.getByText('2026 Season Payments')).toBeInTheDocument()
-    fireEvent.click(chip('Auction History'))
+    expect(screen.queryByRole('complementary', { name: 'Member menu' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const again = screen.getByRole('complementary', { name: 'Member menu' })
+    fireEvent.click(within(again).getByRole('button', { name: /^Auctions/ }))
+    fireEvent.click(within(again).getByRole('button', { name: 'Auction History' }))
     expect(screen.getByRole('heading', { name: 'Auction History' })).toBeInTheDocument()
-    expect(within(selector).queryByRole('button', { name: 'Profile' })).not.toBeInTheDocument()
   })
 
   it('opens and closes the document preview', () => {
