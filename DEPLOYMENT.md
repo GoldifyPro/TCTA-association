@@ -48,12 +48,15 @@ Production settings are `config.settings.production` (`wsgi.py` uses them by def
 | `DB_CONN_MAX_AGE` | no | Seconds each worker keeps its database connection open for reuse; `60` by default. Set `0` if you put a connection pooler (e.g. PgBouncer in transaction mode) in front of PostgreSQL |
 | `REDIS_CACHE_URL` | yes | `redis://localhost:6379/1` |
 | `PRIVATE_MEDIA_ROOT` | strongly recommended | An absolute path on persistent storage, e.g. `/srv/tcta/private`. Defaults to `backend/private/` inside the code folder, which a redeploy may wipe. |
-| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | not yet | **No email provider has been chosen yet and the system sends no emails today.** Leave them out for now; fill them in once TCTA picks a provider (with `EMAIL_HOST` set, mail goes out by SMTP). |
+| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | once TCTA picks a provider | **No email provider has been chosen yet.** The system already writes its emails (forgot password, new accounts, ...); without `EMAIL_HOST` they only go to the server log. Fill these in and they go out by SMTP, no code change. |
 | `EMAIL_PORT`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | no | `587`, `True`, `noreply@tcta.or.tz` |
+| `FRONTEND_URL` | no | The website address used in email links; defaults to the first `CORS_ALLOWED_ORIGINS` entry |
+| `TCTA_NOTIFY_EMAILS` | no | TCTA's inbox(es) for notices about new applications, receipts, messages and claims, comma-separated |
+| `PASSWORD_LINK_DAYS` | no | How long emailed set-password links work; `3` |
 | `SECURE_SSL_REDIRECT` | no | `True` by default; set `False` only if your proxy already forces HTTPS and redirects loop |
 | `SECURE_HSTS_SECONDS` | no | 30 days by default. Start lower (e.g. `3600`) until HTTPS is confirmed working |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | no | `30`, `7` |
-| `LOGIN_THROTTLE_RATE`, `APPLICATION_THROTTLE_RATE`, `CONTACT_THROTTLE_RATE` | no | `10/min`, `10/hour`, `5/hour` (per IP) |
+| `LOGIN_THROTTLE_RATE`, `APPLICATION_THROTTLE_RATE`, `CONTACT_THROTTLE_RATE`, `PASSWORD_RESET_THROTTLE_RATE` | no | `10/min`, `10/hour`, `5/hour`, `5/hour` (per IP) |
 | `LOG_LEVEL` | no | `INFO` |
 
 `backend/.env.example` lists the same names for local use. **Never commit a real `.env` file.**
@@ -139,5 +142,5 @@ So nobody is surprised when testing:
 - **Sales Catalogue** shows sample products.
 - **Certificates** and the public **Verify Certificate** page are demos (waiting for the client's certificate template).
 - **Settings › General / Email** buttons don't do anything yet.
-- **No emails are sent**: no forgot-password; new members' and staff's temporary passwords are shown once on screen for an admin to pass on.
+- **Emails stay in the server log** until `EMAIL_HOST` is set. New members and staff also get a temporary password shown once on screen, for the admin to pass on in the meantime.
 - Staff roles (Admin / Manager / Editor) are labels only; every staff account has full access for now.

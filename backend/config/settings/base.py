@@ -148,6 +148,7 @@ REST_FRAMEWORK = {
         "receipts": "20/hour",
         # The website's Contact form (per IP).
         "contact": config("CONTACT_THROTTLE_RATE", default="5/hour"),
+        "password_reset": config("PASSWORD_RESET_THROTTLE_RATE", default="5/hour"),
     },
 }
 
@@ -175,6 +176,12 @@ EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@tcta.local")
+# The website's address, for links in emails (set-password, application status, ...).
+FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
+# TCTA's own inbox(es) for notices: new applications, receipts, contact messages, claims.
+TCTA_NOTIFY_EMAILS = config("TCTA_NOTIFY_EMAILS", default="", cast=Csv())
+# How long set-password links (forgot password, new accounts) work.
+PASSWORD_RESET_TIMEOUT = config("PASSWORD_LINK_DAYS", default=3, cast=int) * 24 * 60 * 60
 
 LOGGING = {
     "version": 1,

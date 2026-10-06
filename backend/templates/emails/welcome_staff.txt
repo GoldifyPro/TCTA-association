@@ -1,0 +1,14 @@
+{% autoescape off %}Your TCTA staff account
+Hello {{ name }},
+
+A TCTA staff account has been created for you ({{ email }}).
+
+Choose your password here:
+{{ link }}
+
+The link works once and expires in {{ days }} days. If it has expired, use "Forgot password?" on the login page.
+
+Staff portal: {{ portal }}
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

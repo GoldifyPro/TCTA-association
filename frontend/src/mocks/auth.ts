@@ -1,5 +1,5 @@
 import { ApiError } from '../api/client'
-import type { AuthUser, Session } from '../api/types'
+import type { AuthUser, Session, UserRole } from '../api/types'
 import { loadSession } from '../auth/session'
 
 // Demo accounts for mock mode only. vite.config.ts stubs this module out of the
@@ -27,4 +27,21 @@ export async function mockChangePassword(currentPassword: string, newPassword: s
   }
   if (newPassword === currentPassword) throw new ApiError('Choose a password different from the current one.', 400)
   return { ...loadSession()!.user, mustChangePassword: false }
+}
+
+const RESET_SENT = 'If an account uses this email, we have sent it a link to choose a new password.'
+
+export async function mockRequestPasswordReset(): Promise<string> {
+  return RESET_SENT
+}
+
+/** Demo links use the token `demo`; any other token is treated as expired. */
+export async function mockConfirmPasswordReset(token: string, newPassword: string): Promise<{ detail: string; role: UserRole }> {
+  if (token !== 'demo') throw new ApiError('This link is invalid or has expired. Ask for a new one from the login page.', 400)
+  if (newPassword.length < 8) {
+    throw new ApiError('This password is too short. It must contain at least 8 characters.', 400, {
+      newPassword: ['This password is too short. It must contain at least 8 characters.'],
+    })
+  }
+  return { detail: 'Your password has been set. You can now log in.', role: 'MEMBER' }
 }

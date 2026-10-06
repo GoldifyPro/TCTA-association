@@ -160,3 +160,39 @@ describe('pageFromPath', () => {
     expect(pageFromPath('/about/')).toBe('about')
   })
 })
+
+describe('forgotten passwords', () => {
+  it('asks for a link from the login page', async () => {
+    renderAt('/dashboard')
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
+    await waitFor(() => expect(currentPath()).toBe('/forgot-password'))
+    fireEvent.change(await screen.findByPlaceholderText('you@example.com'), { target: { value: 'info@coastal.co.tz' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send Link' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('we have sent it a link')
+  })
+
+  it('sets the password from the emailed link and goes to the login', async () => {
+    renderAt('/reset-password?uid=MQ&token=demo&welcome=1')
+    expect(await screen.findByRole('heading', { name: 'Choose your password' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'Cashew-2027' } })
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Cashew-2028' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set Password' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('do not match')
+
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Cashew-2027' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set Password' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Your password has been set')
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Login' }))
+    await waitFor(() => expect(currentPath()).toBe('/dashboard'))
+  })
+
+  it('offers a new link when the old one has expired', async () => {
+    renderAt('/reset-password?uid=MQ&token=old')
+    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'Cashew-2027' } })
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Cashew-2027' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set Password' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('expired')
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for a new link' }))
+    await waitFor(() => expect(currentPath()).toBe('/forgot-password'))
+  })
+})

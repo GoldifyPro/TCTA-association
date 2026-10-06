@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from apps import emails
 from apps.traders.passwords import generate_temporary_password
 
 from .models import User
@@ -113,6 +114,17 @@ class StaffListView(generics.ListAPIView):
             must_change_password=True,
         )
         staff = StaffSerializer(user, context={"request": request}).data
+        emails.send(
+            "welcome_staff",
+            user.email,
+            {
+                "name": user.get_full_name() or user.email,
+                "email": user.email,
+                "link": emails.password_link(user, welcome=True),
+                "days": emails.link_days(),
+                "portal": emails.site_link("/admin"),
+            },
+        )
         return Response({"staff": staff, "temporary_password": password}, status=201)
 
 

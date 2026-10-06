@@ -3,6 +3,7 @@ export type Page =
   | 'news' | 'events' | 'bulletins' | 'contact'
   | 'register' | 'app-status' | 'payment' | 'membership-active'
   | 'verify'
+  | 'forgot-password' | 'reset-password'
   | 'dashboard'
   | 'admin-dashboard'
 

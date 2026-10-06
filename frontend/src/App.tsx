@@ -29,6 +29,8 @@ const ApplicationStatus = lazy(() => import('./pages/ApplicationStatus'))
 const PaymentScreen = lazy(() => import('./pages/PaymentScreen'))
 const MembershipActive = lazy(() => import('./pages/MembershipActive'))
 const CertificateVerify = lazy(() => import('./pages/CertificateVerify'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 
 const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['home', Home],
@@ -44,9 +46,11 @@ const PUBLIC_PAGES: [Page, ComponentType][] = [
   ['payment', PaymentScreen],
   ['membership-active', MembershipActive],
   ['verify', CertificateVerify],
+  ['forgot-password', ForgotPassword],
+  ['reset-password', ResetPassword],
 ]
 
-const NO_LAYOUT: Page[] = ['dashboard', 'admin-dashboard']
+const NO_LAYOUT: Page[] = ['dashboard', 'admin-dashboard', 'forgot-password', 'reset-password']
 
 export default function App() {
   return (

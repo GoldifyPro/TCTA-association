@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.accounts.models import User
@@ -153,12 +154,21 @@ class TestActivation:
 
         assert refused.json() == {"detail": "Confirm payments of at least TZS 3,000,000 first."}
 
-    def test_paying_in_parts_then_activating_creates_the_member(self, api_client, admin, approved):
+    def test_paying_in_parts_then_activating_creates_the_member(
+        self, api_client, admin, approved, django_capture_on_commit_callbacks
+    ):
         self.confirm(api_client, admin, approved, amount=2_000_000, reference="A1", paid_on="2026-10-01")
         self.confirm(api_client, admin, approved, amount=1_000_000, reference="A2", paid_on="2026-10-03")
         api_client.force_authenticate(admin)
 
-        body = api_client.post(f"{APPS}{approved}/activate/").json()
+        with django_capture_on_commit_callbacks(execute=True):
+            body = api_client.post(f"{APPS}{approved}/activate/").json()
+
+        welcome = mail.outbox[-1]
+        assert welcome.to == [EMAIL]
+        assert welcome.subject == "Welcome to TCTA: your membership is active"
+        assert body["member_id"] in welcome.body
+        assert "/reset-password?uid=" in welcome.body
 
         assert body["application"]["status"] == "ACTIVATED"
         assert body["application"]["member_id"] == body["member_id"]

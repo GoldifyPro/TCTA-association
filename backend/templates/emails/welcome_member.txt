@@ -1,0 +1,14 @@
+{% autoescape off %}Welcome to TCTA: your membership is active
+Hello {{ name }},
+
+Your TCTA membership is now active. Your member ID is {{ member_id }} and it is valid until {{ valid_until|date:"j F Y" }}.
+
+Sign in to the member portal with this email address ({{ email }}). First choose your password here:
+{{ link }}
+
+The link works once and expires in {{ days }} days. If it has expired, use "Forgot password?" on the login page.
+
+Member portal: {{ portal }}
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

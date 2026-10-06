@@ -3,6 +3,7 @@
 from django.db import transaction
 from django.db.models import Q
 
+from apps import emails
 from apps.accounts.models import User
 from apps.payments.models import Payment, PaymentSettings, Receipt
 
@@ -138,4 +139,17 @@ def activate(application: Application, admin: User) -> tuple[Trader, str]:
     application.status = Application.Status.ACTIVATED
     application.save(update_fields=["trader", "status"])
     application.events.create(author=admin, action=ApplicationEvent.Action.ACTIVATED, note=trader.member_id)
+    emails.send(
+        "welcome_member",
+        user.email,
+        {
+            "name": trader.business_name,
+            "email": user.email,
+            "member_id": trader.member_id,
+            "valid_until": trader.valid_until,
+            "link": emails.password_link(user, welcome=True),
+            "days": emails.link_days(),
+            "portal": emails.site_link("/dashboard"),
+        },
+    )
     return trader, password

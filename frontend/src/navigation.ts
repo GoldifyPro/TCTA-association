@@ -16,6 +16,8 @@ export const PAGE_PATHS: Record<Page, string> = {
   payment: '/payment',
   'membership-active': '/membership/active',
   verify: '/verify',
+  'forgot-password': '/forgot-password',
+  'reset-password': '/reset-password',
   dashboard: '/dashboard',
   'admin-dashboard': '/admin',
 }

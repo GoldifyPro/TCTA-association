@@ -81,6 +81,9 @@ export default function Login({ forMembers = false }: { forMembers?: boolean }) 
                 className="w-full px-4 py-2 rounded-lg border"
                 style={{ borderColor: '#E5E0D8', color: '#0F2118' }}
               />
+              <button type="button" onClick={() => navigate('forgot-password')} className="text-xs mt-2 underline" style={{ color: '#1B3D2B' }}>
+                Forgot password?
+              </button>
             </div>
 
             {error && (

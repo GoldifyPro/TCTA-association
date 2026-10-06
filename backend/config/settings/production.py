@@ -11,6 +11,8 @@ SIMPLE_JWT = {**SIMPLE_JWT, "SIGNING_KEY": SECRET_KEY}
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", cast=Csv())
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", cast=Csv())
 CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+# Links in emails point at the website: the first allowed origin unless set.
+FRONTEND_URL = config("FRONTEND_URL", default=CORS_ALLOWED_ORIGINS[0] if CORS_ALLOWED_ORIGINS else "")
 
 # Behind a TLS-terminating proxy (nginx / load balancer).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

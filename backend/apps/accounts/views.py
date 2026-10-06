@@ -1,5 +1,10 @@
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -7,10 +12,20 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
+from apps import emails
+
 from .models import User
-from .serializers import AuthUserSerializer, ChangePasswordSerializer, LoginSerializer, RefreshTokenSerializer
+from .serializers import (
+    AuthUserSerializer,
+    ChangePasswordSerializer,
+    LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+    RefreshTokenSerializer,
+)
 
 INVALID_CREDENTIALS = {"detail": "Invalid email or password"}
 
@@ -101,3 +116,60 @@ class ChangePasswordView(APIView):
         request.user.must_change_password = False
         request.user.save(update_fields=["password", "must_change_password", "updated_at"])
         return Response({"user": AuthUserSerializer(request.user).data})
+
+
+RESET_SENT = {"detail": "If an account uses this email, we have sent it a link to choose a new password."}
+BAD_LINK = {"detail": "This link is invalid or has expired. Ask for a new one from the login page."}
+
+
+class PasswordResetRequestView(PublicTokenView):
+    """POST {email}: emails a link to choose a new password. The answer is the same whether or not the
+    account exists, so it can't be used to find out who has one."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email__iexact=serializer.validated_data["email"].strip(), is_active=True).first()
+        if user is not None:
+            emails.send(
+                "password_reset",
+                user.email,
+                {
+                    "name": user.display_name,
+                    "email": user.email,
+                    "link": emails.password_link(user),
+                    "days": emails.link_days(),
+                },
+            )
+        return Response(RESET_SENT)
+
+
+class PasswordResetConfirmView(PublicTokenView):
+    """POST {uid, token, new_password}: sets the password from an emailed link and signs out other sessions."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            user = User.objects.get(pk=force_str(urlsafe_base64_decode(data["uid"])), is_active=True)
+        except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+            return Response(BAD_LINK, status=status.HTTP_400_BAD_REQUEST)
+        if not default_token_generator.check_token(user, data["token"]):
+            return Response(BAD_LINK, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(data["new_password"], user=user)
+        except DjangoValidationError as error:
+            return Response({"new_password": list(error.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        user.set_password(data["new_password"])
+        user.must_change_password = False
+        user.save(update_fields=["password", "must_change_password", "updated_at"])
+        for token in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=token)
+        return Response({"detail": "Your password has been set. You can now log in.", "role": user.role})
