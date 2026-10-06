@@ -1,0 +1,13 @@
+{% autoescape off %}TCTA application received: {{ number }}
+Hello,
+
+Thank you for applying to join the Tanzania Cashew Exporters Association. We have received the application for {{ company }}.
+
+Your application number is {{ number }}. Keep it: with this email address it lets you check your application at any time:
+{{ status_link }}
+
+What happens next: TCTA checks your documents. Once the application is approved we will email you, and you can then pay the membership fees.
+
+Tanzania Cashew Exporters Association
+{{ site }}
+{% endautoescape %}

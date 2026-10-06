@@ -1,0 +1,12 @@
+{% autoescape off %}Your TCTA application ({{ number }})
+Hello,
+
+We are sorry: the TCTA membership application for {{ company }} ({{ number }}) was not approved.
+
+Reason: {{ reason }}
+
+You may correct the issue and apply again: {{ apply_link }}
+If you have questions, contact TCTA: {{ contact_link }}
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

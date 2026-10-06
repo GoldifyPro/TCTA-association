@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps import emails
 from apps.accounts.permissions import IsAdminRole
 from apps.uploads import content_type_for
 
@@ -235,7 +236,18 @@ class ContactView(PublicView, APIView):
         form.is_valid(raise_exception=True)
         # A filled-in trap field means a robot: answer as if it worked, but keep nothing.
         if not form.validated_data.pop("website", ""):
-            form.save()
+            message = form.save()
+            emails.notify_tcta(
+                "tcta_contact",
+                {
+                    "name": message.name,
+                    "email": message.email,
+                    "phone": message.phone,
+                    "subject": message.get_subject_display(),
+                    "message": message.message,
+                },
+                reply_to=message.email,
+            )
         return Response(status=201)
 
 

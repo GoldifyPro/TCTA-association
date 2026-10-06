@@ -1,0 +1,12 @@
+{% autoescape off %}Website message: {{ subject }} from {{ name }}
+A message arrived from the Contact page. Reply to this email to answer {{ name }} directly.
+
+Name: {{ name }}
+Email: {{ email }}
+Phone: {{ phone|default:"-" }}
+Subject: {{ subject }}
+
+{{ message }}
+
+Mark it handled in Admin › Messages: {{ admin_link }}
+{% endautoescape %}

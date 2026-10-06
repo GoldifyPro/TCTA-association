@@ -9,8 +9,9 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps import emails
 from apps.accounts.permissions import IsAdminRole
-from apps.payments.models import Receipt
+from apps.payments.models import PaymentSettings, Receipt
 from apps.uploads import content_type_for, file_problem
 
 from .application_serializers import (
@@ -75,6 +76,15 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
         for kind, upload in documents.items():
             application.documents.create(kind=kind, file=upload, name=upload.name[:255], size=upload.size)
         application.events.create(action=ApplicationEvent.Action.SUBMITTED)
+        details = {"company": application.company_name, "number": application.application_id}
+        emails.send(
+            "application_received",
+            application.contact_email,
+            {**details, "status_link": emails.site_link("/application-status")},
+        )
+        emails.notify_tcta(
+            "tcta_new_application", {**details, "email": application.contact_email, "phone": application.contact_phone}
+        )
         return Response(ApplicationStatusSerializer(application).data, status=status.HTTP_201_CREATED)
 
     def _validated_files(self, request, director_count: int):
@@ -186,6 +196,16 @@ class ApproveApplicationView(APIView):
         application.decided_at = timezone.now()
         application.save(update_fields=["status", "decided_at"])
         application.events.create(author=request.user, action=ApplicationEvent.Action.APPROVED)
+        emails.send(
+            "application_approved",
+            application.contact_email,
+            {
+                "company": application.company_name,
+                "number": application.application_id,
+                "amount_due": f"{PaymentSettings.current().joining_total:,}",
+                "status_link": emails.site_link("/application-status"),
+            },
+        )
         return detail_response(application)
 
 
@@ -207,6 +227,17 @@ class RejectApplicationView(APIView):
         application.rejection_reason = reason
         application.save(update_fields=["status", "decided_at", "rejection_reason"])
         application.events.create(author=request.user, action=ApplicationEvent.Action.REJECTED, note=reason)
+        emails.send(
+            "application_rejected",
+            application.contact_email,
+            {
+                "company": application.company_name,
+                "number": application.application_id,
+                "reason": reason,
+                "apply_link": emails.site_link("/register"),
+                "contact_link": emails.site_link("/contact"),
+            },
+        )
         return detail_response(application)
 
 
@@ -238,6 +269,7 @@ class ReceiptSubmitView(APIView):
         receipt = application.receipts.create(file=upload, name=upload.name[:255], size=upload.size, **data)
         note = f"{receipt.get_method_display()} {receipt.reference}, TZS {receipt.amount:,}"
         application.events.create(action=ApplicationEvent.Action.RECEIPT_SUBMITTED, note=note)
+        emails.notify_tcta("tcta_receipt", emails.receipt_details(receipt, application.company_name))
         return Response(ApplicationStatusSerializer(application).data, status=status.HTTP_201_CREATED)
 
 
@@ -269,6 +301,17 @@ class ReviewReceiptView(APIView):
         action = ApplicationEvent.Action.RECEIPT_CONFIRMED if confirmed else ApplicationEvent.Action.RECEIPT_REJECTED
         note = f"{receipt.reference}, TZS {receipt.amount:,}" + ("" if confirmed else f": {reason}")
         application.events.create(author=request.user, action=action, note=note)
+        if not confirmed:
+            emails.send(
+                "receipt_rejected",
+                application.contact_email,
+                {
+                    "reference": receipt.reference,
+                    "amount": f"{receipt.amount:,}",
+                    "reason": reason,
+                    "link": emails.site_link("/application-status"),
+                },
+            )
         return detail_response(application)
 
 

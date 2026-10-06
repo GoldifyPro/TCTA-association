@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps import emails
 from apps.accounts.permissions import IsAdminRole, IsMember
 from apps.traders.models import Trader
 from apps.uploads import file_problem
@@ -93,5 +94,7 @@ class RenewalView(APIView):
         if problem := file_problem(upload):
             raise ValidationError({"file": [problem]})
         file_fields = {"file": upload, "name": upload.name[:255], "size": upload.size}
-        Receipt.objects.create(trader=trader, **file_fields, **form.validated_data)
+        receipt = Receipt.objects.create(trader=trader, **file_fields, **form.validated_data)
+        payer = f"{trader.business_name} ({trader.member_id})"
+        emails.notify_tcta("tcta_receipt", emails.receipt_details(receipt, payer, renewal=True))
         return Response(renewal_status(trader), status=status.HTTP_201_CREATED)

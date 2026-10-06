@@ -10,7 +10,7 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes
@@ -35,7 +35,7 @@ def link_days() -> int:
     return settings.PASSWORD_RESET_TIMEOUT // (24 * 60 * 60)
 
 
-def send(template: str, to: str | list[str], context: dict | None = None) -> None:
+def send(template: str, to: str | list[str], context: dict | None = None, *, reply_to: str = "") -> None:
     recipients = [to] if isinstance(to, str) else [address for address in to if address]
     if not recipients:
         return
@@ -45,13 +45,36 @@ def send(template: str, to: str | list[str], context: dict | None = None) -> Non
 
     def deliver():
         try:
-            send_mail(subject.strip(), body.strip() + "\n", settings.DEFAULT_FROM_EMAIL, recipients)
+            EmailMessage(
+                subject.strip(),
+                body.strip() + "\n",
+                settings.DEFAULT_FROM_EMAIL,
+                recipients,
+                reply_to=[reply_to] if reply_to else None,
+            ).send()
         except Exception:
             logger.exception("Could not send the %s email to %s", template, recipients)
 
     transaction.on_commit(deliver)
 
 
-def notify_tcta(template: str, context: dict | None = None) -> None:
+def receipt_details(receipt, payer: str, *, renewal: bool = False) -> dict:
+    """What TCTA's notice about an uploaded receipt says."""
+    return {
+        "payer": payer,
+        "renewal": renewal,
+        "amount": f"{receipt.amount:,}",
+        "method": receipt.get_method_display(),
+        "reference": receipt.reference,
+        "paid_on": receipt.paid_on,
+    }
+
+
+def notify_tcta(template: str, context: dict | None = None, *, reply_to: str = "") -> None:
     """A notice to TCTA's own inbox (TCTA_NOTIFY_EMAILS), e.g. a new application."""
-    send(template, list(settings.TCTA_NOTIFY_EMAILS), context)
+    send(
+        template,
+        list(settings.TCTA_NOTIFY_EMAILS),
+        {"admin_link": site_link("/admin"), **(context or {})},
+        reply_to=reply_to,
+    )

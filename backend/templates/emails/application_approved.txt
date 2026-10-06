@@ -1,0 +1,12 @@
+{% autoescape off %}Your TCTA application is approved: next, payment
+Hello,
+
+Good news: the TCTA membership application for {{ company }} ({{ number }}) has been approved.
+
+To activate the membership, pay the registration fee and the first annual fee, TZS {{ amount_due }} in total, then upload the receipt. Open your application to see TCTA's bank and mobile money details and to upload the receipt:
+{{ status_link }}
+
+Use {{ number }} as the payment reference so TCTA can match your payment. Your membership starts once TCTA confirms it.
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

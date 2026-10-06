@@ -1,0 +1,7 @@
+{% autoescape off %}{% if new %}New claim{% else %}Member replied on claim{% endif %} {{ claim_id }}: {{ member }}
+{% if new %}{{ member }} lodged a claim ({{ kind }}).{% else %}{{ member }} replied on claim {{ claim_id }}.{% endif %}
+
+{{ message|default:"(Files attached, no message.)" }}
+
+Open it in Admin › Claims: {{ admin_link }}
+{% endautoescape %}

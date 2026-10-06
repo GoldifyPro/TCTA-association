@@ -1,0 +1,12 @@
+{% autoescape off %}TCTA could not confirm your payment receipt
+Hello,
+
+TCTA could not confirm the receipt you uploaded ({{ reference }}, TZS {{ amount }}).
+
+Reason: {{ reason }}
+
+Please check it and upload the correct receipt here:
+{{ link }}
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

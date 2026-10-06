@@ -1,0 +1,10 @@
+{% autoescape off %}New membership application: {{ company }}
+A new membership application is waiting for review.
+
+Company: {{ company }}
+Application: {{ number }}
+Email: {{ email }}
+Phone: {{ phone }}
+
+Review it in Admin › Document Verification: {{ admin_link }}
+{% endautoescape %}

@@ -7,6 +7,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps import emails
 from apps.accounts.models import User
 from apps.accounts.permissions import IsAdminRole, IsMember
 from apps.traders.models import Trader
@@ -21,6 +22,19 @@ from .serializers import AdminClaimSerializer, ClaimActionSerializer, ClaimReply
 claims_with_history = Claim.objects.select_related("trader").prefetch_related(
     "events__author__trader_profile", "events__attachments"
 )
+
+
+def notify_claim(claim: Claim, message: str, *, new: bool = False) -> None:
+    emails.notify_tcta(
+        "tcta_claim",
+        {
+            "new": new,
+            "claim_id": claim.claim_id,
+            "member": claim.trader.business_name,
+            "kind": claim.get_type_display(),
+            "message": message,
+        },
+    )
 
 
 class ClaimListCreateView(generics.ListCreateAPIView):
@@ -44,6 +58,7 @@ class ClaimListCreateView(generics.ListCreateAPIView):
         claim = serializer.save(trader=trader)
         lodged = claim.events.create(author=self.request.user, status_to=Claim.Status.SUBMITTED)
         lodged.attach(files)
+        notify_claim(claim, claim.description, new=True)
 
 
 class ClaimActionView(APIView):
@@ -74,6 +89,7 @@ class ClaimReplyView(APIView):
         files = validated_files(request)
         if claim.record(request.user, message=reply.validated_data.get("message", ""), files=files) is None:
             raise ValidationError({"detail": "Write a message or attach a file."})
+        notify_claim(claim, reply.validated_data.get("message", ""))
         return Response(ClaimSerializer(claims_with_history.get(pk=claim.pk)).data, status=status.HTTP_201_CREATED)
 
 
