@@ -1,0 +1,12 @@
+{% autoescape off %}{% if kind == "OPEN" %}Renew your TCTA membership before {{ valid_until|date:"j F Y" }}{% elif kind == "SOON" %}Reminder: your TCTA membership ends on {{ valid_until|date:"j F Y" }}{% elif kind == "ENDED" %}Your TCTA membership ended on {{ valid_until|date:"j F Y" }}{% else %}Renew your TCTA membership to use the member portal{% endif %}
+Hello {{ name }},
+
+{% if kind == "OPEN" %}Your TCTA membership ({{ member_id }}) ends on {{ valid_until|date:"j F Y" }}. You can renew it now, so it continues without a break: paying early loses no days, because the new year starts when the current one ends.{% elif kind == "SOON" %}Your TCTA membership ({{ member_id }}) ends in {{ days_left }} days, on {{ valid_until|date:"j F Y" }}. Renew it now so it continues without a break.{% elif kind == "ENDED" %}Your TCTA membership ({{ member_id }}) ended on {{ valid_until|date:"j F Y" }}. You can still use the member portal until {{ access_until|date:"j F Y" }}; renew before then to keep full access.{% else %}Your TCTA membership ({{ member_id }}) ended on {{ valid_until|date:"j F Y" }}. Until you renew, only Payments and Account are open in the member portal.{% endif %}
+
+The annual membership fee is TZS {{ fee }}. To renew, pay TCTA by bank or mobile money, then upload the receipt in your member dashboard under Payments:
+{{ link }}
+
+TCTA confirms the receipt and your membership is extended by one year.
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

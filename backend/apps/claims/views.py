@@ -71,8 +71,23 @@ class ClaimActionView(APIView):
         claim = get_object_or_404(Claim.objects.select_for_update(), claim_id=claim_id)
         action = ClaimActionSerializer(data=request.data)
         action.is_valid(raise_exception=True)
-        if claim.record(request.user, **action.validated_data) is None:
+        event = claim.record(request.user, **action.validated_data)
+        if event is None:
             raise ValidationError({"detail": "Nothing to save. Change the status or write a response or note."})
+        # The member hears about what they can see: a response or a new status, not an internal note.
+        if event.message or event.status_to:
+            emails.send(
+                "claim_update",
+                claim.trader.user.email,
+                {
+                    "name": claim.trader.business_name,
+                    "claim_id": claim.claim_id,
+                    "kind": claim.get_type_display(),
+                    "message": event.message,
+                    "status": event.get_status_to_display() if event.status_to else "",
+                    "link": emails.site_link("/dashboard"),
+                },
+            )
         return Response(AdminClaimSerializer(claims_with_history.get(pk=claim.pk)).data, status=status.HTTP_201_CREATED)
 
 

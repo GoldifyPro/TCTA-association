@@ -137,3 +137,27 @@ class Payment(models.Model):
 
             self.reference = next_sequence_id(Payment, "reference", f"TCTA-PAY-{self.paid_on.year}-")
         super().save(*args, **kwargs)
+
+
+class RenewalReminder(models.Model):
+    """A renewal reminder emailed to a member, so each one goes out once per membership end date."""
+
+    class Kind(models.TextChoices):
+        OPEN = "OPEN", "Renewal open (60 days before the end)"
+        SOON = "SOON", "14 days before the end"
+        ENDED = "ENDED", "Membership ended"
+        LAPSED = "LAPSED", "Grace period over"
+
+    trader = models.ForeignKey("traders.Trader", on_delete=models.CASCADE, related_name="renewal_reminders")
+    valid_until = models.DateField(help_text="The membership end date the reminder was about.")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-sent_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["trader", "valid_until", "kind"], name="one_reminder_per_kind_and_end_date")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.trader} {self.get_kind_display()}"

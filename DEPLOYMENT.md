@@ -129,6 +129,16 @@ The site uses addresses like `/about`, `/news/12` and `/dashboard`. The server m
 - **Netlify**: a `_redirects` file containing `/*  /index.html  200`
 - **Vercel**: a rewrite of `/(.*)` to `/index.html`
 
+## Daily job: renewal reminders
+
+Once a day, run this from the backend folder with the production settings, for example from cron at 07:00:
+
+```
+0 7 * * * cd /srv/tcta/backend && DJANGO_SETTINGS_MODULE=config.settings.production .venv/bin/python manage.py send_renewal_reminders
+```
+
+It emails each member the renewal reminder now due (when renewal opens 60 days before the end, 14 days before, on the day it ends, and when the 30 days of full access are over), each one only once. Running it twice in a day sends nothing new. It prints how many it sent.
+
 ## Security and backups
 
 - Back up the **PostgreSQL database** and the **`PRIVATE_MEDIA_ROOT` folder** together, daily, and test a restore. Uploaded documents exist only there.

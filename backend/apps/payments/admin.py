@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Payment, PaymentSettings, Receipt
+from .models import Payment, PaymentSettings, Receipt, RenewalReminder
 
 
 @admin.register(PaymentSettings)
@@ -26,3 +26,11 @@ class PaymentAdmin(admin.ModelAdmin):
     list_filter = ["type", "season"]
     search_fields = ["reference", "trader__member_id", "trader__business_name"]
     readonly_fields = [f.name for f in Payment._meta.fields]
+
+
+@admin.register(RenewalReminder)
+class RenewalReminderAdmin(admin.ModelAdmin):
+    list_display = ["trader", "kind", "valid_until", "sent_at"]
+    list_filter = ["kind"]
+    search_fields = ["trader__member_id", "trader__business_name"]
+    readonly_fields = [f.name for f in RenewalReminder._meta.fields]

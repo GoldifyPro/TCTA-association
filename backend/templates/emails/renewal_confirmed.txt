@@ -1,0 +1,10 @@
+{% autoescape off %}Your TCTA membership is renewed until {{ valid_until|date:"j F Y" }}
+Hello {{ name }},
+
+Thank you. TCTA has confirmed your annual membership fee (TZS {{ amount }}, reference {{ reference }}).
+
+Your membership ({{ member_id }}) is now valid until {{ valid_until|date:"j F Y" }}. You can see the payment in your member dashboard under Payments:
+{{ link }}
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

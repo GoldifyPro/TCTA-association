@@ -1,0 +1,14 @@
+{% autoescape off %}TCTA {% if message %}replied on{% else %}updated{% endif %} your claim {{ claim_id }}
+Hello {{ name }},
+
+{% if message %}TCTA has replied on your claim {{ claim_id }} ({{ kind }}):
+
+{{ message }}
+{% endif %}{% if status %}
+Status: {{ status }}
+{% endif %}
+Read it and reply in your member dashboard under My Claims:
+{{ link }}
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}
