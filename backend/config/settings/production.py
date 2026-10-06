@@ -1,4 +1,4 @@
-"""Production. Every secret must come from the environment; missing values fail at startup."""
+"""Production. Every secret must come from the environment; missing values fail at startup (email is optional)."""
 
 from decouple import Csv, config
 
@@ -35,7 +35,10 @@ CACHES = {
     }
 }
 
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = config("EMAIL_HOST")
-EMAIL_HOST_USER = config("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
+# Optional until TCTA chooses an email provider (the system sends no emails yet). With EMAIL_HOST set,
+# mail goes out by SMTP using EMAIL_HOST_USER / EMAIL_HOST_PASSWORD from base; without it, it is only logged.
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if config("EMAIL_HOST", default="")
+    else "django.core.mail.backends.console.EmailBackend"
+)

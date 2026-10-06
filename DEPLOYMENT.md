@@ -48,7 +48,7 @@ Production settings are `config.settings.production` (`wsgi.py` uses them by def
 | `DB_CONN_MAX_AGE` | no | Seconds each worker keeps its database connection open for reuse; `60` by default. Set `0` if you put a connection pooler (e.g. PgBouncer in transaction mode) in front of PostgreSQL |
 | `REDIS_CACHE_URL` | yes | `redis://localhost:6379/1` |
 | `PRIVATE_MEDIA_ROOT` | strongly recommended | An absolute path on persistent storage, e.g. `/srv/tcta/private`. Defaults to `backend/private/` inside the code folder, which a redeploy may wipe. |
-| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | yes (start-up checks them) | **No email provider has been chosen yet and the system sends no emails today.** Until one is chosen, put placeholder values (e.g. `smtp.example.com`) so the app starts. |
+| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | not yet | **No email provider has been chosen yet and the system sends no emails today.** Leave them out for now; fill them in once TCTA picks a provider (with `EMAIL_HOST` set, mail goes out by SMTP). |
 | `EMAIL_PORT`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | no | `587`, `True`, `noreply@tcta.or.tz` |
 | `SECURE_SSL_REDIRECT` | no | `True` by default; set `False` only if your proxy already forces HTTPS and redirects loop |
 | `SECURE_HSTS_SECONDS` | no | 30 days by default. Start lower (e.g. `3600`) until HTTPS is confirmed working |
