@@ -103,7 +103,7 @@ Vite reads these **at build time**, so set them before `npm run build` and rebui
 | Variable | Value |
 |---|---|
 | `VITE_API_URL` | The API's address, no trailing slash: `https://api.tcta.or.tz` |
-| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers` |
+| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats` |
 
 That list is every feature the API supports today. **Don't use `VITE_USE_MOCKS=false` yet**: a few dashboard sections (Sales Catalogue) have no API behind them and would show an error instead of their sample content.
 
@@ -136,7 +136,7 @@ The site uses addresses like `/about`, `/news/12` and `/dashboard`. The server m
 
 So nobody is surprised when testing:
 
-- **Statistics** pages (member and admin) and **Reports** show sample figures.
+- **Reports** show sample figures.
 - **Sales Catalogue** shows sample products.
 - **Certificates** and the public **Verify Certificate** page are demos (waiting for the client's certificate template).
 - **Settings › General / Email** buttons don't do anything yet.

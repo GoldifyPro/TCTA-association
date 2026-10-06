@@ -5,7 +5,9 @@ import {
   todayISO,
   formatDateLong,
   formatDateRange,
+  formatCompact,
   formatDateShort,
+  formatMonthShort,
   formatMonthYear,
   formatNumber,
   formatPricePerKg,
@@ -68,5 +70,12 @@ describe('numbers and money', () => {
     expect(formatTonnes(2450)).toBe('2,450 MT')
     expect(formatPricePerKg(11800)).toBe('11,800 TZS/kg')
     expect(formatTzs(2000000)).toBe('TZS 2,000,000')
+  })
+
+  it('shortens large totals', () => {
+    expect(formatCompact(52_965_000_000)).toBe('52.97B')
+    expect(formatCompact(4_500_000)).toBe('4.50M')
+    expect(formatCompact(950)).toBe('950')
+    expect(formatMonthShort('2025-11')).toBe('Nov')
   })
 })

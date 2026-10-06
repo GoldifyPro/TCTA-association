@@ -1,5 +1,5 @@
-import type { AdminOverview, PublicStats } from '../api/types'
-import { nowISODateTime, todayISO } from '../lib/format'
+import type { AdminOverview, PublicStats, SeasonStats } from '../api/types'
+import { nowISODateTime, seasonOf, todayISO } from '../lib/format'
 import { mockApplicationSummaries } from './applications'
 import { MOCK_CLAIMS } from './claims'
 import { mockOngoingAuctions } from './market'
@@ -18,3 +18,41 @@ export function mockAdminOverview(): AdminOverview {
 
 /** The approved design's figures for the Home page. */
 export const MOCK_PUBLIC_STATS: PublicStats = { activeMembers: 1245, countriesReached: 32, issuesResolved: 2847 }
+
+/** The approved design's Statistics figures, for the current season; other seasons have no results. */
+export function mockSeasonStats(season: string | null, admin: boolean): SeasonStats {
+  const current = seasonOf(todayISO())
+  const start = Number(current.slice(0, 4))
+  const shown = season ?? current
+  const months = ['07', '08', '09', '10', '11', '12', '01', '02', '03', '04', '05', '06'].map((m, i) => `${i < 6 ? start : start + 1}-${m}`)
+  const sold: Record<string, number> = { [months[3]]: 800, [months[4]]: 1100, [months[5]]: 1450, [months[6]]: 950, [months[7]]: 1200 }
+  const members = admin ? { members: { total: 4270, joinedThisSeason: 557, activityRate: 87, activeDays: 90 } } : {}
+  const empty: SeasonStats = {
+    season: shown,
+    seasons: [current, `${start - 1}/${String(start % 100).padStart(2, '0')}`],
+    totals: null,
+    previous: null,
+    highestPrice: null,
+    lowestPrice: null,
+    topUnion: null,
+    bestDay: null,
+    salesTrend: null,
+    marketShare: [],
+    monthly: months.map(month => ({ month, tonnes: 0 })),
+    ...members,
+  }
+  if (shown !== current) return empty
+  const share = (union: string, percent: number) => ({ union, percent, tonnes: Math.round(5500 * percent) / 100 })
+  return {
+    ...empty,
+    totals: { auctionsSold: 24, totalTonnes: 5500, totalValue: 52_965_000_000, averagePrice: 9630, averageTonnes: 229.2, remainingTonnes: 1210 },
+    previous: { auctionsSold: 22, totalTonnes: 4911, totalValue: 44_890_000_000, averagePrice: 9171, averageTonnes: 222.5, remainingTonnes: 1315 },
+    highestPrice: 8800,
+    lowestPrice: 8100,
+    topUnion: share('MAMCU', 16),
+    bestDay: { date: `${start}-11-22`, tonnes: 420 },
+    salesTrend: { month: months[7], previousMonth: months[6], tonnes: 1200, previousTonnes: 950, changePercent: 26.3 },
+    marketShare: [share('MAMCU', 16), share('TANECU', 12), share('RUNALI', 10), share('CORECU', 9), share('TAMCU', 8), share('LINDI MWAMBAO', 7)],
+    monthly: months.map(month => ({ month, tonnes: sold[month] ?? 0 })),
+  }
+}

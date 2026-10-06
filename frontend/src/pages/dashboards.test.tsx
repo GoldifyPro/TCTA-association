@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
+import { seasonOf, todayISO } from '../lib/format'
 import { Providers, signInAs } from '../tests/providers'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
@@ -13,7 +14,7 @@ describe('member dashboard', () => {
     expect(screen.getByRole('heading', { name: 'Ongoing Auctions' })).toBeInTheDocument()
 
     click('Statistics')
-    expect(screen.getByText('Monthly Sales Trend (2026)')).toBeInTheDocument()
+    expect(screen.getByText(`Monthly Sales Trend (${seasonOf(todayISO())})`)).toBeInTheDocument()
 
     click(/^Profile/)
     click('Payments')

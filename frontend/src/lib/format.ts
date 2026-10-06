@@ -79,6 +79,16 @@ export function formatNumber(n: number): string {
   return n.toLocaleString('en-US')
 }
 
+/** `52965000000` → `52.97B`, `4500000` → `4.50M`; smaller numbers as `formatNumber`. */
+export function formatCompact(n: number): string {
+  if (Math.abs(n) >= 1e9) return `${(n / 1e9).toFixed(2)}B`
+  if (Math.abs(n) >= 1e6) return `${(n / 1e6).toFixed(2)}M`
+  return formatNumber(n)
+}
+
+/** `2025-11` → `Nov` */
+export const formatMonthShort = (month: string) => MONTHS_SHORT[Number(month.slice(5, 7)) - 1]
+
 /** `500` → `500 MT` */
 export const formatTonnes = (n: number) => `${formatNumber(n)} MT`
 

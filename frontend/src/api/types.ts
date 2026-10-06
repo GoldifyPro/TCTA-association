@@ -382,6 +382,47 @@ export interface CooperativeUnion {
 /** What an admin fills in to add or edit a union. */
 export type UnionChanges = Omit<CooperativeUnion, 'id'>
 
+/** One season's totals from sold auctions (Statistics); `previous` is the previous season up to the same day. */
+export interface SeasonTotals {
+  auctionsSold: number
+  totalTonnes: number
+  /** TZS: tonnes × average price for each auction, added up. */
+  totalValue: number
+  /** TZS/kg, weighted by tonnes. */
+  averagePrice: number
+  averageTonnes: number
+  /** Tonnes offered but not sold (unsold auctions and what was left at sold ones). */
+  remainingTonnes: number
+}
+
+export interface MarketShare {
+  union: string
+  tonnes: number
+  percent: number
+}
+
+/** The Statistics section for one season (`GET /statistics/season/?season=2025/26`). */
+export interface SeasonStats {
+  season: string
+  /** Seasons that can be chosen, newest first. */
+  seasons: string[]
+  /** null when no auction has sold yet this season. */
+  totals: SeasonTotals | null
+  previous: SeasonTotals | null
+  highestPrice: number | null
+  lowestPrice: number | null
+  topUnion: MarketShare | null
+  bestDay: { date: ISODate; tonnes: number } | null
+  /** The latest month with sales against the month before it; `changePercent` is null when that month had none. */
+  salesTrend: { month: string; previousMonth: string; tonnes: number; previousTonnes: number; changePercent: number | null } | null
+  /** Every union that sold, most tonnes first. */
+  marketShare: MarketShare[]
+  /** July to June, `month` as `YYYY-MM`. */
+  monthly: { month: string; tonnes: number }[]
+  /** Admins only. */
+  members?: { total: number; joinedThisSeason: number; activityRate: number | null; activeDays: number }
+}
+
 /** A sold auction, as a row of Quantity Sold (calculated by the backend). */
 export interface UnionSales {
   id: number
