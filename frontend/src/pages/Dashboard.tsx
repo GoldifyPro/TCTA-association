@@ -6,7 +6,8 @@ import DocumentPreviewModal from './member-dashboard/DocumentPreviewModal'
 import CertificateModal from './member-dashboard/CertificateModal'
 import { MembershipBanner, RenewToOpen } from './member-dashboard/MembershipBanner'
 import { todayISO } from './member-dashboard/constants'
-import type { CertificateType, ClaimForm, Section } from './member-dashboard/types'
+import { SECTIONS, type CertificateType, type ClaimForm, type Section } from './member-dashboard/types'
+import { PAGE_PATHS, useSectionInPath } from '../navigation'
 import type { Claim, ClaimReply } from '../api/types'
 import { ApiError } from '../api/client'
 import { createClaim, markClaimsSeen, replyToClaim } from '../api/claims'
@@ -38,7 +39,7 @@ const EMPTY_CLAIM_FORM: ClaimForm = { type: '', description: '', details: '', fi
 const OPEN_WHEN_LAPSED: Section[] = ['payments', 'account']
 
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
-  const [section, setSection] = useState<Section>('ongoing-auctions')
+  const [section, showSection] = useSectionInPath(PAGE_PATHS.dashboard, SECTIONS, 'ongoing-auctions')
   const [showCert, setShowCert] = useState<CertificateType>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [previewDoc, setPreviewDoc] = useState<string | null>(null)
@@ -60,6 +61,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
 
   const selectSection = (next: Section) => {
     setMenuOpen(false)
+    if (next === 'profile') return // a sidebar group, not a page
     if (next === 'claims' && section !== 'claims') markClaimsSeen()
     // Responses stay marked "new" while the member is looking at them, and are read once they leave.
     if (section === 'claims' && next !== 'claims') {
@@ -67,7 +69,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
         claims.filter(claim => claim.hasNewResponse).reduce((changes, claim) => upsertById(changes, { ...claim, hasNewResponse: false }), prev),
       )
     }
-    setSection(next)
+    showSection(next)
     setClaimSubmitted(false)
   }
 

@@ -28,8 +28,10 @@ const PAGES_BY_PATH = new Map(
 
 export function pageFromPath(pathname: string): Page | undefined {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  // A news article (/news/<id>) belongs to News.
+  // A news article (/news/<id>) belongs to News; a dashboard section (/admin/claims) to its dashboard.
   if (normalized.startsWith(`${PAGE_PATHS.news}/`)) return 'news'
+  if (normalized.startsWith(`${PAGE_PATHS.dashboard}/`)) return 'dashboard'
+  if (normalized.startsWith(`${PAGE_PATHS['admin-dashboard']}/`)) return 'admin-dashboard'
   return PAGES_BY_PATH.get(normalized)
 }
 
@@ -46,4 +48,22 @@ export function useNav() {
     },
     [navigate],
   )
+}
+
+/**
+ * A dashboard's current section, kept in the address (`/admin/claims`) so refreshing, Back and shared
+ * links return to it. The default section has the plain address (`/admin`); anything unknown shows it too.
+ */
+export function useSectionInPath<T extends string>(base: string, sections: readonly T[], fallback: T): [T, (next: T) => void] {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const rest = pathname.startsWith(`${base}/`) ? pathname.slice(base.length + 1).replace(/\/+$/, '') : ''
+  const section = sections.find(s => s === rest) ?? fallback
+  const select = useCallback(
+    (next: T) => {
+      if (next !== section) navigate(next === fallback ? base : `${base}/${next}`)
+    },
+    [navigate, base, fallback, section],
+  )
+  return [section, select]
 }

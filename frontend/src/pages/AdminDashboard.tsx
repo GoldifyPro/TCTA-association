@@ -2,7 +2,8 @@ import { useState } from 'react'
 import AdminHeader from './admin-dashboard/AdminHeader'
 import AdminSidebar from './admin-dashboard/AdminSidebar'
 import AdminMobileMenu from './admin-dashboard/AdminMobileMenu'
-import type { AdminSection } from './admin-dashboard/types'
+import { ADMIN_SECTIONS, type AdminSection } from './admin-dashboard/types'
+import { PAGE_PATHS, useSectionInPath } from '../navigation'
 import { needsReply } from './admin-dashboard/claimFilters'
 import type { AdminClaim, ApplicationSummary, Trader } from '../api/types'
 import { RESOURCES } from '../api/resources'
@@ -32,7 +33,7 @@ const applicationKey = (application: ApplicationSummary) => application.applicat
 const traderKey = (trader: Trader) => trader.memberId
 
 export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
-  const [section, setSection] = useState<AdminSection>('overview')
+  const [section, showSection] = useSectionInPath(PAGE_PATHS['admin-dashboard'], ADMIN_SECTIONS, 'overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   // Loaded here rather than in the section so the menu can show how many claims need a reply.
   const claimsState = useResource(RESOURCES.claims)
@@ -62,8 +63,8 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
 
   const selectSection = (next: AdminSection) => {
     setClaimSearch('')
-    setSection(next)
     setMobileMenuOpen(false)
+    if (next !== 'auctions') showSection(next) // `auctions` only opens the sidebar group
   }
 
   return (
@@ -96,7 +97,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
                       members={traders}
                       onUpdate={member => setTraderChanges(prev => upsertByKey(prev, member, traderKey))}
                       onViewClaims={memberId => {
-                        setSection('claims')
+                        showSection('claims')
                         setClaimSearch(memberId)
                       }}
                     />

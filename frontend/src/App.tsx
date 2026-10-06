@@ -93,7 +93,7 @@ function AppShell() {
           />
         ))}
         <Route
-          path={PAGE_PATHS.dashboard}
+          path={`${PAGE_PATHS.dashboard}/*`}
           element={
             <RequireRole role="MEMBER">
               <Suspense fallback={null}>
@@ -103,7 +103,7 @@ function AppShell() {
           }
         />
         <Route
-          path={PAGE_PATHS['admin-dashboard']}
+          path={`${PAGE_PATHS['admin-dashboard']}/*`}
           element={
             <RequireRole role="ADMIN">
               <Suspense fallback={null}>

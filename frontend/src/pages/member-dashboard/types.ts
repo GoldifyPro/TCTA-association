@@ -1,6 +1,14 @@
 import type { ClaimType } from '../../api/types'
 
-export type Section = 'account' | 'certificates' | 'profile' | 'sales-catalogue' | 'upcoming-auctions' | 'ongoing-auctions' | 'auction-history' | 'cooperative-unions' | 'quantity-sold' | 'statistics' | 'marketing-bulletin' | 'exhibitions' | 'documents' | 'payments' | 'claims' | 'updates' | 'new-claim'
+/** Every member section; each has its own address, `/dashboard/<section>`. */
+export const SECTIONS = [
+  'ongoing-auctions', 'upcoming-auctions', 'auction-history', 'sales-catalogue', 'cooperative-unions', 'quantity-sold',
+  'statistics', 'marketing-bulletin', 'exhibitions', 'claims', 'new-claim',
+  'account', 'certificates', 'documents', 'payments', 'updates',
+] as const
+
+/** `profile` is only the sidebar group that holds Account … Updates. */
+export type Section = (typeof SECTIONS)[number] | 'profile'
 
 export type CertificateType = 'membership' | 'clearance' | null
 

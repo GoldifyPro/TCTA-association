@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import App from './App'
 import { PAGE_PATHS, pageFromPath } from './navigation'
 import { loadSession } from './auth/session'
 import { signInAs } from './tests/providers'
 
 function LocationProbe() {
-  return <div data-testid="location">{useLocation().pathname}</div>
+  const navigate = useNavigate()
+  return (
+    <>
+      <div data-testid="location">{useLocation().pathname}</div>
+      {/* The browser's Back button, for the router's own history. */}
+      <button data-testid="back" onClick={() => navigate(-1)} />
+    </>
+  )
 }
 
 function renderAt(path: string) {
@@ -194,5 +201,36 @@ describe('forgotten passwords', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('expired')
     fireEvent.click(screen.getByRole('button', { name: 'Ask for a new link' }))
     await waitFor(() => expect(currentPath()).toBe('/forgot-password'))
+  })
+})
+
+describe('dashboard sections in the address', () => {
+  it('opens a section from its address, so refreshing stays there', async () => {
+    signInAs('ADMIN')
+    renderAt('/admin/messages')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Messages' })).toBeInTheDocument()
+  })
+
+  it('puts the chosen section in the address and goes back with Back', async () => {
+    signInAs('MEMBER')
+    renderAt('/dashboard')
+    await screen.findByRole('heading', { name: 'Ongoing Auctions' })
+    fireEvent.click(screen.getAllByRole('button', { name: /^My Claims/ })[0])
+    expect(currentPath()).toBe('/dashboard/claims')
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Statistics/ })[0])
+    expect(currentPath()).toBe('/dashboard/statistics')
+    expect(screen.getByRole('heading', { name: 'Statistics' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('back'))
+    expect(currentPath()).toBe('/dashboard/claims')
+    expect(await screen.findByRole('heading', { name: 'My Claims' })).toBeInTheDocument()
+  })
+
+  it('shows the first section for an unknown address, without the site menu', async () => {
+    signInAs('ADMIN')
+    renderAt('/admin/nonsense')
+    expect(await screen.findByText('Admin Overview')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'About' })).not.toBeInTheDocument() // no site navbar
   })
 })
