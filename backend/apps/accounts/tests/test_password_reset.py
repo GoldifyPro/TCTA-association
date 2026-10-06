@@ -79,7 +79,7 @@ def test_new_staff_get_a_set_password_email(api_client, django_capture_on_commit
     api_client.force_authenticate(AdminFactory())
     with django_capture_on_commit_callbacks(execute=True):
         response = api_client.post(
-            "/api/staff/", {"first_name": "Neema", "email": "neema@tcta.or.tz", "staff_role": "EDITOR"}, format="json"
+            "/api/staff/", {"first_name": "Neema", "email": "neema@tcta.co.tz", "staff_role": "EDITOR"}, format="json"
         )
     assert response.status_code == 201
     assert response.json()["temporary_password"]  # still shown once, as a fallback

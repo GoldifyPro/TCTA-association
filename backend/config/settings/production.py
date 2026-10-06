@@ -3,7 +3,7 @@
 from decouple import Csv, config
 
 from .base import *  # noqa: F403
-from .base import MIDDLEWARE, SIMPLE_JWT, STORAGES
+from .base import BASE_DIR, MIDDLEWARE, SIMPLE_JWT, STORAGES
 
 DEBUG = False
 SECRET_KEY = config("SECRET_KEY")
@@ -29,12 +29,18 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
-# Shared cache so rate limits apply across all gunicorn workers.
+# A cache shared by all gunicorn workers, so rate limits (login, forms) count every request:
+# Redis when REDIS_CACHE_URL is set, otherwise files on disk (fine for one small server).
+REDIS_CACHE_URL = config("REDIS_CACHE_URL", default="")
 CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": config("REDIS_CACHE_URL", default="redis://localhost:6379/1"),
-    }
+    "default": (
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_CACHE_URL}
+        if REDIS_CACHE_URL
+        else {
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": config("FILE_CACHE_DIR", default=str(BASE_DIR / "cache")),
+        }
+    )
 }
 
 # Optional until TCTA chooses an email provider (the system sends no emails yet). With EMAIL_HOST set,

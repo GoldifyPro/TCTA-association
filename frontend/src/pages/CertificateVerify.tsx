@@ -183,7 +183,7 @@ export default function CertificateVerify() {
             </p>
             <p className="text-xs" style={{ color: '#746C64' }}>
               Please check the certificate number and try again. If you believe this is an
-              error, please contact TCTA at info@tcta.or.tz.
+              error, please contact TCTA at info@tcta.co.tz.
             </p>
           </div>
         )}
@@ -200,7 +200,7 @@ export default function CertificateVerify() {
             This verification service is provided by TCTA to allow traders, warehouse operators,
             authorities and other parties to confirm whether a TCTA Certificate of Clearance
             is valid. Only information necessary for verification is displayed. For enquiries,
-            contact TCTA at info@tcta.or.tz.
+            contact TCTA at info@tcta.co.tz.
           </p>
         </div>
       </div>

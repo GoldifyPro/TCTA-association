@@ -11,7 +11,173 @@ Two separate parts in one repository:
 | **Website + dashboards** | `frontend/` | React app, built into static files | Any static host or web server (nginx, Netlify, Vercel, …) |
 | **API** | `backend/` | Django REST API + Django admin | Python app server (gunicorn), usually behind nginx |
 
-The website calls the API over HTTPS, so it's simplest to give each its own address, for example `https://tcta.or.tz` (website) and `https://api.tcta.or.tz` (API).
+The website calls the API over HTTPS, so it's simplest to give each its own address, for example `https://tcta.co.tz` (website) and `https://api.tcta.co.tz` (API).
+
+## Small server without Docker (recommended)
+
+The simplest setup for one modest Linux server (Ubuntu or Debian): **one address** for everything, for example `https://tcta.co.tz`. nginx serves the website and passes `/api/`, `/admin/` and `/static/` to Django. One HTTPS certificate, no CORS to configure, and the ready-made website build works as it is.
+
+**Nothing is built on the server** (no Docker, no Node.js): GitHub builds the website after every push to `main`, and you upload the result.
+
+### Space it needs
+
+| Part | Size |
+|---|---|
+| Website (ready-made build) | about 2 MB |
+| Code (`git clone`, with photos) | about 5 MB |
+| Python packages (`.venv`) | about 150 to 200 MB |
+| PostgreSQL | about 50 to 100 MB to start, growing slowly |
+| Uploaded files (`PRIVATE_MEDIA_ROOT`) | grows with use: registration documents, receipts and claim evidence, up to 10 MB each. Roughly 0.5 GB a year for 100 applications; watch this folder |
+| Backups | one copy of the database and uploads per day kept; size them to match |
+
+Under 1 GB to start, plus the operating system. Memory: 1 GB is enough with 2 gunicorn workers. Redis is optional: without it the rate limits use a small folder on disk.
+
+### 1. Install the system packages
+
+```sh
+sudo apt install python3.11 python3.11-venv postgresql nginx git git-lfs certbot python3-certbot-nginx
+```
+
+### 2. Database
+
+```sh
+sudo -u postgres createuser tcta --pwprompt
+sudo -u postgres createdb tcta --owner tcta
+```
+
+### 3. Code and Python packages
+
+```sh
+sudo mkdir -p /srv/tcta/private /srv/tcta/website && sudo chown -R $USER /srv/tcta
+cd /srv/tcta
+git clone https://github.com/GoldifyPro/TCTA-association.git code
+cd code && git lfs install && git lfs pull
+cd backend
+python3.11 -m venv .venv
+.venv/bin/pip install --no-cache-dir -r requirements.txt
+```
+
+### 4. Settings: `/srv/tcta/code/backend/.env`
+
+```
+DJANGO_SETTINGS_MODULE=config.settings.production
+SECRET_KEY=<long random string>
+ALLOWED_HOSTS=tcta.co.tz
+CORS_ALLOWED_ORIGINS=https://tcta.co.tz
+CSRF_TRUSTED_ORIGINS=https://tcta.co.tz
+DB_NAME=tcta
+DB_USER=tcta
+DB_PASSWORD=<the database password>
+DB_HOST=localhost
+PRIVATE_MEDIA_ROOT=/srv/tcta/private
+EMAIL_HOST=mail.tcta.co.tz
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=info@tcta.co.tz
+EMAIL_HOST_PASSWORD=<the mailbox password>
+DEFAULT_FROM_EMAIL=TCTA <info@tcta.co.tz>
+TCTA_NOTIFY_EMAILS=info@tcta.co.tz
+```
+
+The full list is under **Settings** below. Keep this file private (`chmod 600 .env`); the mailbox password goes **only** here, never in the repository or a chat.
+
+**Email:** TCTA's mailbox `info@tcta.co.tz` is on its own mail server, `mail.tcta.co.tz` (port 587 with STARTTLS; SPF, DKIM and DMARC are already set up for the domain). The sender (`DEFAULT_FROM_EMAIL`) must be that same mailbox, or the server may refuse the email or it may land in spam.
+
+### 5. Prepare Django
+
+```sh
+cd /srv/tcta/code/backend
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py collectstatic --noinput
+.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py check --deploy
+.venv/bin/python manage.py sendtestemail you@gmail.com   # check it arrives, and not in spam
+```
+
+### 6. Keep Django running: `/etc/systemd/system/tcta.service`
+
+```ini
+[Unit]
+Description=TCTA API
+After=network.target postgresql.service
+
+[Service]
+User=<your user>
+WorkingDirectory=/srv/tcta/code/backend
+ExecStart=/srv/tcta/code/backend/.venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --timeout 60 config.wsgi:application
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+sudo systemctl daemon-reload && sudo systemctl enable --now tcta
+```
+
+### 7. The website
+
+On GitHub: **Actions** › the latest run on `main` › **Artifacts** › download **tcta-website**. Unzip it into `/srv/tcta/website/` so that `/srv/tcta/website/index.html` exists.
+
+It is built for this one-address setup with every live feature. To build it for a separate API address instead, set the repository variable `VITE_API_URL` (Settings › Secrets and variables › Actions › Variables) and push again.
+
+### 8. nginx: `/etc/nginx/sites-available/tcta`
+
+```nginx
+server {
+    server_name tcta.co.tz;
+    root /srv/tcta/website;
+
+    # Registration uploads several documents of up to 10 MB each.
+    client_max_body_size 100M;
+
+    location ~ ^/(api|admin|static)/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}
+```
+
+```sh
+sudo ln -s /etc/nginx/sites-available/tcta /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d tcta.co.tz
+```
+
+### 9. Daily jobs (`crontab -e`)
+
+```
+0 7 * * * cd /srv/tcta/code/backend && .venv/bin/python manage.py send_renewal_reminders
+30 2 * * * pg_dump tcta | gzip > /srv/tcta/backups/db-$(date +\%a).sql.gz && tar czf /srv/tcta/backups/private-$(date +\%a).tar.gz -C /srv/tcta private
+```
+
+The backup line keeps one copy per weekday (seven in all) in `/srv/tcta/backups` (create it first). Copy them **off the server** too, regularly.
+
+### 10. Check
+
+- `https://tcta.co.tz` shows the website; refreshing `https://tcta.co.tz/about` still works.
+- `https://tcta.co.tz/api/statistics/public/` returns JSON.
+- Sign in at `https://tcta.co.tz/admin` with the superuser, and add staff in **User Management**.
+
+### Updating later
+
+```sh
+cd /srv/tcta/code && git pull && git lfs pull
+cd backend
+.venv/bin/pip install --no-cache-dir -r requirements.txt
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py collectstatic --noinput
+sudo systemctl restart tcta
+```
+
+Then download the new **tcta-website** build and replace the contents of `/srv/tcta/website/`.
 
 ## Before you start: images are in Git LFS
 
@@ -26,7 +192,7 @@ The website's photos (`frontend/public/*.webp`, `*.jpg`) are stored with **Git L
 
 - **Python 3.11**
 - **PostgreSQL** 13 or newer
-- **Redis**, used as the shared cache for rate limits (login, the public application and contact forms). It's required in production.
+- **Redis** (optional), as the shared cache for rate limits (login, the public application and contact forms). Without it they use a folder on disk (`FILE_CACHE_DIR`, default `backend/cache/`), which is fine on one server.
 - **A persistent folder for uploaded files** (applications' documents, receipts, claim evidence, news pictures, bulletins). See `PRIVATE_MEDIA_ROOT` below. It must survive redeploys and be **backed up**.
 - HTTPS in front (nginx, a load balancer or the platform's own TLS). Django expects the proxy to set `X-Forwarded-Proto`.
 
@@ -38,18 +204,18 @@ Production settings are `config.settings.production` (`wsgi.py` uses them by def
 
 | Variable | Required | Example / notes |
 |---|---|---|
-| `DJANGO_SETTINGS_MODULE` | yes, for `manage.py` commands | `config.settings.production` (`manage.py` defaults to development settings otherwise) |
+| `DJANGO_SETTINGS_MODULE` | yes, for `manage.py` commands | `config.settings.production`, in the environment or in `backend/.env` (`manage.py` defaults to development settings otherwise) |
 | `SECRET_KEY` | yes | A long random string. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(64))"`. Keep it secret; changing it signs everyone out. |
-| `ALLOWED_HOSTS` | yes | `api.tcta.or.tz` |
-| `CORS_ALLOWED_ORIGINS` | yes | The website's address: `https://tcta.or.tz` (add `https://www.tcta.or.tz` if used) |
-| `CSRF_TRUSTED_ORIGINS` | for Django admin | `https://api.tcta.or.tz` |
+| `ALLOWED_HOSTS` | yes | `api.tcta.co.tz` |
+| `CORS_ALLOWED_ORIGINS` | yes | The website's address: `https://tcta.co.tz` (add `https://www.tcta.co.tz` if used) |
+| `CSRF_TRUSTED_ORIGINS` | for Django admin | `https://api.tcta.co.tz` |
 | `DB_ENGINE` | no | Defaults to PostgreSQL |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | yes | Your PostgreSQL database |
 | `DB_CONN_MAX_AGE` | no | Seconds each worker keeps its database connection open for reuse; `60` by default. Set `0` if you put a connection pooler (e.g. PgBouncer in transaction mode) in front of PostgreSQL |
-| `REDIS_CACHE_URL` | yes | `redis://localhost:6379/1` |
+| `REDIS_CACHE_URL` | no | `redis://localhost:6379/1`; leave out to keep the cache on disk (`FILE_CACHE_DIR`) |
 | `PRIVATE_MEDIA_ROOT` | strongly recommended | An absolute path on persistent storage, e.g. `/srv/tcta/private`. Defaults to `backend/private/` inside the code folder, which a redeploy may wipe. |
-| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | once TCTA picks a provider | **No email provider has been chosen yet.** The system already writes its emails (forgot password, new accounts, ...); without `EMAIL_HOST` they only go to the server log. Fill these in and they go out by SMTP, no code change. |
-| `EMAIL_PORT`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | no | `587`, `True`, `noreply@tcta.or.tz` |
+| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | yes, for emails | `mail.tcta.co.tz`, `info@tcta.co.tz` and the mailbox password. Without `EMAIL_HOST` the emails (forgot password, new accounts, notices, reminders) only go to the server log. |
+| `EMAIL_PORT`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | no | `587`, `True`; `DEFAULT_FROM_EMAIL` must be the mailbox itself: `TCTA <info@tcta.co.tz>` |
 | `FRONTEND_URL` | no | The website address used in email links; defaults to the first `CORS_ALLOWED_ORIGINS` entry |
 | `TCTA_NOTIFY_EMAILS` | no | TCTA's inbox(es) for notices about new applications, receipts, messages and claims, comma-separated |
 | `PASSWORD_LINK_DAYS` | no | How long emailed set-password links work; `3` |
@@ -73,7 +239,7 @@ python manage.py createsuperuser         # the first TCTA admin (email + passwor
 gunicorn --bind 0.0.0.0:8000 --workers 4 config.wsgi:application
 ```
 
-The included `backend/Dockerfile` does `collectstatic` and starts gunicorn the same way; run `migrate` as a release step before starting new containers. `docker-compose.yml` is for local development only (it uses development settings and test passwords).
+For a small server, prefer the **Small server without Docker** steps above. The included `backend/Dockerfile` does `collectstatic` and starts gunicorn the same way, for hosts that do use containers; run `migrate` as a release step before starting new containers. `docker-compose.yml` is for local development only (it uses development settings and test passwords).
 
 After the first admin signs in, they add the other staff in **Admin › User Management**.
 
@@ -90,8 +256,8 @@ python manage.py collectstatic --noinput
 ### Checks
 
 - `python manage.py check --deploy` should report no problems.
-- `https://api.tcta.or.tz/admin/` shows the Django admin login (for IT only; TCTA staff use the website's admin dashboard).
-- `https://api.tcta.or.tz/api/statistics/public/` returns JSON like `{"active_members": 0, ...}`.
+- `https://api.tcta.co.tz/admin/` shows the Django admin login (for IT only; TCTA staff use the website's admin dashboard).
+- `https://api.tcta.co.tz/api/statistics/public/` returns JSON like `{"active_members": 0, ...}`.
 
 ## Frontend (website and dashboards)
 
@@ -105,7 +271,7 @@ Vite reads these **at build time**, so set them before `npm run build` and rebui
 
 | Variable | Value |
 |---|---|
-| `VITE_API_URL` | The API's address, no trailing slash: `https://api.tcta.or.tz` |
+| `VITE_API_URL` | The API's address, no trailing slash: `https://api.tcta.co.tz` |
 | `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal` |
 
 That list is every feature the API supports today. **Don't use `VITE_USE_MOCKS=false` yet**: a few dashboard sections (Sales Catalogue) have no API behind them and would show an error instead of their sample content.
@@ -119,7 +285,7 @@ npm ci
 npm run build      # output in frontend/dist/
 ```
 
-Upload `frontend/dist/` to the static host.
+Upload `frontend/dist/` to the static host. Or skip building: GitHub builds it after every push to `main` (Actions › latest run › Artifacts › **tcta-website**); see the small-server steps.
 
 ### Important: serve `index.html` for every address
 
@@ -152,5 +318,5 @@ So nobody is surprised when testing:
 - **Sales Catalogue** shows sample products.
 - **Certificates** and the public **Verify Certificate** page are demos (waiting for the client's certificate template).
 - **Settings › General / Email** buttons don't do anything yet.
-- **Emails stay in the server log** until `EMAIL_HOST` is set. New members and staff also get a temporary password shown once on screen, for the admin to pass on in the meantime.
+- **Emails stay in the server log** until the `EMAIL_*` settings are filled in. New members and staff also get a temporary password shown once on screen, as a fallback.
 - Staff roles (Admin / Manager / Editor) are labels only; every staff account has full access for now.

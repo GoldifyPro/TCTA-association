@@ -28,21 +28,21 @@ def test_admins_list_staff_but_not_members(api_client, admin):
 
 
 def test_adding_staff_gives_a_temporary_password_and_full_access(api_client, admin):
-    body = {"first_name": " Neema ", "last_name": "Juma", "email": "Neema@TCTA.or.tz", "staff_role": "EDITOR"}
+    body = {"first_name": " Neema ", "last_name": "Juma", "email": "Neema@TCTA.co.tz", "staff_role": "EDITOR"}
     response = api_client.post(STAFF, body, format="json")
     assert response.status_code == 201
     data = response.json()
-    assert data["staff"]["email"] == "neema@tcta.or.tz"
+    assert data["staff"]["email"] == "neema@tcta.co.tz"
     assert data["staff"]["staff_role"] == "EDITOR"
 
-    user = User.objects.get(email="neema@tcta.or.tz")
+    user = User.objects.get(email="neema@tcta.co.tz")
     assert user.role == User.Role.ADMIN
     assert user.must_change_password is True
     assert user.check_password(data["temporary_password"])
     assert not user.is_staff  # no Django admin access
 
     login = api_client.post(
-        "/api/auth/login/", {"email": "neema@tcta.or.tz", "password": data["temporary_password"]}, format="json"
+        "/api/auth/login/", {"email": "neema@tcta.co.tz", "password": data["temporary_password"]}, format="json"
     )
     assert login.status_code == 200
     assert login.json()["user"]["role"] == "ADMIN"

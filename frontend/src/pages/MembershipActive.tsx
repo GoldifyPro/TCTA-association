@@ -337,7 +337,7 @@ Tanzania Cashew Exporters Association
           className="mt-6 pt-4 text-center text-xs"
           style={{ borderTop: '1px solid #C9E5D4', color: '#746C64', fontFamily: 'Inter, sans-serif' }}
         >
-          This certificate can be verified at tcta.or.tz/verify using certificate number TCTA-REGCERT-2026-00025
+          This certificate can be verified at tcta.co.tz/verify using certificate number TCTA-REGCERT-2026-00025
         </div>
       </div>
     </div>
@@ -462,7 +462,7 @@ Tanzania Cashew Exporters Association
           className="mt-6 pt-4 text-center text-xs"
           style={{ borderTop: '1px solid #C9E5D4', color: '#746C64', fontFamily: 'Inter, sans-serif' }}
         >
-          This certificate can be verified at tcta.or.tz/verify using certificate number TCTA-CERT-2026-00025
+          This certificate can be verified at tcta.co.tz/verify using certificate number TCTA-CERT-2026-00025
         </div>
       </div>
     </div>

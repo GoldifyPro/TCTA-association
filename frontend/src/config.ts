@@ -1,4 +1,4 @@
-/** Backend origin, e.g. `https://api.tcta.or.tz`. Empty means same origin. */
+/** Backend origin, e.g. `https://api.tcta.co.tz`. Empty means same origin. */
 export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 /** VITE_USE_MOCKS=false: every feature calls the backend and src/mocks is stripped from the build. */

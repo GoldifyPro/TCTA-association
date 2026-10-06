@@ -109,7 +109,7 @@ export default function Footer() {
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#80B295" strokeWidth="1.2">
                   <rect x="1" y="3" width="12" height="8" rx="1" /><path d="M1 4l6 4 6-4" />
                 </svg>
-                <p className="text-sm" style={{ color: '#80B295' }}>info@tcta.or.tz</p>
+                <p className="text-sm" style={{ color: '#80B295' }}>info@tcta.co.tz</p>
               </div>
               <div className="flex items-center gap-2">
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#80B295" strokeWidth="1.2">

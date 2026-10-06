@@ -23,7 +23,7 @@ class TestUserManager:
             User.objects.create_user("", "pw")
 
     def test_create_superuser_is_an_admin(self):
-        admin = User.objects.create_superuser("root@tcta.or.tz", "pw-123456")
+        admin = User.objects.create_superuser("root@tcta.co.tz", "pw-123456")
         assert admin.role == User.Role.ADMIN
         assert admin.is_staff and admin.is_superuser
 

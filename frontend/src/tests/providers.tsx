@@ -12,7 +12,7 @@ export function Providers({ children }: { children: ReactNode }) {
   )
 }
 
-export function signInAs(role: UserRole, email = role === 'ADMIN' ? 'admin@tcta.or.tz' : 'member@example.com') {
+export function signInAs(role: UserRole, email = role === 'ADMIN' ? 'admin@tcta.co.tz' : 'member@example.com') {
   saveSession({
     user: { email, name: role === 'ADMIN' ? 'TCTA Admin' : 'Coastal Cashew Traders Ltd', role },
     accessToken: 'test-access',

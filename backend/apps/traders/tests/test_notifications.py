@@ -13,7 +13,7 @@ from .test_applications import submit
 
 pytestmark = pytest.mark.django_db
 
-TCTA = "office@tcta.or.tz"
+TCTA = "office@tcta.co.tz"
 
 
 @pytest.fixture(autouse=True)

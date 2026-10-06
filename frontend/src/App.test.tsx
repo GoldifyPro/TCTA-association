@@ -114,10 +114,10 @@ describe('auth', () => {
 
   it('sends the demo admin to /admin after logging in from /dashboard', async () => {
     renderAt('/dashboard')
-    submitLogin('admin@tcta.or.tz', 'admin123')
+    submitLogin('admin@tcta.co.tz', 'admin123')
     await waitFor(() => expect(currentPath()).toBe('/admin'))
     expect(await screen.findByText('Admin Overview')).toBeInTheDocument()
-    expect(screen.getByText('admin@tcta.or.tz')).toBeInTheDocument()
+    expect(screen.getByText('admin@tcta.co.tz')).toBeInTheDocument()
   })
 
   it('keeps members out of the admin dashboard', () => {

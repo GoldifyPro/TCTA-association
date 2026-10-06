@@ -4,7 +4,7 @@ import { loadSession } from '../auth/session'
 
 // Demo accounts for mock mode only. vite.config.ts stubs this module out of the
 // build as soon as `auth` is live, so these credentials never ship with a backend.
-const DEMO_ADMIN = { email: 'admin@tcta.or.tz', password: 'admin123', name: 'TCTA Admin' }
+const DEMO_ADMIN = { email: 'admin@tcta.co.tz', password: 'admin123', name: 'TCTA Admin' }
 
 export const DEMO_LOGIN_HINT = `Demo Member: Any email/password | Admin: ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password}`
 

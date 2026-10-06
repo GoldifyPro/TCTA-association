@@ -20,7 +20,7 @@ describe('staff accounts', () => {
     const dialog = screen.getByRole('dialog', { name: 'Add Staff User' })
     fireEvent.change(within(dialog).getByLabelText('First name (required)'), { target: { value: 'Neema' } })
     fireEvent.change(within(dialog).getByLabelText('Last name'), { target: { value: 'Juma' } })
-    fireEvent.change(within(dialog).getByLabelText('Email (their login)'), { target: { value: 'neema@tcta.or.tz' } })
+    fireEvent.change(within(dialog).getByLabelText('Email (their login)'), { target: { value: 'neema@tcta.co.tz' } })
     fireEvent.change(within(dialog).getByLabelText('Role'), { target: { value: 'EDITOR' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Staff User' }))
 
@@ -34,7 +34,7 @@ describe('staff accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add Staff User' }))
     const dialog = screen.getByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('First name (required)'), { target: { value: 'Copy' } })
-    fireEvent.change(within(dialog).getByLabelText('Email (their login)'), { target: { value: 'SARAH@tcta.or.tz' } })
+    fireEvent.change(within(dialog).getByLabelText('Email (their login)'), { target: { value: 'SARAH@tcta.co.tz' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Staff User' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Another account already uses this email.')
   })

@@ -51,8 +51,8 @@ class TestLogin:
         assert response.json()["user"]["name"] == "Coastal Cashew Traders Ltd"
 
     def test_admin_role_is_reported(self, api_client):
-        AdminFactory(email="admin@tcta.or.tz")
-        assert login(api_client, "admin@tcta.or.tz").json()["user"]["role"] == "ADMIN"
+        AdminFactory(email="admin@tcta.co.tz")
+        assert login(api_client, "admin@tcta.co.tz").json()["user"]["role"] == "ADMIN"
 
     def test_email_is_case_and_space_insensitive(self, api_client):
         UserFactory(email="member@example.com")

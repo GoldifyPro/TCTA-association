@@ -134,8 +134,8 @@ describe('admin dashboard', () => {
   })
 
   it('shows the signed-in admin email', () => {
-    signInAs('ADMIN', 'admin@tcta.or.tz')
+    signInAs('ADMIN', 'admin@tcta.co.tz')
     render(<AdminDashboard />, { wrapper: Providers })
-    expect(screen.getByText('admin@tcta.or.tz')).toBeInTheDocument()
+    expect(screen.getByText('admin@tcta.co.tz')).toBeInTheDocument()
   })
 })

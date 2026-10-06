@@ -11,9 +11,9 @@ const staff = (id: number, firstName: string, lastName: string, email: string, s
 })
 
 const staffUsers: StaffUser[] = [
-  staff(1, 'John', 'Mwale', 'john@tcta.or.tz', 'ADMIN', true),
-  staff(2, 'Sarah', 'Mkumbwa', 'sarah@tcta.or.tz', 'MANAGER'),
-  staff(3, 'David', 'Khambi', 'david@tcta.or.tz', 'EDITOR'),
+  staff(1, 'John', 'Mwale', 'john@tcta.co.tz', 'ADMIN', true),
+  staff(2, 'Sarah', 'Mkumbwa', 'sarah@tcta.co.tz', 'MANAGER'),
+  staff(3, 'David', 'Khambi', 'david@tcta.co.tz', 'EDITOR'),
 ]
 
 export const mockStaffUsers = () => staffUsers.map(s => ({ ...s }))

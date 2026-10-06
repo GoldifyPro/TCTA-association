@@ -87,7 +87,7 @@ export default function EventModal({ event, onSaved, onClose }: { event: EventIt
           <input value={form.booth} onChange={e => set('booth', e.target.value)} placeholder="e.g. Hall B, stand 12" className={fieldClass} style={fieldStyle} />
         </Field>
         <Field label="Contact or how to register">
-          <input value={form.contact} onChange={e => set('contact', e.target.value)} placeholder="e.g. TCTA Secretariat, info@tcta.or.tz" className={fieldClass} style={fieldStyle} />
+          <input value={form.contact} onChange={e => set('contact', e.target.value)} placeholder="e.g. TCTA Secretariat, info@tcta.co.tz" className={fieldClass} style={fieldStyle} />
         </Field>
         <label className="flex items-center gap-2 text-sm md:col-span-2" style={{ color: '#3D3830' }}>
           <input type="checkbox" checked={form.registrationOpen} onChange={e => set('registrationOpen', e.target.checked)} />
