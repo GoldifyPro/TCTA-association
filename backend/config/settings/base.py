@@ -176,6 +176,8 @@ EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@tcta.local")
+# Staff are signed out after this many hours without using the system (members: JWT_REFRESH_DAYS).
+STAFF_SESSION_HOURS = config("STAFF_SESSION_HOURS", default=2, cast=int)
 # The website's address, for links in emails (set-password, application status, ...).
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
 # TCTA's own inbox(es) for notices: new applications, receipts, contact messages, claims.

@@ -11,7 +11,6 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
@@ -26,6 +25,7 @@ from .serializers import (
     PasswordResetRequestSerializer,
     RefreshTokenSerializer,
 )
+from .tokens import SessionRefreshSerializer, SessionRefreshToken
 
 INVALID_CREDENTIALS = {"detail": "Invalid email or password"}
 
@@ -55,7 +55,7 @@ class LoginView(PublicTokenView):
         if reason := user.access_blocked_reason:
             return Response({"detail": reason}, status=status.HTTP_403_FORBIDDEN)
 
-        refresh = RefreshToken.for_user(user)
+        refresh = SessionRefreshToken.for_user(user)
         update_last_login(None, user)
         return Response(
             {
@@ -75,7 +75,7 @@ class RefreshView(PublicTokenView):
         serializer.is_valid(raise_exception=True)
         token = serializer.validated_data["refresh_token"]
 
-        refresh = TokenRefreshSerializer(data={"refresh": token})
+        refresh = SessionRefreshSerializer(data={"refresh": token})
         try:
             refresh.is_valid(raise_exception=True)
         except TokenError:

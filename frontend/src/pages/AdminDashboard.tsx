@@ -4,6 +4,9 @@ import AdminSidebar from './admin-dashboard/AdminSidebar'
 import AdminMobileMenu from './admin-dashboard/AdminMobileMenu'
 import { ADMIN_SECTIONS, type AdminSection } from './admin-dashboard/types'
 import { PAGE_PATHS, useSectionInPath } from '../navigation'
+import { useAuth } from '../auth/useAuth'
+import { useIdleSignOut } from '../auth/useIdleSignOut'
+import IdleWarning from '../auth/IdleWarning'
 import { needsReply } from './admin-dashboard/claimFilters'
 import type { AdminClaim, ApplicationSummary, Trader } from '../api/types'
 import { RESOURCES } from '../api/resources'
@@ -33,6 +36,8 @@ const applicationKey = (application: ApplicationSummary) => application.applicat
 const traderKey = (trader: Trader) => trader.memberId
 
 export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
+  // Shared office computers: staff are signed out after 30 minutes without using the page, warned a minute before.
+  const idle = useIdleSignOut(useAuth().logout)
   const [section, showSection] = useSectionInPath(PAGE_PATHS['admin-dashboard'], ADMIN_SECTIONS, 'overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   // Loaded here rather than in the section so the menu can show how many claims need a reply.
@@ -141,6 +146,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
           </div>
         </main>
       </div>
+      <IdleWarning secondsLeft={idle.secondsLeft} onStay={idle.stay} />
     </div>
   )
 }
