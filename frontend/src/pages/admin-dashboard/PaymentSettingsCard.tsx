@@ -40,7 +40,7 @@ export default function PaymentSettingsCard() {
 
   return (
     <div className="rounded-xl p-8 bg-white" style={{ border: '1px solid #E0D8CE' }}>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h3 className="text-lg font-bold" style={{ color: '#1B3D2B' }}>Payment Details</h3>
         {saved && !form && (
           <button onClick={() => setForm(saved)} className="text-sm px-3 py-1 rounded" style={{ backgroundColor: '#F4F4F4', color: '#1B3D2B' }}>

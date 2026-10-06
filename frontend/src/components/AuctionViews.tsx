@@ -30,7 +30,7 @@ export function UpcomingAuctionsTable({ items, renderAction }: { items: Auction[
   if (items.length === 0) return <Empty>No auctions are scheduled yet.</Empty>
   return (
     <div className="overflow-x-auto">
-      <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+      <table className="w-full stack-table" style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ backgroundColor: '#1B3D2B', color: 'white' }}>
             <th className={th}>Auction ID</th>
@@ -44,12 +44,12 @@ export function UpcomingAuctionsTable({ items, renderAction }: { items: Auction[
         <tbody>
           {items.map(item => (
             <tr key={item.id} style={{ borderBottom: '1px solid #E0D8CE' }}>
-              <td className={td} style={{ color: '#C49228', fontWeight: 'bold' }}>{item.displayId}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{item.unionName} LTD</td>
-              <td className={td} style={{ color: '#1A1714' }}>{item.venue || dash}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{formatWeekday(item.date)}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{formatDateLong(item.date)}</td>
-              {renderAction && <td className={td}>{renderAction(item)}</td>}
+              <td data-label="Auction ID" className={td} style={{ color: '#C49228', fontWeight: 'bold' }}>{item.displayId}</td>
+              <td data-label="Association" className={td} style={{ color: '#1A1714' }}>{item.unionName} LTD</td>
+              <td data-label="Venue" className={td} style={{ color: '#1A1714' }}>{item.venue || dash}</td>
+              <td data-label="Day" className={td} style={{ color: '#1A1714' }}>{formatWeekday(item.date)}</td>
+              <td data-label="Date" className={td} style={{ color: '#1A1714' }}>{formatDateLong(item.date)}</td>
+              {renderAction && <td data-label="" className={td}>{renderAction(item)}</td>}
             </tr>
           ))}
         </tbody>
@@ -121,7 +121,7 @@ export function AuctionHistoryTable({ items, renderAction }: { items: Auction[];
   if (items.length === 0) return <Empty>No auction results yet.</Empty>
   return (
     <div className="overflow-x-auto">
-      <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+      <table className="w-full stack-table" style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ backgroundColor: '#1B3D2B', color: 'white' }}>
             <th className={th}>Auction ID</th>
@@ -138,19 +138,19 @@ export function AuctionHistoryTable({ items, renderAction }: { items: Auction[];
         <tbody>
           {items.map(auction => (
             <tr key={auction.id} style={{ borderBottom: '1px solid #E0D8CE' }}>
-              <td className={td} style={{ color: '#C49228', fontWeight: 'bold' }}>{auction.displayId}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{auction.unionName} LTD</td>
-              <td className={td} style={{ color: '#1A1714' }}>{tonnes(auction.soldTonnes)}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{price(auction.highestPrice)}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{price(auction.lowestPrice)}</td>
-              <td className={`${td} font-medium`} style={{ color: '#1B3D2B' }}>{price(auction.averagePrice)}</td>
-              <td className={td}>
+              <td data-label="Auction ID" className={td} style={{ color: '#C49228', fontWeight: 'bold' }}>{auction.displayId}</td>
+              <td data-label="Association" className={td} style={{ color: '#1A1714' }}>{auction.unionName} LTD</td>
+              <td data-label="Quantity Sold" className={td} style={{ color: '#1A1714' }}>{tonnes(auction.soldTonnes)}</td>
+              <td data-label="Highest" className={td} style={{ color: '#1A1714' }}>{price(auction.highestPrice)}</td>
+              <td data-label="Lowest" className={td} style={{ color: '#1A1714' }}>{price(auction.lowestPrice)}</td>
+              <td data-label="Average" className={`${td} font-medium`} style={{ color: '#1B3D2B' }}>{price(auction.averagePrice)}</td>
+              <td data-label="Status" className={td}>
                 <span className="px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap" style={{ backgroundColor: STATUS_COLOURS[auction.status], color: '#1B3D2B' }}>
                   {AUCTION_STATUS_LABELS[auction.status]}
                 </span>
               </td>
-              <td className={td} style={{ color: '#1A1714' }}>{formatDateShort(auction.date)}</td>
-              {renderAction && <td className={td}>{renderAction(auction)}</td>}
+              <td data-label="Date" className={td} style={{ color: '#1A1714' }}>{formatDateShort(auction.date)}</td>
+              {renderAction && <td data-label="" className={td}>{renderAction(auction)}</td>}
             </tr>
           ))}
         </tbody>
@@ -163,7 +163,7 @@ export function QuantitySoldTable({ items }: { items: UnionSales[] }) {
   if (items.length === 0) return <Empty>No sales recorded yet.</Empty>
   return (
     <div className="overflow-x-auto">
-      <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+      <table className="w-full stack-table" style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ backgroundColor: '#1B3D2B', color: 'white' }}>
             <th className={th}>Association</th>
@@ -178,13 +178,13 @@ export function QuantitySoldTable({ items }: { items: UnionSales[] }) {
         <tbody>
           {items.map(item => (
             <tr key={item.id} style={{ borderBottom: '1px solid #E0D8CE' }}>
-              <td className={`${td} font-semibold`} style={{ color: '#1B3D2B' }}>{item.unionName} LTD</td>
-              <td className={td} style={{ color: '#1A1714' }}>{formatNumber(item.volumeTonnes)}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{formatNumber(item.pricePerKg)}</td>
-              <td className={`${td} font-medium`} style={{ color: '#1B3D2B' }}>{formatNumber(item.soldTonnes)}</td>
-              <td className={`${td} font-medium`} style={{ color: '#C49228' }}>{formatNumber(item.totalValueTzs)}</td>
-              <td className={td} style={{ color: '#746C64' }}>{item.remainingTonnes === null ? dash : formatNumber(item.remainingTonnes)}</td>
-              <td className={td} style={{ color: '#1A1714' }}>{formatDateShort(item.saleDate)}</td>
+              <td data-label="Association" className={`${td} font-semibold`} style={{ color: '#1B3D2B' }}>{item.unionName} LTD</td>
+              <td data-label="Volume (MT)" className={td} style={{ color: '#1A1714' }}>{formatNumber(item.volumeTonnes)}</td>
+              <td data-label="Price (TZS/kg)" className={td} style={{ color: '#1A1714' }}>{formatNumber(item.pricePerKg)}</td>
+              <td data-label="Qty Sold (MT)" className={`${td} font-medium`} style={{ color: '#1B3D2B' }}>{formatNumber(item.soldTonnes)}</td>
+              <td data-label="Total Value (TZS)" className={`${td} font-medium`} style={{ color: '#C49228' }}>{formatNumber(item.totalValueTzs)}</td>
+              <td data-label="Remaining (MT)" className={td} style={{ color: '#746C64' }}>{item.remainingTonnes === null ? dash : formatNumber(item.remainingTonnes)}</td>
+              <td data-label="Day" className={td} style={{ color: '#1A1714' }}>{formatDateShort(item.saleDate)}</td>
             </tr>
           ))}
         </tbody>

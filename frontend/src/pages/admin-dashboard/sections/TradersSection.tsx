@@ -74,7 +74,7 @@ export default function TradersSection({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="text-2xl font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
           Registered Traders
         </h2>
@@ -118,7 +118,7 @@ export default function TradersSection({
       </div>
       <div className="bg-white rounded-xl shadow-sm overflow-hidden" style={{ border: '1px solid #E0D8CE' }}>
         <div className="overflow-x-auto">
-          <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+          <table className="w-full stack-table" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ backgroundColor: '#1B3D2B', color: 'white' }}>
                 <th className="px-6 py-3 text-left text-sm font-semibold">Business Name</th>
@@ -134,12 +134,12 @@ export default function TradersSection({
             <tbody>
               {shown.map(member => (
                 <tr key={member.memberId} style={{ borderBottom: '1px solid #E0D8CE' }}>
-                  <td className="px-6 py-4 text-sm font-semibold" style={{ color: '#1B3D2B' }}>{member.businessName}</td>
-                  <td className="px-6 py-4 text-sm" style={{ color: '#C49228', fontWeight: 'bold' }}>{member.memberId}</td>
-                  <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{member.contactPerson}</td>
-                  <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{member.phone}</td>
-                  <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{member.location}</td>
-                  <td className="px-6 py-4 text-sm">
+                  <td data-label="Business Name" className="px-6 py-4 text-sm font-semibold" style={{ color: '#1B3D2B' }}>{member.businessName}</td>
+                  <td data-label="Member ID" className="px-6 py-4 text-sm" style={{ color: '#C49228', fontWeight: 'bold' }}>{member.memberId}</td>
+                  <td data-label="Contact Person" className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{member.contactPerson}</td>
+                  <td data-label="Phone" className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{member.phone}</td>
+                  <td data-label="Location" className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>{member.location}</td>
+                  <td data-label="Status" className="px-6 py-4 text-sm">
                     <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: member.status === 'ACTIVE' ? '#C9E5D4' : member.status === 'BLOCKED' ? '#FEE2E2' : '#FAF0D4', color: '#1B3D2B' }}>
                       {member.status}
                     </span>
@@ -154,8 +154,8 @@ export default function TradersSection({
                       </span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{formatDateShort(member.joinDate)}</td>
-                  <td className="px-6 py-4 text-center">
+                  <td data-label="Join Date" className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{formatDateShort(member.joinDate)}</td>
+                  <td data-label="" className="px-6 py-4 text-center">
                     <button onClick={() => setOpenId(member.memberId)} className="text-xs px-3 py-1.5 rounded" style={{ backgroundColor: '#F4F4F4', color: '#1B3D2B' }}>
                       View
                     </button>

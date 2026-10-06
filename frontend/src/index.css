@@ -154,3 +154,61 @@ body {
               repeating-linear-gradient(90deg, #000 0px, #000 4px, transparent 4px, transparent 8px);
   background-color: white;
 }
+
+/* ─── Tables on phones: each row becomes a card ───
+   Add `stack-table` to a <table> and `data-label="Column"` to each <td>. Below md, the heading row is
+   hidden and every cell shows its column name beside the value; the first cell is the card's title.
+   An empty data-label (action buttons) shows the cell on its own, right-aligned. */
+@media (max-width: 767px) {
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+    width: 100%;
+  }
+  .stack-table tr {
+    padding: 14px 16px;
+  }
+  .stack-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 0 !important;
+    text-align: right !important;
+    overflow-wrap: anywhere;
+  }
+  .stack-table td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #746c64;
+    text-align: left;
+  }
+  .stack-table td[data-label='']::before,
+  .stack-table td:not([data-label])::before {
+    content: none;
+  }
+  .stack-table td[data-label=''] {
+    justify-content: flex-end;
+    padding-top: 8px !important;
+  }
+  .stack-table td:first-child {
+    font-size: 15px;
+    font-weight: 600;
+    justify-content: flex-start;
+    text-align: left !important;
+  }
+  .stack-table td:first-child::before {
+    content: none;
+  }
+}

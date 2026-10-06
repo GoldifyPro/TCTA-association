@@ -46,7 +46,7 @@ export default function UsersSection() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="text-2xl font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
           User Management
         </h2>
@@ -64,7 +64,7 @@ export default function UsersSection() {
       <ResourceStatus state={state} onRetry={state.reload}>
         {users => (
           <div className="overflow-x-auto">
-            <table className="w-full" style={{ borderCollapse: 'collapse' }}>
+            <table className="w-full stack-table" style={{ borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ backgroundColor: '#1B3D2B', color: 'white' }}>
                   <th className="px-6 py-3 text-left text-sm font-semibold">Name</th>
@@ -77,13 +77,13 @@ export default function UsersSection() {
               <tbody>
                 {users.map(user => (
                   <tr key={user.id} style={{ borderBottom: '1px solid #E0D8CE' }}>
-                    <td className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>
+                    <td data-label="Name" className="px-6 py-4 text-sm" style={{ color: '#1A1714' }}>
                       {user.name}
                       {user.isYou && <span className="text-xs ml-2" style={{ color: '#746C64' }}>(you)</span>}
                     </td>
-                    <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{user.email}</td>
-                    <td className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{STAFF_ROLE_LABELS[user.staffRole]}</td>
-                    <td className="px-6 py-4 text-sm">
+                    <td data-label="Email" className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{user.email}</td>
+                    <td data-label="Role" className="px-6 py-4 text-sm" style={{ color: '#746C64' }}>{STAFF_ROLE_LABELS[user.staffRole]}</td>
+                    <td data-label="Status" className="px-6 py-4 text-sm">
                       <span
                         className="px-3 py-1 rounded-full text-xs font-semibold"
                         style={{ backgroundColor: user.status === 'ACTIVE' ? '#C9E5D4' : '#FEE2E2', color: '#1B3D2B' }}
@@ -91,7 +91,7 @@ export default function UsersSection() {
                         {STAFF_STATUS_LABELS[user.status]}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-center whitespace-nowrap">
+                    <td data-label="" className="px-6 py-4 text-center whitespace-nowrap">
                       <button
                         onClick={() => setEditing(user)}
                         aria-label={`Edit ${user.name}`}
