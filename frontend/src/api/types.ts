@@ -21,8 +21,8 @@ export interface AuthUser {
 /** Response of `POST /api/auth/login/` with body `{ email, password }`. */
 export interface Session {
   user: AuthUser
+  /** Short-lived; kept in the tab's memory. The refresh token is an httpOnly cookie the page never sees. */
   accessToken: string
-  refreshToken: string
 }
 
 // ── Traders ──────────────────────────────────────────────

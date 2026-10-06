@@ -138,10 +138,8 @@ class TestBlocking:
 
 class TestResetPassword:
     def test_gives_a_temporary_password_once_and_signs_the_member_out(self, api_client, admin, trader):
-        old_session = api_client.post(
-            "/api/auth/login/", {"email": trader.user.email, "password": "Korosho-2026!"}, format="json"
-        ).json()
-        api_client.force_authenticate(admin)
+        api_client.post("/api/auth/login/", {"email": trader.user.email, "password": "Korosho-2026!"}, format="json")
+        api_client.force_authenticate(admin)  # the member's refresh cookie stays in this client
 
         response = api_client.post(url(trader, "reset-password/"))
 
@@ -150,9 +148,7 @@ class TestResetPassword:
         trader.user.refresh_from_db()
         assert trader.user.check_password(password)
         assert trader.user.must_change_password
-        refreshed = api_client.post(
-            "/api/auth/refresh/", {"refresh_token": old_session["refresh_token"]}, format="json"
-        )
+        refreshed = api_client.post("/api/auth/refresh/", HTTP_X_TCTA_CLIENT="web")
         assert refreshed.status_code == 401
         assert trader.events.get().field == "PASSWORD"
 

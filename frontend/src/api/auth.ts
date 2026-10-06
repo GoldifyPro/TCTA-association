@@ -15,10 +15,10 @@ export async function login(email: string, password: string): Promise<Session> {
   }
 }
 
-/** Asks the backend to invalidate the refresh token. Best effort: local sign-out happens regardless. */
-export function logout(refreshToken: string): void {
+/** Asks the backend to end the session and remove its cookie. Best effort: local sign-out happens regardless. */
+export function logout(): void {
   if (!isLive('auth')) return
-  apiRequest('/auth/logout/', { method: 'POST', body: { refreshToken } }).catch(() => {})
+  apiRequest('/auth/logout/', { method: 'POST', auth: false }).catch(() => {})
 }
 
 /** Replaces the signed-in user's password; returns the updated user (no longer `mustChangePassword`). */

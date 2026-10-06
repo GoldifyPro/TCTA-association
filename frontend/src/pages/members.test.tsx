@@ -130,7 +130,6 @@ describe('member passwords', () => {
     saveSession({
       user: { email: 'member@example.com', name: 'Coastal Cashew Traders Ltd', role: 'MEMBER', mustChangePassword: true },
       accessToken: 'a',
-      refreshToken: 'r',
     })
 
   const fill = (current: string, next: string, confirm = next) => {

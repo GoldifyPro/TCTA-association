@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../config'
-import { clearSession, loadSession, saveSession } from '../auth/session'
+import { clearSession, getAccessToken, loadSession, setAccessToken } from '../auth/session'
 import { camelizeKeys, snakeizeKeys } from './case'
 
 export class ApiError extends Error {
@@ -22,17 +22,22 @@ export interface RequestOptions {
   signal?: AbortSignal
 }
 
-async function send(path: string, { method = 'GET', body, signal }: RequestOptions, token?: string) {
+async function send(path: string, { method = 'GET', body, signal }: RequestOptions, token?: string | null) {
   const isForm = body instanceof FormData
   const headers: Record<string, string> = { Accept: 'application/json' }
   // FormData sets its own multipart Content-Type with the boundary.
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  // Sign-in calls carry the httpOnly refresh cookie, and the header the server asks for so another site
+  // can't make them on the user's behalf.
+  const signIn = path.startsWith('/auth/')
+  if (signIn) headers['X-TCTA-Client'] = 'web'
   try {
     return await fetch(`${API_BASE_URL}/api${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(snakeizeKeys(body)),
+      credentials: signIn ? 'include' : 'same-origin',
       signal,
     })
   } catch (err) {
@@ -82,17 +87,30 @@ async function parse<T>(response: Response): Promise<T> {
 }
 
 let refreshInFlight: Promise<string | null> | null = null
+/** How long to wait before trying the refresh cookie again (another tab may have just replaced it). */
+export const REFRESH_RETRY_MS = 400
 
-/** Exchanges the refresh token for a new access token; clears the session if that fails. */
+async function requestAccessToken(): Promise<string> {
+  const { accessToken } = await parse<{ accessToken: string }>(await send('/auth/refresh/', { method: 'POST' }))
+  return accessToken
+}
+
+/** A new access token from the refresh cookie; clears the session if the cookie no longer works. */
 function refreshAccessToken(): Promise<string | null> {
   refreshInFlight ??= (async () => {
-    const session = loadSession()
-    if (!session) return null
+    if (!loadSession()) return null
     try {
-      const response = await send('/auth/refresh/', { method: 'POST', body: { refreshToken: session.refreshToken } })
-      const tokens = await parse<{ accessToken: string; refreshToken?: string }>(response)
-      saveSession({ ...session, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken ?? session.refreshToken })
-      return tokens.accessToken
+      let token: string
+      try {
+        token = await requestAccessToken()
+      } catch (err) {
+        // Two tabs refreshing at once: the one that lost the race retries with the cookie the other one got.
+        if (!(err instanceof ApiError) || err.status !== 401) throw err
+        await new Promise(resolve => setTimeout(resolve, REFRESH_RETRY_MS))
+        token = await requestAccessToken()
+      }
+      setAccessToken(token)
+      return token
     } catch {
       clearSession()
       return null
@@ -104,12 +122,13 @@ function refreshAccessToken(): Promise<string | null> {
 }
 
 async function sendWithAuth(path: string, options: RequestOptions): Promise<Response> {
-  const useAuth = options.auth ?? true
-  const session = useAuth ? loadSession() : null
-  let response = await send(path, options, session?.accessToken)
-  if (response.status === 401 && session) {
-    const token = await refreshAccessToken()
-    if (token) response = await send(path, options, token)
+  const signedIn = (options.auth ?? true) && loadSession() !== null
+  // After a reload this tab has no access token yet: get one before the first request.
+  const token = signedIn ? (getAccessToken() ?? (await refreshAccessToken())) : null
+  let response = await send(path, options, token)
+  if (response.status === 401 && signedIn) {
+    const renewed = await refreshAccessToken()
+    if (renewed) response = await send(path, options, renewed)
   }
   return response
 }

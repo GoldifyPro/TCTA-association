@@ -222,6 +222,7 @@ Production settings are `config.settings.production` (`wsgi.py` uses them by def
 | `SECURE_SSL_REDIRECT` | no | `True` by default; set `False` only if your proxy already forces HTTPS and redirects loop |
 | `SECURE_HSTS_SECONDS` | no | 30 days by default. Start lower (e.g. `3600`) until HTTPS is confirmed working |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | no | `30`, `7`: members stay signed in until they haven't used the system for 7 days |
+| `REFRESH_COOKIE_SECURE`, `REFRESH_COOKIE_SAMESITE` | no | `True`, `Lax`. Sign-in uses an httpOnly cookie. `Lax` works for one address and for `tcta.co.tz` + `api.tcta.co.tz`; only a website and API on **different domains** need `None` |
 | `STAFF_SESSION_HOURS` | no | `2`: the server ends a staff session unused for this long. (The admin dashboard itself signs staff out after 30 minutes without activity, with a one-minute warning.) |
 | `LOGIN_THROTTLE_RATE`, `APPLICATION_THROTTLE_RATE`, `CONTACT_THROTTLE_RATE`, `PASSWORD_RESET_THROTTLE_RATE` | no | `10/min`, `10/hour`, `5/hour`, `5/hour` (per IP) |
 | `LOG_LEVEL` | no | `INFO` |

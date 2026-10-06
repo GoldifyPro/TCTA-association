@@ -24,10 +24,6 @@ class LoginSerializer(serializers.Serializer):
         return value.strip().lower()
 
 
-class RefreshTokenSerializer(serializers.Serializer):
-    refresh_token = serializers.CharField()
-
-
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

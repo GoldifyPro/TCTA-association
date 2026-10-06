@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiList, apiRequest } from './client'
 import { camelizeKeys, snakeizeKeys } from './case'
-import { loadSession, saveSession, subscribeToSession } from '../auth/session'
+import { getAccessToken, loadSession, saveSession, subscribeToSession } from '../auth/session'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -9,7 +9,6 @@ const json = (body: unknown, status = 200) =>
 const session = {
   user: { email: 'member@example.com', name: 'Member', role: 'MEMBER' as const },
   accessToken: 'old-access',
-  refreshToken: 'refresh-1',
 }
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -57,7 +56,7 @@ describe('apiRequest', () => {
     expect(requestOf(0).headers.Authorization).toBeUndefined()
   })
 
-  it('refreshes an expired access token once and retries the request', async () => {
+  it('refreshes an expired access token with the cookie once and retries the request', async () => {
     saveSession(session)
     fetchMock
       .mockResolvedValueOnce(json({ detail: 'Token expired' }, 401))
@@ -66,12 +65,53 @@ describe('apiRequest', () => {
 
     const result = await apiRequest('/traders/')
 
-    expect(requestOf(1).url).toBe('/api/auth/refresh/')
-    expect(requestOf(1).init.body).toBe(JSON.stringify({ refresh_token: 'refresh-1' }))
+    const refresh = requestOf(1)
+    expect(refresh.url).toBe('/api/auth/refresh/')
+    expect(refresh.init.body).toBeUndefined() // the refresh token travels only in the httpOnly cookie
+    expect(refresh.init.credentials).toBe('include')
+    expect(refresh.headers['X-TCTA-Client']).toBe('web')
     expect(requestOf(2).headers.Authorization).toBe('Bearer new-access')
     expect(result).toEqual([{ memberId: 'M-1' }])
-    expect(loadSession()?.accessToken).toBe('new-access')
-    expect(loadSession()?.refreshToken).toBe('refresh-1')
+    expect(getAccessToken()).toBe('new-access')
+  })
+
+  it('keeps no token in storage, only who is signed in', () => {
+    saveSession(session)
+    expect(localStorage.getItem('tcta.session')).toBe(JSON.stringify({ user: session.user }))
+  })
+
+  it('forgets tokens stored by the old version', () => {
+    localStorage.setItem('tcta.session', JSON.stringify({ ...session, refreshToken: 'stolen-if-left' }))
+    expect(loadSession()).toEqual({ user: session.user })
+    expect(localStorage.getItem('tcta.session')).not.toContain('Token')
+  })
+
+  it('gets an access token from the cookie first after a reload', async () => {
+    localStorage.setItem('tcta.session', JSON.stringify({ user: session.user }))
+    fetchMock.mockResolvedValueOnce(json({ access_token: 'fresh' })).mockResolvedValueOnce(json([]))
+
+    await apiRequest('/traders/')
+
+    expect(requestOf(0).url).toBe('/api/auth/refresh/')
+    expect(requestOf(1).headers.Authorization).toBe('Bearer fresh')
+  })
+
+  it('tries the cookie again when another tab has just replaced it', async () => {
+    vi.useFakeTimers()
+    saveSession(session)
+    fetchMock
+      .mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(json({ detail: 'Token is blacklisted' }, 401))
+      .mockResolvedValueOnce(json({ access_token: 'after-retry' }))
+      .mockResolvedValueOnce(json([]))
+
+    const request = apiRequest('/traders/')
+    await vi.advanceTimersByTimeAsync(1000)
+    await request
+
+    expect(requestOf(3).headers.Authorization).toBe('Bearer after-retry')
+    expect(loadSession()).not.toBeNull()
+    vi.useRealTimers()
   })
 
   it('shares one refresh between concurrent requests', async () => {
@@ -88,15 +128,20 @@ describe('apiRequest', () => {
     expect(refreshCalls).toHaveLength(1)
   })
 
-  it('signs the user out when the refresh token is rejected', async () => {
+  it('signs the user out when the refresh cookie no longer works', async () => {
+    vi.useFakeTimers()
     saveSession(session)
     const listener = vi.fn()
     const unsubscribe = subscribeToSession(listener)
     fetchMock
       .mockResolvedValueOnce(json({}, 401))
       .mockResolvedValueOnce(json({ detail: 'Token is invalid' }, 401))
+      .mockResolvedValueOnce(json({ detail: 'Token is invalid' }, 401))
 
-    await expect(apiRequest('/traders/')).rejects.toMatchObject({ status: 401 })
+    const request = expect(apiRequest('/traders/')).rejects.toMatchObject({ status: 401 })
+    await vi.advanceTimersByTimeAsync(1000)
+    await request
+    vi.useRealTimers()
     expect(loadSession()).toBeNull()
     expect(listener).toHaveBeenLastCalledWith(null)
     unsubscribe()

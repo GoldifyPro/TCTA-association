@@ -74,7 +74,6 @@ describe('backend mode', () => {
       .mockResolvedValueOnce(json({
         user: { email: 'a@b.tz', name: 'A', role: 'MEMBER' },
         access_token: 'acc',
-        refresh_token: 'ref',
       }))
       .mockResolvedValueOnce(json({ detail: 'No active account found with the given credentials' }, 401))
 

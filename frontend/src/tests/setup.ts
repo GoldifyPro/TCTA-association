@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest'
 import { cleanup, configure } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+import { setAccessToken } from '../auth/session'
 
 // findBy*/waitFor wait up to 5s (default 1s): the lazy-loaded dashboards can take longer on a busy machine.
 configure({ asyncUtilTimeout: 5000 })
@@ -8,6 +9,7 @@ configure({ asyncUtilTimeout: 5000 })
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  setAccessToken(null)
 })
 
 Object.defineProperty(window, 'matchMedia', {

@@ -3,6 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from corsheaders.defaults import default_headers as default_cors_headers
 from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -161,6 +162,19 @@ SIMPLE_JWT = {
     "SIGNING_KEY": SECRET_KEY,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# The refresh token lives in an httpOnly cookie that only the sign-in endpoints receive (page scripts can't
+# read it); the website sends it with `credentials: 'include'`, so CORS must allow credentials.
+REFRESH_COOKIE_NAME = "tcta_refresh"
+REFRESH_COOKIE_PATH = "/api/auth/"
+REFRESH_COOKIE_SECURE = config("REFRESH_COOKIE_SECURE", default=False, cast=bool)
+# Lax works when the website and API share a site (tcta.co.tz and api.tcta.co.tz, or one address).
+# Use None (with Secure) only if they are on different domains.
+REFRESH_COOKIE_SAMESITE = config("REFRESH_COOKIE_SAMESITE", default="Lax")
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_cors_headers, "x-tcta-client")
+# Sent by the website on refresh/logout; a form on another site cannot add it (CSRF protection).
+CLIENT_HEADER = "X-TCTA-Client"
 
 CORS_ALLOWED_ORIGINS = config(
     "CORS_ALLOWED_ORIGINS",

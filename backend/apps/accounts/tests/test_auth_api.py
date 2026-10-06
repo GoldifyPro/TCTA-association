@@ -17,6 +17,11 @@ def login(client, email, password=DEFAULT_PASSWORD):
     return client.post(LOGIN, {"email": email, "password": password}, format="json")
 
 
+def refresh(client, **headers):
+    """The website's refresh call: the cookie goes automatically, plus its header."""
+    return client.post(REFRESH, HTTP_X_TCTA_CLIENT="web", **headers)
+
+
 class TestLogin:
     def test_returns_the_session_shape_the_frontend_expects(self, api_client):
         user = UserFactory(email="member@example.com", first_name="Asha", last_name="Juma")
@@ -25,7 +30,10 @@ class TestLogin:
 
         assert response.status_code == 200
         body = response.json()
-        assert set(body) == {"user", "access_token", "refresh_token"}
+        assert set(body) == {"user", "access_token"}  # the refresh token is only in the cookie
+        cookie = response.cookies["tcta_refresh"]
+        assert cookie["httponly"] and cookie["path"] == "/api/auth/" and cookie["samesite"] == "Lax"
+        assert int(cookie["max-age"]) > 6 * 24 * 3600
         assert body["user"] == {
             "email": "member@example.com",
             "name": "Asha Juma",
@@ -98,36 +106,55 @@ class TestLogin:
 
 
 class TestRefresh:
-    def test_rotates_tokens_and_blacklists_the_old_refresh_token(self, api_client):
+    def test_rotates_the_cookie_and_blacklists_the_old_token(self, api_client):
         UserFactory(email="member@example.com")
-        old_refresh = login(api_client, "member@example.com").json()["refresh_token"]
+        old = login(api_client, "member@example.com").cookies["tcta_refresh"].value
 
-        response = api_client.post(REFRESH, {"refresh_token": old_refresh}, format="json")
+        response = refresh(api_client)
 
         assert response.status_code == 200
-        body = response.json()
-        assert set(body) == {"access_token", "refresh_token"}
-        assert body["refresh_token"] != old_refresh
-        reused = api_client.post(REFRESH, {"refresh_token": old_refresh}, format="json")
+        assert set(response.json()) == {"access_token"}
+        new = response.cookies["tcta_refresh"].value
+        assert new and new != old
+        api_client.cookies["tcta_refresh"] = old
+        reused = refresh(api_client)
         assert reused.status_code == 401
+        assert reused.cookies["tcta_refresh"].value == ""  # the browser drops the cookie
 
-    def test_rejects_an_invalid_token(self, api_client):
-        response = api_client.post(REFRESH, {"refresh_token": "garbage"}, format="json")
+    def test_rejects_a_missing_or_invalid_cookie(self, api_client):
+        assert refresh(api_client).status_code == 401
+        api_client.cookies["tcta_refresh"] = "garbage"
+        response = refresh(api_client)
         assert response.status_code == 401
         assert "detail" in response.json()
 
-    def test_requires_the_token(self, api_client):
-        assert api_client.post(REFRESH, {}, format="json").status_code == 400
+    def test_needs_the_website_header(self, api_client):
+        UserFactory(email="member@example.com")
+        login(api_client, "member@example.com")
+        assert api_client.post(REFRESH).status_code == 403  # e.g. a form on another site
+        assert refresh(api_client).status_code == 200
+
+    def test_ignores_a_token_in_the_body(self, api_client):
+        UserFactory(email="member@example.com")
+        login(api_client, "member@example.com")
+        token = api_client.cookies["tcta_refresh"].value
+        api_client.cookies.clear()
+        response = api_client.post(REFRESH, {"refresh_token": token}, format="json", HTTP_X_TCTA_CLIENT="web")
+        assert response.status_code == 401
 
 
 class TestLogout:
-    def test_invalidates_the_refresh_token(self, api_client):
+    def test_invalidates_the_token_and_removes_the_cookie(self, api_client):
         UserFactory(email="member@example.com")
-        refresh = login(api_client, "member@example.com").json()["refresh_token"]
+        token = login(api_client, "member@example.com").cookies["tcta_refresh"].value
 
-        assert api_client.post(LOGOUT, {"refresh_token": refresh}, format="json").status_code == 204
-        assert api_client.post(REFRESH, {"refresh_token": refresh}, format="json").status_code == 401
+        response = api_client.post(LOGOUT, HTTP_X_TCTA_CLIENT="web")
+        assert response.status_code == 204
+        assert response.cookies["tcta_refresh"].value == ""
+        api_client.cookies["tcta_refresh"] = token
+        assert refresh(api_client).status_code == 401
 
-    @pytest.mark.parametrize("body", [{"refresh_token": "garbage"}, {}])
-    def test_always_answers_204(self, api_client, body):
-        assert api_client.post(LOGOUT, body, format="json").status_code == 204
+    def test_always_answers_204(self, api_client):
+        assert api_client.post(LOGOUT).status_code == 204
+        api_client.cookies["tcta_refresh"] = "garbage"
+        assert api_client.post(LOGOUT, HTTP_X_TCTA_CLIENT="web").status_code == 204

@@ -15,7 +15,6 @@ export async function mockLogin(email: string, password: string): Promise<Sessio
       ? { email, name: DEMO_ADMIN.name, role: 'ADMIN' }
       : { email, name: 'Coastal Cashew Traders Ltd', role: 'MEMBER' },
     accessToken: 'mock-access-token',
-    refreshToken: 'mock-refresh-token',
   }
 }
 

@@ -1,11 +1,14 @@
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -23,11 +26,38 @@ from .serializers import (
     LoginSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
-    RefreshTokenSerializer,
 )
 from .tokens import SessionRefreshSerializer, SessionRefreshToken
 
 INVALID_CREDENTIALS = {"detail": "Invalid email or password"}
+SESSION_ENDED = {"detail": "Session expired. Please log in again."}
+
+
+def with_refresh_cookie(response: Response, refresh) -> Response:
+    """Puts the refresh token in an httpOnly cookie, sent only to the sign-in endpoints, for as long as it lasts."""
+    response.set_cookie(
+        settings.REFRESH_COOKIE_NAME,
+        str(refresh),
+        max_age=max(int(refresh["exp"] - timezone.now().timestamp()), 0),
+        path=settings.REFRESH_COOKIE_PATH,
+        secure=settings.REFRESH_COOKIE_SECURE,
+        httponly=True,
+        samesite=settings.REFRESH_COOKIE_SAMESITE,
+    )
+    return response
+
+
+def without_refresh_cookie(response: Response) -> Response:
+    response.delete_cookie(
+        settings.REFRESH_COOKIE_NAME, path=settings.REFRESH_COOKIE_PATH, samesite=settings.REFRESH_COOKIE_SAMESITE
+    )
+    return response
+
+
+def from_the_website(request) -> bool:
+    """Refresh and logout use the cookie, so they also need the website's header, which another site's form
+    can't send (and another site's script can't add without CORS allowing it)."""
+    return request.headers.get(settings.CLIENT_HEADER) == "web"
 
 
 class PublicTokenView(APIView):
@@ -57,13 +87,8 @@ class LoginView(PublicTokenView):
 
         refresh = SessionRefreshToken.for_user(user)
         update_last_login(None, user)
-        return Response(
-            {
-                "user": AuthUserSerializer(user).data,
-                "access_token": str(refresh.access_token),
-                "refresh_token": str(refresh),
-            }
-        )
+        body = {"user": AuthUserSerializer(user).data, "access_token": str(refresh.access_token)}
+        return with_refresh_cookie(Response(body), refresh)
 
 
 class RefreshView(PublicTokenView):
@@ -71,35 +96,34 @@ class RefreshView(PublicTokenView):
     throttle_scope = "token_refresh"
 
     def post(self, request):
-        serializer = RefreshTokenSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        token = serializer.validated_data["refresh_token"]
-
+        """A new access token from the refresh cookie; the cookie is replaced (rotation)."""
+        if not from_the_website(request):
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        token = request.COOKIES.get(settings.REFRESH_COOKIE_NAME, "")
         refresh = SessionRefreshSerializer(data={"refresh": token})
         try:
             refresh.is_valid(raise_exception=True)
-        except TokenError:
-            return Response({"detail": "Session expired. Please log in again."}, status=status.HTTP_401_UNAUTHORIZED)
+        except (TokenError, ValidationError):
+            return without_refresh_cookie(Response(SESSION_ENDED, status=status.HTTP_401_UNAUTHORIZED))
 
         tokens = refresh.validated_data
         user = User.objects.filter(pk=AccessToken(tokens["access"])["user_id"]).first()
         if user is None or (reason := user.access_blocked_reason):
-            detail = reason if user else "Session expired. Please log in again."
-            return Response({"detail": detail}, status=status.HTTP_401_UNAUTHORIZED)
-        return Response({"access_token": tokens["access"], "refresh_token": tokens.get("refresh", token)})
+            ended = Response({"detail": reason} if user else SESSION_ENDED, status=status.HTTP_401_UNAUTHORIZED)
+            return without_refresh_cookie(ended)
+        return with_refresh_cookie(Response({"access_token": tokens["access"]}), RefreshToken(tokens["refresh"]))
 
 
 class LogoutView(PublicTokenView):
-    """Blacklists the refresh token. Always 204 so the response reveals nothing about the token."""
+    """Blacklists the refresh cookie's token and removes the cookie. Always 204: it reveals nothing about the token."""
 
     def post(self, request):
-        serializer = RefreshTokenSerializer(data=request.data)
-        if serializer.is_valid():
+        if from_the_website(request) and (token := request.COOKIES.get(settings.REFRESH_COOKIE_NAME)):
             try:
-                RefreshToken(serializer.validated_data["refresh_token"]).blacklist()
+                RefreshToken(token).blacklist()
             except TokenError:
                 pass
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return without_refresh_cookie(Response(status=status.HTTP_204_NO_CONTENT))
 
 
 class ChangePasswordView(APIView):

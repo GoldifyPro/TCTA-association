@@ -16,6 +16,5 @@ export function signInAs(role: UserRole, email = role === 'ADMIN' ? 'admin@tcta.
   saveSession({
     user: { email, name: role === 'ADMIN' ? 'TCTA Admin' : 'Coastal Cashew Traders Ltd', role },
     accessToken: 'test-access',
-    refreshToken: 'test-refresh',
   })
 }

@@ -47,7 +47,7 @@ class TestSuspendedAndInactiveMembers:
         assert response.json()["detail"] == "Your membership is suspended. Please contact TCTA."
 
         api_client.credentials()
-        assert api_client.post(REFRESH, {"refresh_token": tokens["refresh_token"]}, format="json").status_code == 401
+        assert api_client.post(REFRESH, HTTP_X_TCTA_CLIENT="web").status_code == 401  # the login cookie no longer works
 
     def test_active_members_and_admins_are_not_blocked(self, api_client):
         assert login(api_client, TraderFactory(status="ACTIVE").user).status_code == 200

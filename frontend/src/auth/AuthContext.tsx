@@ -17,8 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
-    const session = loadSession()
-    if (session) logoutRequest(session.refreshToken)
+    if (loadSession()) logoutRequest()
     clearSession()
   }, [])
 
