@@ -134,7 +134,8 @@ export default function ApplicationStatus() {
               <Banner tone="green" title="Application Submitted Successfully">
                 <p>
                   Your TCTA membership application has been received. Keep your application number
-                  ({info.applicationId}) to check its progress here.
+                  ({info.applicationId}) to check its progress here. You can come back any time through
+                  Check Application Status in the website footer or on the member Login page.
                 </p>
               </Banner>
             )}

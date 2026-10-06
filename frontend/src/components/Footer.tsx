@@ -13,6 +13,7 @@ const quickLinks: { label: string; page: Page }[] = [
 
 const memberLinks: { label: string; page: Page }[] = [
   { label: 'Become a Member', page: 'register' },
+  { label: 'Check Application Status', page: 'app-status' },
   { label: 'Member Login', page: 'dashboard' },
   { label: 'Verify Certificate', page: 'verify' },
 ]

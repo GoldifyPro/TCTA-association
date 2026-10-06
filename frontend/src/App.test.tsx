@@ -60,6 +60,23 @@ describe('App routing', () => {
     expect(currentPath()).toBe('/events')
   })
 
+  it('points applicants to their application status from the footer', async () => {
+    renderAt('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Check Application Status' }))
+    await waitFor(() => expect(currentPath()).toBe('/application-status'))
+  })
+
+  it.each([['/membership'], ['/dashboard']])('links to the application status from %s', async path => {
+    renderAt(path)
+    fireEvent.click(screen.getByRole('button', { name: 'Check your application status' }))
+    await waitFor(() => expect(currentPath()).toBe('/application-status'))
+  })
+
+  it('does not show the applicant link on the staff login', () => {
+    renderAt('/admin')
+    expect(screen.queryByRole('button', { name: 'Check your application status' })).not.toBeInTheDocument()
+  })
+
   it('updates the URL when navigating from the navbar', async () => {
     renderAt('/')
     await userEvent.click(screen.getAllByRole('button', { name: 'About' })[0])

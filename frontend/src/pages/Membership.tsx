@@ -109,6 +109,12 @@ export default function Membership() {
           >
             Start Registration
           </button>
+          <p className="text-sm mt-4" style={{ color: '#7FA891' }}>
+            Already applied?{' '}
+            <button onClick={() => navigate('app-status')} className="font-semibold underline" style={{ color: '#C9E5D4' }}>
+              Check your application status
+            </button>
+          </p>
         </div>
       </div>
 

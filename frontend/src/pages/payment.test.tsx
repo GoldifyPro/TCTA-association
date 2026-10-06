@@ -32,7 +32,7 @@ describe('paying after approval', () => {
   it('sends visitors without an approved application to the status check first', async () => {
     await renderAt('/payment')
     expect(screen.getByText(/Payment opens once TCTA has approved your application/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Check Application Status' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Check Application Status' })).toHaveLength(2) // the page's own, and the footer's
   })
 
   it('shows the fees, where to pay and the reference to use', async () => {

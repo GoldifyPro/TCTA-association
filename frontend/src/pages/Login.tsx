@@ -3,9 +3,12 @@ import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { isLive } from '../config'
 import { DEMO_LOGIN_HINT } from '../mocks/auth'
+import { useNav } from '../navigation'
 
-export default function Login() {
+/** `forMembers`: the member portal's login, which also points applicants to their application status. */
+export default function Login({ forMembers = false }: { forMembers?: boolean }) {
   const { login } = useAuth()
+  const navigate = useNav()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -96,6 +99,15 @@ export default function Login() {
               Login
             </button>
           </form>
+
+          {forMembers && (
+            <p className="text-sm text-center mt-6" style={{ color: '#746C64' }}>
+              Applied but not a member yet?{' '}
+              <button onClick={() => navigate('app-status')} className="font-semibold underline" style={{ color: '#1B3D2B' }}>
+                Check your application status
+              </button>
+            </p>
+          )}
 
           {!isLive('auth') && DEMO_LOGIN_HINT && (
             <p className="text-xs text-center mt-6" style={{ color: '#746C64' }}>

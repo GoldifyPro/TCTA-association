@@ -13,7 +13,7 @@ const HOME_BY_ROLE: Record<UserRole, string> = {
 /** Shows the login form in place when signed out, and sends users with another role to their own dashboard. */
 export default function RequireRole({ role, children }: { role: UserRole; children: ReactNode }) {
   const { user } = useAuth()
-  if (!user) return <Login />
+  if (!user) return <Login forMembers={role === 'MEMBER'} />
   if (user.role !== role) return <Navigate to={HOME_BY_ROLE[user.role]} replace />
   return children
 }
