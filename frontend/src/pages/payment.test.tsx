@@ -70,10 +70,10 @@ describe('admin confirming the payment', () => {
   async function openApplication() {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Document Verification/)
+    click(/^Membership Applications/)
     fireEvent.click(screen.getByRole('button', { name: /^Payment to Confirm \(1\)/ }))
-    const card = screen.getByText('Coastal Cashew Traders').closest('div.rounded-lg') as HTMLElement
-    fireEvent.click(within(card).getByRole('button', { name: 'View' }))
+    const card = screen.getByText('Coastal Cashew Traders').closest('article') as HTMLElement
+    fireEvent.click(within(card).getByRole('button', { name: 'Review' }))
     return screen.findByRole('dialog')
   }
 

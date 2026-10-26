@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../../api/client'
-import { approveApplication, checkDocument, getApplication, openApplicationFile, rejectApplication } from '../../api/applications'
+import { approveApplication, checkDocument, getApplication, rejectApplication } from '../../api/applications'
 import { activateApplication, reviewReceipt } from '../../api/payments'
-import type { ApplicationDetail, ApplicationEvent } from '../../api/types'
+import type { ApplicationDetail, ApplicationDocument, ApplicationEvent } from '../../api/types'
 import { formatFileSize } from '../../lib/files'
 import {
   APPLICATION_DOCUMENT_LABELS,
   APPLICATION_STATUS_LABELS,
+  formatDateShort,
   formatDateTime,
   formatTzs,
 } from '../../lib/format'
+import { CheckIcon } from '../../components/Icons'
 import Modal from '../../components/Modal'
+import FileView from './FileView'
+import HistoryButton from './HistoryButton'
+import HistoryView from './HistoryView'
+import type { HistoryItem } from './HistoryView'
 import ReceiptRow from './ReceiptRow'
 
 const labelStyle = { color: '#746C64' }
@@ -27,14 +33,54 @@ const ACTIONS: Record<ApplicationEvent['action'], string> = {
   ACTIVATED: 'Membership activated',
 }
 
+const HISTORY_FILTERS = [
+  { key: 'documents', label: 'Documents' },
+  { key: 'payment', label: 'Payment' },
+  { key: 'decisions', label: 'Decisions' },
+]
+const ACTION_KINDS: Record<ApplicationEvent['action'], string> = {
+  SUBMITTED: 'decisions',
+  DOCUMENT_CHECKED: 'documents',
+  DOCUMENT_UNCHECKED: 'documents',
+  APPROVED: 'decisions',
+  REJECTED: 'decisions',
+  RECEIPT_SUBMITTED: 'payment',
+  RECEIPT_CONFIRMED: 'payment',
+  RECEIPT_REJECTED: 'payment',
+  ACTIVATED: 'decisions',
+}
+
+const historyItem = (event: ApplicationEvent): HistoryItem => ({
+  at: event.at,
+  author: event.author,
+  fromOutside: event.author === 'Applicant',
+  kinds: [ACTION_KINDS[event.action]],
+  content: (
+    <>
+      {ACTIONS[event.action]}
+      {event.note && <> — {event.note}</>}
+    </>
+  ),
+})
+
 function Heading({ children }: { children: React.ReactNode }) {
   return <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{children}</h3>
+}
+
+/** "by Amina Said on 27 Oct 2026" (one person) or "by Amina Said and Juma Ali": who checked the documents. */
+function checkedBySummary(documents: ApplicationDocument[]): string {
+  const checked = documents.filter(doc => doc.checkedAt)
+  const names = [...new Set(checked.map(doc => doc.checkedBy).filter((name): name is string => !!name))]
+  if (names.length === 0) return ''
+  if (names.length > 1) return ` by ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  const latest = checked.map(doc => doc.checkedAt!).sort().pop()!
+  return ` by ${names[0]} on ${formatDateShort(latest.slice(0, 10))}`
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <span className="text-xs" style={labelStyle}>{label}:</span>
+      <span className="text-xs" style={labelStyle}>{label}</span>
       <p className="text-sm" style={{ color: '#1A1714' }}>{value || '—'}</p>
     </div>
   )
@@ -59,6 +105,9 @@ export default function ApplicationModal({
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [activation, setActivation] = useState<{ memberId: string; temporaryPassword: string } | null>(null)
+  // The file open in the side-by-side viewer (`documents-3`, `receipts-7`, ...), if any.
+  const [viewing, setViewing] = useState<string | null>(null)
+  const [showHistory, setShowHistory] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -68,8 +117,9 @@ export default function ApplicationModal({
     return () => controller.abort()
   }, [applicationId])
 
-  const run = async (action: () => Promise<ApplicationDetail>) => {
-    if (busy) return
+  /** Resolves true when the action succeeded. */
+  const run = async (action: () => Promise<ApplicationDetail>): Promise<boolean> => {
+    if (busy) return false
     setBusy(true)
     setError('')
     try {
@@ -77,8 +127,10 @@ export default function ApplicationModal({
       setApplication(updated)
       onChanged(updated)
       setRejecting(false)
+      return true
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
+      return false
     } finally {
       setBusy(false)
     }
@@ -100,18 +152,48 @@ export default function ApplicationModal({
     }
   }
 
-  const open = (kind: 'documents' | 'photos' | 'receipts', id: number) =>
-    openApplicationFile(kind, id).catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Could not open the file.'))
+  const open = (kind: 'documents' | 'photos' | 'receipts', id: number) => {
+    setError('')
+    setViewing(`${kind}-${id}`)
+  }
 
   const reviewing = application?.status === 'SUBMITTED'
   const blocked = !!application?.flags.some(flag => BLOCKING.has(flag.kind))
   const allChecked = !!application && application.documentsChecked >= application.documentsRequired
   const approveHint = blocked ? 'Resolve the warning above first.' : !allChecked ? 'Check every required document to approve.' : ''
 
+  if (application && showHistory) {
+    return (
+      <HistoryView
+        subject={`${application.companyName} (${applicationId})`}
+        items={application.history.map(historyItem)}
+        filters={HISTORY_FILTERS}
+        onBack={() => setShowHistory(false)}
+      />
+    )
+  }
+
+  if (application && viewing) {
+    return (
+      <FileView
+        application={application}
+        startKey={viewing}
+        canCheck={reviewing}
+        busy={busy}
+        error={error}
+        onCheck={(document, checked) => run(() => checkDocument(applicationId, document.id, checked, author))}
+        onClose={() => setViewing(null)}
+      />
+    )
+  }
+
   return (
     <Modal label={`Application ${applicationId}`} onClose={onClose}>
     <div className="p-8">
-      <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{applicationId}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{applicationId}</p>
+        {application && <HistoryButton count={application.history.length} onClick={() => setShowHistory(true)} />}
+      </div>
       {!application ? (
         <p className="text-sm py-8" style={labelStyle} role={loadError ? 'alert' : 'status'}>{loadError || 'Loading…'}</p>
       ) : (
@@ -152,36 +234,52 @@ export default function ApplicationModal({
                   {director.name} <span style={labelStyle}>· {director.contact}</span>
                 </span>
                 {director.hasPhoto && (
-                  <button onClick={() => open('photos', director.id)} className="text-xs px-2.5 py-1 rounded" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
-                    📷 Photo
+                  <button onClick={() => open('photos', director.id)} className="text-xs font-semibold px-3 py-1.5 rounded-lg" style={{ border: '1px solid #C9BFB3', color: '#1B3D2B' }}>
+                    View photo
                   </button>
                 )}
               </li>
             ))}
           </ul>
 
-          <Heading>Documents ({application.documentsChecked}/{application.documentsRequired} checked)</Heading>
+          <Heading>Documents</Heading>
+          <p className="text-xs -mt-2 mb-3" style={labelStyle}>
+            {application.documentsChecked} of {application.documentsRequired} checked{checkedBySummary(application.documents)}
+          </p>
           <ul className="mb-6 space-y-2">
             {application.documents.map(document => (
-              <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded px-3 py-2" style={{ backgroundColor: '#F7F5F0' }}>
-                <div>
-                  <p className="text-sm font-medium" style={{ color: '#1A1714' }}>
+              <li key={document.id} className="flex items-center gap-3 rounded-lg px-3.5 py-3" style={{ backgroundColor: '#F7F5F0' }}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold" style={{ color: '#1A1714' }}>
                     {APPLICATION_DOCUMENT_LABELS[document.kind]}
                     {!document.required && <span className="text-xs font-normal" style={labelStyle}> (optional)</span>}
                   </p>
-                  <button onClick={() => open('documents', document.id)} className="text-xs underline" style={{ color: '#1B3D2B' }}>
-                    📎 {document.name} ({formatFileSize(document.size)})
-                  </button>
+                  <p className="text-xs truncate" style={labelStyle} title={document.name}>
+                    {document.name} · {formatFileSize(document.size)}
+                  </p>
+                  {document.sameFileAs.length > 0 && (
+                    <p className="text-xs font-semibold mt-0.5" style={{ color: '#8A6410' }}>Same file as {document.sameFileAs.join(', ')}</p>
+                  )}
                 </div>
-                <label className="flex items-center gap-2 text-xs" style={{ color: '#3D3830' }}>
-                  <input
-                    type="checkbox"
-                    checked={!!document.checkedAt}
-                    disabled={!reviewing || busy}
-                    onChange={e => run(() => checkDocument(applicationId, document.id, e.target.checked, author))}
-                  />
-                  {document.checkedAt ? `Checked by ${document.checkedBy}` : 'Checked'}
-                </label>
+                {document.checkedAt ? (
+                  <span
+                    className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap"
+                    style={{ color: '#1B6B3A' }}
+                    title={`${document.checkedBy ?? ''} · ${formatDateTime(document.checkedAt)}`}
+                  >
+                    <CheckIcon />Checked
+                  </span>
+                ) : (
+                  <span className="text-xs whitespace-nowrap" style={labelStyle}>Not checked</span>
+                )}
+                <button
+                  onClick={() => open('documents', document.id)}
+                  aria-label={`View ${APPLICATION_DOCUMENT_LABELS[document.kind]}`}
+                  className="shrink-0 h-9 px-4 rounded-lg text-xs font-semibold text-white"
+                  style={{ backgroundColor: '#1B3D2B' }}
+                >
+                  View
+                </button>
               </li>
             ))}
           </ul>
@@ -244,18 +342,6 @@ export default function ApplicationModal({
             </label>
           )}
 
-          <div className="pt-6" style={{ borderTop: '1px solid #E0D8CE' }}>
-            <Heading>History</Heading>
-            <ol aria-label="Application history" className="space-y-2">
-              {application.history.map((event, i) => (
-                <li key={i} className="pl-4 text-sm" style={{ borderLeft: `2px solid ${event.author === 'Applicant' ? '#E0D8CE' : '#C49228'}`, color: '#3D3830' }}>
-                  <span className="text-xs" style={labelStyle}>{formatDateTime(event.at)} · {event.author}: </span>
-                  {ACTIONS[event.action]}
-                  {event.note && <> — {event.note}</>}
-                </li>
-              ))}
-            </ol>
-          </div>
         </>
       )}
     </div>

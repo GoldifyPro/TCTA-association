@@ -5,35 +5,60 @@ import type { AdminClaim, ClaimAction, ClaimEvent, ClaimStatus } from '../../api
 import { CLAIM_STATUS_LABELS, CLAIM_STATUS_ORDER, CLAIM_TYPE_LABELS, formatDateShort, formatDateTime } from '../../lib/format'
 import Modal from '../../components/Modal'
 import { fieldStyle } from '../../lib/form'
+import HistoryButton from './HistoryButton'
+import HistoryView from './HistoryView'
+import type { HistoryItem } from './HistoryView'
 
 const labelStyle = { color: '#746C64' }
 
-function HistoryEntry({ event }: { event: ClaimEvent }) {
+const HISTORY_FILTERS = [
+  { key: 'status', label: 'Status' },
+  { key: 'messages', label: 'Messages' },
+  { key: 'notes', label: 'Internal notes' },
+]
+
+/** One entry of the claim's full record: status change, message and internal note, as they happened. */
+function historyItem(event: ClaimEvent): HistoryItem {
+  const lodged = event.byMember && event.statusTo === 'SUBMITTED'
+  const kinds = [event.statusTo && 'status', event.message && 'messages', event.note && 'notes'].filter((k): k is string => !!k)
+  return {
+    at: event.at,
+    author: event.byMember ? `${event.author} (member)` : event.author,
+    fromOutside: event.byMember,
+    kinds,
+    content: (
+      <>
+        {lodged ? (
+          <p>Claim lodged</p>
+        ) : (
+          event.statusTo && (
+            <p>Status: {event.statusFrom ? CLAIM_STATUS_LABELS[event.statusFrom] : '—'} → {CLAIM_STATUS_LABELS[event.statusTo]}</p>
+          )
+        )}
+        {event.message && (
+          <p className="whitespace-pre-line">
+            <span className="font-semibold">{event.byMember ? 'Member replied:' : 'Response to member:'}</span> {event.message}
+          </p>
+        )}
+        {event.note && (
+          <p className="whitespace-pre-line">
+            <span className="font-semibold">Internal note:</span> {event.note}
+          </p>
+        )}
+        <AttachmentList attachments={event.attachments} />
+      </>
+    ),
+  }
+}
+
+/** A message between TCTA and the member, as the conversation in the claim window shows it. */
+function Message({ event }: { event: ClaimEvent }) {
   return (
     <li className="pl-4 py-1" style={{ borderLeft: `2px solid ${event.byMember ? '#E0D8CE' : '#C49228'}` }}>
       <p className="text-xs mb-1" style={labelStyle}>
-        {formatDateTime(event.at)} · <span style={{ color: '#1A1714' }}>{event.author}</span>
-        {event.byMember && ' (member)'}
+        {formatDateTime(event.at)} · <span style={{ color: '#1A1714' }}>{event.byMember ? `${event.author} (member)` : event.author}</span>
       </p>
-      {event.byMember && event.statusTo === 'SUBMITTED' ? (
-        <p className="text-sm" style={{ color: '#3D3830' }}>Claim lodged</p>
-      ) : (
-        event.statusTo && (
-          <p className="text-sm" style={{ color: '#3D3830' }}>
-            Status: {event.statusFrom ? CLAIM_STATUS_LABELS[event.statusFrom] : '—'} → {CLAIM_STATUS_LABELS[event.statusTo]}
-          </p>
-        )
-      )}
-      {event.message && (
-        <p className="text-sm whitespace-pre-line" style={{ color: '#3D3830' }}>
-          <span className="font-semibold">{event.byMember ? 'Member replied:' : 'Response to member:'}</span> {event.message}
-        </p>
-      )}
-      {event.note && (
-        <p className="text-sm whitespace-pre-line" style={{ color: '#3D3830' }}>
-          <span className="font-semibold">Internal note:</span> {event.note}
-        </p>
-      )}
+      <p className="text-sm whitespace-pre-line" style={{ color: '#3D3830' }}>{event.message}</p>
       <AttachmentList attachments={event.attachments} />
     </li>
   )
@@ -52,6 +77,7 @@ export default function ClaimModal({
   const [form, setForm] = useState<ClaimAction>({ status: claim.status, message: '', note: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
   const hasChanges = form.status !== claim.status || form.message.trim() !== '' || form.note.trim() !== ''
 
   const save = async () => {
@@ -66,10 +92,26 @@ export default function ClaimModal({
     }
   }
 
+  if (showHistory) {
+    return (
+      <HistoryView
+        subject={`${CLAIM_TYPE_LABELS[claim.type]} (${claim.id})`}
+        items={claim.history.map(historyItem)}
+        filters={HISTORY_FILTERS}
+        onBack={() => setShowHistory(false)}
+      />
+    )
+  }
+
+  const conversation = claim.history.filter(event => event.message)
+
   return (
     <Modal label={`Claim ${claim.id}`} onClose={onClose}>
     <div className="p-8">
-      <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{claim.id}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{claim.id}</p>
+        <HistoryButton count={claim.history.length} onClick={() => setShowHistory(true)} />
+      </div>
       <h2 className="text-xl font-bold mb-6" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
         {CLAIM_TYPE_LABELS[claim.type]}
       </h2>
@@ -153,10 +195,14 @@ export default function ClaimModal({
       </div>
 
       <div className="pt-6 mt-6" style={{ borderTop: '1px solid #E0D8CE' }}>
-        <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>History</h3>
-        <ol aria-label="History" className="space-y-3">
-          {claim.history.map(event => <HistoryEntry key={event.id} event={event} />)}
-        </ol>
+        <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Conversation</h3>
+        {conversation.length === 0 ? (
+          <p className="text-xs" style={labelStyle}>No messages yet. A response written above is sent to the member.</p>
+        ) : (
+          <ol aria-label="Conversation" className="space-y-3">
+            {conversation.map(event => <Message key={event.id} event={event} />)}
+          </ol>
+        )}
       </div>
     </div>
     <div className="p-6 flex justify-end gap-3" style={{ borderTop: '1px solid #E0D8CE' }}>

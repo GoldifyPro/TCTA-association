@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AdminReceipt } from '../../api/types'
 import { RECEIPT_METHOD_LABELS, RECEIPT_STATUS_LABELS, formatDateLong, formatTzs } from '../../lib/format'
+import { PaperclipIcon } from '../../components/Icons'
 
 /**
  * One receipt with its file and, while waiting, Confirm / Reject (with a reason the payer sees).
@@ -38,8 +39,9 @@ export default function ReceiptRow({
         </span>
       </div>
       {receipt.name ? (
-        <button onClick={onOpen} className="text-xs underline" style={{ color: '#1B3D2B' }}>
-          📎 {receipt.name}
+        <button onClick={onOpen} className="flex items-center gap-1 max-w-full text-xs" style={{ color: '#1B3D2B' }} title={receipt.name}>
+          <PaperclipIcon />
+          <span className="underline truncate">{receipt.name}</span>
         </button>
       ) : (
         <p className="text-xs" style={{ color: '#746C64' }}>Paid at the office (no receipt attached)</p>

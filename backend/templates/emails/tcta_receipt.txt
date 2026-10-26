@@ -6,5 +6,5 @@ Method: {{ method }}
 Reference: {{ reference }}
 Paid on: {{ paid_on|date:"j F Y" }}
 
-Check that the money reached TCTA's account, then confirm or reject it in Admin › {% if renewal %}Registered Traders (Renewal pending){% else %}Document Verification{% endif %}: {{ admin_link }}
+Check that the money reached TCTA's account, then confirm or reject it in Admin › {% if renewal %}Registered Traders (Renewal pending){% else %}Membership Applications{% endif %}: {{ admin_link }}
 {% endautoescape %}

@@ -55,7 +55,8 @@ class User(AbstractUser):
     updated_at = models.DateTimeField(auto_now=True)
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS: list[str] = []
+    # createsuperuser asks for them: the name is what "checked by", "confirmed by" and the history show.
+    REQUIRED_FIELDS: list[str] = ["first_name", "last_name"]
 
     objects = UserManager()
 

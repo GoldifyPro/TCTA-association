@@ -1,4 +1,5 @@
 import { useNav } from '../navigation'
+import { SITE_DEFAULTS, useSiteSettings } from '../api/site'
 import type { Page } from '../types'
 
 const quickLinks: { label: string; page: Page }[] = [
@@ -20,6 +21,7 @@ const memberLinks: { label: string; page: Page }[] = [
 
 export default function Footer() {
   const navigate = useNav()
+  const site = useSiteSettings() ?? SITE_DEFAULTS
 
   return (
     <footer style={{ backgroundColor: '#0E2318', color: '#C9E5D4' }}>
@@ -101,21 +103,22 @@ export default function Footer() {
               Contact
             </h4>
             <div className="space-y-1.5">
-              <p className="text-sm font-medium" style={{ color: '#C9E5D4' }}>TCTA Limited</p>
+              <p className="text-sm font-medium" style={{ color: '#C9E5D4' }}>{site.organizationName}</p>
               <p className="text-sm" style={{ color: '#80B295' }}>Tanzania Cashew Exporters Association</p>
-              <p className="text-sm pt-1" style={{ color: '#80B295' }}>P.O. Box 738</p>
-              <p className="text-sm" style={{ color: '#80B295' }}>Mtwara, Tanzania</p>
+              {site.address.split('\n').filter(line => line.trim()).map((line, i) => (
+                <p key={i} className={i === 0 ? 'text-sm pt-1' : 'text-sm'} style={{ color: '#80B295' }}>{line}</p>
+              ))}
               <div className="flex items-center gap-2 pt-1">
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#80B295" strokeWidth="1.2">
                   <rect x="1" y="3" width="12" height="8" rx="1" /><path d="M1 4l6 4 6-4" />
                 </svg>
-                <p className="text-sm" style={{ color: '#80B295' }}>info@tcta.co.tz</p>
+                <p className="text-sm" style={{ color: '#80B295' }}>{site.contactEmail}</p>
               </div>
               <div className="flex items-center gap-2">
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#80B295" strokeWidth="1.2">
                   <path d="M2 2.5h2.5l1 2.5-1.5 1c.5 1.5 2 3 3.5 3.5l1-1.5 2.5 1v2.5c0 .5-.5 1-1 1C4.5 12.5 1.5 9.5 1 5c0-.5.5-1 1-1v-.5z" />
                 </svg>
-                <p className="text-sm" style={{ color: '#80B295' }}>[Phone to be confirmed]</p>
+                <p className="text-sm" style={{ color: '#80B295' }}>{site.phone || '[Phone to be confirmed]'}</p>
               </div>
             </div>
           </div>

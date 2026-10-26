@@ -144,6 +144,11 @@ class ContactMessage(models.Model):
     )
     handled_at = models.DateTimeField(null=True, blank=True)
     note = models.TextField(blank=True, help_text="For TCTA only, e.g. how it was answered.")
+    # Deleting in the dashboard only moves a message to Deleted (and back); Django admin removes it for good.
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="messages_deleted"
+    )
 
     class Meta:
         ordering = ["-received_at"]
@@ -151,3 +156,67 @@ class ContactMessage(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}: {self.get_subject_display()}"
+
+
+class ContactReply(models.Model):
+    """An answer TCTA emailed from Admin › Messages (sent from DEFAULT_FROM_EMAIL), kept with the message."""
+
+    contact_message = models.ForeignKey(ContactMessage, on_delete=models.CASCADE, related_name="replies")
+    body = models.TextField(max_length=10000)
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="contact_replies"
+    )
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sent_at"]
+        verbose_name_plural = "contact replies"
+
+    def __str__(self) -> str:
+        return f"Reply to {self.contact_message}"
+
+
+class ReplyTemplate(models.Model):
+    """A saved answer admins insert into a reply in Admin › Messages ({name} becomes the sender's name)."""
+
+    title = models.CharField(max_length=100)
+    body = models.TextField(max_length=5000)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["title"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class SiteSettings(models.Model):
+    """TCTA's name and contact details on the website (footer, WhatsApp button). One row, edited in Settings."""
+
+    organization_name = models.CharField(max_length=150, default="TCTA Limited")
+    contact_email = models.EmailField(default="info@tcta.co.tz")
+    phone = models.CharField(max_length=50, blank=True)
+    whatsapp = models.CharField(
+        max_length=30,
+        blank=True,
+        default="+255 757 123 456",
+        help_text="The website's WhatsApp button, with the country code. Blank hides the button.",
+    )
+    address = models.TextField(blank=True, default="P.O. Box 738\nMtwara, Tanzania", help_text="One line per line.")
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "site settings"
+        verbose_name_plural = "site settings"
+
+    def __str__(self) -> str:
+        return "Site settings"
+
+    @classmethod
+    def current(cls) -> "SiteSettings":
+        settings_row, _ = cls.objects.get_or_create(pk=1)
+        return settings_row

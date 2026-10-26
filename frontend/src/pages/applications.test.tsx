@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import App from '../App'
 import { Providers, signInAs } from '../tests/providers'
 import AdminDashboard from './AdminDashboard'
 import { mockApplicationSummaries } from '../mocks/applications'
+import { backFromHistory, openHistory } from '../tests/history'
 
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 const fillTextboxes = (values: string[]) =>
@@ -75,8 +76,8 @@ describe('admin document verification', () => {
   function openApplication(company: string) {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Document Verification/)
-    const card = screen.getByText(company).closest('div.rounded-lg') as HTMLElement
+    click(/^Membership Applications/)
+    const card = screen.getByText(company).closest('article') as HTMLElement
     fireEvent.click(within(card).getByRole('button', { name: /Review|View/ }))
     return screen.findByRole('dialog')
   }
@@ -84,30 +85,71 @@ describe('admin document verification', () => {
   it('shows how many applications wait for review on the menu', () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    const menuItem = screen.getAllByRole('button', { name: /^Document Verification/ })[0]
+    const menuItem = screen.getAllByRole('button', { name: /^Membership Applications/ })[0]
     // The sample data is shared within this file, so count what is waiting rather than assume.
     const waiting = mockApplicationSummaries().filter(a => a.status === 'SUBMITTED').length
     expect(waiting).toBeGreaterThan(0)
     expect(within(menuItem).getByTestId('count-badge')).toHaveTextContent(String(waiting))
   })
 
-  it('approves only after every required document is checked', async () => {
-    const dialog = await openApplication('Premium Foods Inc')
-    const approve = within(dialog).getByRole('button', { name: 'Approve' })
-    expect(approve).toBeDisabled()
+  it('views each document, ticks it there, and approves once all four are checked', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:document')
+    URL.revokeObjectURL = vi.fn()
+    let dialog = await openApplication('Premium Foods Inc')
+    expect(within(dialog).getByRole('button', { name: 'Approve' })).toBeDisabled()
     expect(screen.getByText('Check every required document to approve.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Same file as Business License')).toBeInTheDocument()
 
-    for (const box of within(dialog).getAllByRole('checkbox')) {
-      fireEvent.click(box)
-      await within(dialog).findAllByText(/^Checked by/)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'View Certificate of Registration' }))
+    const viewer = await screen.findByRole('dialog', { name: 'Certificate of Registration' })
+    expect(within(viewer).getByText('Same file as Business License')).toBeInTheDocument()
+    expect(within(viewer).getByText(/^1 of \d+$/)).toBeInTheDocument()
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark checked' }))
+      await within(screen.getByRole('dialog')).findByRole('button', { name: 'Uncheck' })
+      if (i < 3) fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Next' }))
     }
-    expect(within(dialog).getByText('Documents (4/4 checked)')).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+
+    dialog = await screen.findByRole('dialog', { name: /^Application/ })
+    expect(within(dialog).getByText(/^4 of 4 checked by /)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/^Checked by/)).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }))
 
-    expect(await within(dialog).findByText(/Approved, awaiting payment$/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/^Awaiting Payment · submitted/)).toBeInTheDocument()
+    expect(await openHistory()).toHaveTextContent('Approved, awaiting payment')
+    await backFromHistory()
     click('Close')
-    const card = screen.getByText('Premium Foods Inc').closest('div.rounded-lg') as HTMLElement
+    const card = screen.getByText('Premium Foods Inc').closest('article') as HTMLElement
     expect(card).toHaveTextContent('Awaiting Payment')
+  })
+
+  it('finds applications by name, number, email or TIN', () => {
+    signInAs('ADMIN')
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Membership Applications/)
+    const search = screen.getByRole('searchbox', { name: 'Search applications' })
+
+    fireEvent.change(search, { target: { value: '109-876' } })
+    expect(screen.getByText('Global Traders Ltd')).toBeInTheDocument()
+    expect(screen.queryByText('Premium Foods Inc')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^All \(1\)/ })).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'INFO@PREMIUMFOODS' } })
+    expect(screen.getByText('Premium Foods Inc')).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: 'nobody here' } })
+    expect(screen.getByText('No applications match "nobody here".')).toBeInTheDocument()
+  })
+
+  it('shows the member ID and membership start on an activated application', () => {
+    signInAs('ADMIN')
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Membership Applications/)
+    const card = screen.getByText('Global Traders Ltd').closest('article') as HTMLElement
+    expect(within(card).getByText('TCTA-MEM-2026-00023')).toBeInTheDocument()
+    expect(within(card).getByText('15 Sep 2026')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'View' })).toBeInTheDocument()
   })
 
   it('rejects with a reason the applicant will see', async () => {
@@ -125,9 +167,9 @@ describe('admin document verification', () => {
   it('filters applications by status', () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Document Verification/)
+    click(/^Membership Applications/)
 
-    fireEvent.click(screen.getByRole('button', { name: /^Verified \(/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Activated \(/ }))
 
     expect(screen.getByText('Global Traders Ltd')).toBeInTheDocument()
     expect(screen.queryByText('Premium Foods Inc')).not.toBeInTheDocument()

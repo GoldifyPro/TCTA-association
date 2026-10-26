@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AdminHeader from './admin-dashboard/AdminHeader'
 import AdminSidebar from './admin-dashboard/AdminSidebar'
 import AdminMobileMenu from './admin-dashboard/AdminMobileMenu'
@@ -44,7 +44,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
   const claimsState = useResource(RESOURCES.claims)
   const [claimChanges, setClaimChanges] = useState<AdminClaim[]>([])
   const claims = claimsState.status === 'success' ? mergeById(claimsState.data, claimChanges) : []
-  // Applications too, for the Document Verification count.
+  // Applications too, for the Membership Applications count.
   const applicationsState = useResource(RESOURCES.applications)
   const [applicationChanges, setApplicationChanges] = useState<ApplicationSummary[]>([])
   const applications =
@@ -55,7 +55,20 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
   const traders = tradersState.status === 'success' ? mergeByKey(tradersState.data, traderChanges, traderKey) : []
   // Contact page messages, for the Messages count.
   const messagesState = useResource(RESOURCES.adminMessages)
-  const messages = messagesState.status === 'success' ? messagesState.data : []
+  const messages = messagesState.status === 'success' ? messagesState.data.filter(m => !m.deletedAt) : []
+  // New messages show up without a page reload: every minute while the tab is visible, and on return to it.
+  const refreshMessages = messagesState.refresh
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'visible') refreshMessages()
+    }
+    const timer = window.setInterval(check, 60_000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [refreshMessages])
   const badges = {
     claims: claims.filter(needsReply).length,
     messages: messages.filter(m => !m.handled).length,
@@ -116,7 +129,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
               {section === 'exhibitions' && <ExhibitionsSection />}
               {section === 'messages' && (
                 <ResourceStatus state={messagesState} onRetry={messagesState.reload}>
-                  {items => <MessagesSection messages={items} onChanged={messagesState.reload} />}
+                  {items => <MessagesSection messages={items} onChanged={messagesState.refresh} />}
                 </ResourceStatus>
               )}
               {section === 'claims' && (

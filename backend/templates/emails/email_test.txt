@@ -1,0 +1,10 @@
+{% autoescape off %}Test email from the TCTA website
+Hello {{ name }},
+
+This is a test email, sent from Admin › Settings on {{ sent_at }}.
+
+If you are reading it, emails from the website reach people: replies to contact messages, application updates, password links and renewal reminders.
+
+Tanzania Cashew Exporters Association
+{{ site }}
+{% endautoescape %}

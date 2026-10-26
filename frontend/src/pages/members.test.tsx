@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Providers, signInAs } from '../tests/providers'
 import { saveSession } from '../auth/session'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
+import { backFromHistory, openHistory } from '../tests/history'
 
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 
@@ -29,8 +30,11 @@ describe('admin member management', () => {
     expect(within(dialog).getByText('A suspended member cannot sign in until reactivated.')).toBeInTheDocument()
     fireEvent.click(save)
 
-    const history = await within(dialog).findByRole('list', { name: 'Member history' })
-    expect(history).toHaveTextContent('TCTA Admin: Status: Active → Suspended')
+    await waitFor(() => expect(save).toBeDisabled())
+    const history = await openHistory()
+    expect(history).toHaveTextContent('TCTA Admin')
+    expect(history).toHaveTextContent('Status: Active → Suspended')
+    await backFromHistory()
     click('Close')
     const row = screen.getByText('Coastal Cashew Traders Ltd').closest('tr') as HTMLElement
     expect(row).toHaveTextContent('+255 700 111 222')
@@ -48,11 +52,11 @@ describe('admin member management', () => {
     fireEvent.change(within(dialog).getByLabelText(/Reason for blocking/), { target: { value: 'Forged grading certificates.' } })
     fireEvent.click(block)
 
-    const history = await within(dialog).findByRole('list', { name: 'Member history' })
+    expect(await within(dialog).findByText(/can't be changed from the dashboard/)).toBeInTheDocument()
+    const history = await openHistory()
     expect(history).toHaveTextContent('Status: Active → Blocked')
     expect(history).toHaveTextContent('Reason: Forged grading certificates.')
-    expect(within(dialog).getByLabelText('Status')).toBeDisabled()
-    expect(within(dialog).getByText(/can't be changed from the dashboard/)).toBeInTheDocument()
+    expect(within(await backFromHistory()).getByLabelText('Status')).toBeDisabled()
   })
 
   it('marks active members whose membership has expired', () => {
@@ -82,7 +86,7 @@ describe('admin member management', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset Password' }))
 
     expect(await within(dialog).findByText('Demo-Pass-2026')).toBeInTheDocument()
-    expect(await within(dialog).findByText(/Password reset/)).toBeInTheDocument()
+    expect(await openHistory()).toHaveTextContent('Password reset')
   })
 
   it('opens Claims searched for the member from "View claims"', async () => {

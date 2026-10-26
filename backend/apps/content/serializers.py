@@ -1,8 +1,11 @@
+import re
+
 from rest_framework import serializers
 
+from apps.email_check import domain_problem
 from apps.uploads import file_problem
 
-from .models import ContactMessage, Event, MarketBulletin, NewsPost
+from .models import ContactMessage, ContactReply, Event, MarketBulletin, NewsPost, ReplyTemplate, SiteSettings
 
 
 class NewsPostSerializer(serializers.ModelSerializer):
@@ -213,7 +216,15 @@ class ContactMessageSerializer(serializers.ModelSerializer):
     def validate_name(self, value: str) -> str:
         if not value.strip():
             raise serializers.ValidationError("Enter your name.")
-        return value.strip()
+        # On one line: the name goes into the subject of TCTA's notice and of replies.
+        return " ".join(value.split())
+
+    def validate_email(self, value: str) -> str:
+        # A mistyped domain would leave TCTA unable to answer: say so while the visitor can still fix it.
+        problem = domain_problem(value)
+        if problem:
+            raise serializers.ValidationError(f"{problem} Please check it.")
+        return value
 
     def validate_message(self, value: str) -> str:
         if not value.strip():
@@ -221,8 +232,26 @@ class ContactMessageSerializer(serializers.ModelSerializer):
         return value.strip()
 
 
+def _name(user) -> str:
+    return (user.get_full_name() or user.email) if user else ""
+
+
+class ContactReplySerializer(serializers.ModelSerializer):
+    sent_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ContactReply
+        fields = ["id", "body", "sent_by_name", "sent_at"]
+
+    def get_sent_by_name(self, reply: ContactReply) -> str:
+        return _name(reply.sent_by)
+
+
 class ContactMessageAdminSerializer(serializers.ModelSerializer):
     handled_by_name = serializers.SerializerMethodField()
+    deleted = serializers.BooleanField(required=False, write_only=True)
+    deleted_by_name = serializers.SerializerMethodField()
+    replies = ContactReplySerializer(many=True, read_only=True)
 
     class Meta:
         model = ContactMessage
@@ -238,9 +267,57 @@ class ContactMessageAdminSerializer(serializers.ModelSerializer):
             "handled_by_name",
             "handled_at",
             "note",
+            "deleted",
+            "deleted_at",
+            "deleted_by_name",
+            "replies",
         ]
-        read_only_fields = ["name", "email", "phone", "subject", "message", "received_at", "handled_at"]
+        read_only_fields = ["name", "email", "phone", "subject", "message", "received_at", "handled_at", "deleted_at"]
 
     def get_handled_by_name(self, message: ContactMessage) -> str:
-        user = message.handled_by
-        return (user.get_full_name() or user.email) if user else ""
+        return _name(message.handled_by)
+
+    def get_deleted_by_name(self, message: ContactMessage) -> str:
+        return _name(message.deleted_by)
+
+
+class ContactReplyWriteSerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=10000, error_messages={"blank": "Write your reply."})
+    # How many replies the admin's screen showed, to catch two admins answering the same message at once.
+    replies_seen = serializers.IntegerField(required=False, min_value=0)
+
+
+class ReplyTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ReplyTemplate
+        fields = ["id", "title", "body"]
+
+    def validate_title(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Give it a short title.")
+        return value.strip()
+
+
+class SiteSettingsSerializer(serializers.ModelSerializer):
+    """Frontend `SiteSettings`: TCTA's name and contact details. Public read, admin edit."""
+
+    class Meta:
+        model = SiteSettings
+        fields = ["organization_name", "contact_email", "phone", "whatsapp", "address"]
+
+    def validate_organization_name(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Enter the organization's name.")
+        return value.strip()
+
+    def validate_phone(self, value: str) -> str:
+        if value and not re.fullmatch(r"[+\d][\d\s()-]{5,}", value.strip()):
+            raise serializers.ValidationError("Enter a phone number, e.g. +255 23 233 3000.")
+        return value.strip()
+
+    def validate_whatsapp(self, value: str) -> str:
+        # wa.me needs the full international number: "0754 ..." alone would reach the wrong person.
+        value = value.strip()
+        if value and (value[0] not in "+123456789" or not 9 <= len(re.sub(r"\D", "", value)) <= 15):
+            raise serializers.ValidationError("Enter the number with the country code, e.g. +255 754 000 000.")
+        return value

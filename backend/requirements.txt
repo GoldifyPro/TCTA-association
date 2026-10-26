@@ -14,6 +14,9 @@ psycopg[binary]>=3.2,<4
 # Media (ImageField)
 Pillow>=10.4,<12
 
+# Checking that an email address's domain can receive mail (Contact form, replies)
+dnspython>=2.6,<3
+
 # Excel uploads (auction timetables)
 openpyxl>=3.1,<4
 

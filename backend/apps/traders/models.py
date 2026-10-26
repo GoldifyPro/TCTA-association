@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from apps.uploads import private_storage
+from apps.uploads import file_digest, private_storage
 
 RENEWAL_WINDOW_DAYS = 60  # renewal opens this many days before the membership ends
 GRACE_DAYS = 30  # after it ends, full access continues this long; then only Payments and Account
@@ -259,6 +259,8 @@ class ApplicationDocument(models.Model):
     file = models.FileField(upload_to=application_file_path, storage=private_storage)
     name = models.CharField(max_length=255, help_text="The file name as the applicant uploaded it.")
     size = models.PositiveIntegerField()
+    # Spots the same file uploaded again, here or in another application (see `applications.same_files`).
+    sha256 = models.CharField(max_length=64, blank=True, db_index=True, editable=False)
     checked_at = models.DateTimeField(null=True, blank=True)
     checked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
@@ -270,6 +272,11 @@ class ApplicationDocument(models.Model):
 
     def __str__(self) -> str:
         return f"{self.application.application_id}: {self.get_kind_display()}"
+
+    def save(self, *args, **kwargs):
+        if self.file and not self.sha256:
+            self.sha256 = file_digest(self.file)
+        super().save(*args, **kwargs)
 
 
 class ApplicationEvent(models.Model):

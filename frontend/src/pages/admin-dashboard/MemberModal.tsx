@@ -10,6 +10,8 @@ import Modal from '../../components/Modal'
 import Field from '../../components/Field'
 import { fieldClass, fieldStyle } from '../../lib/form'
 import ReceiptRow from './ReceiptRow'
+import HistoryButton from './HistoryButton'
+import HistoryView from './HistoryView'
 
 const labelStyle = { color: '#746C64' }
 const STATUSES: TraderStatus[] = ['ACTIVE', 'PENDING', 'SUSPENDED', 'INACTIVE', 'BLOCKED']
@@ -118,6 +120,7 @@ export default function MemberModal({
   const [copied, setCopied] = useState(false)
   const [recording, setRecording] = useState(false)
   const [reviewing, setReviewing] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -204,10 +207,38 @@ export default function MemberModal({
     }
   }
 
+  if (member && showHistory) {
+    return (
+      <HistoryView
+        subject={`${member.businessName} (${memberId})`}
+        filters={[
+          { key: 'STATUS', label: 'Status' },
+          { key: 'VALID_UNTIL', label: 'Valid until' },
+          { key: 'PASSWORD', label: 'Password' },
+        ]}
+        items={member.history.map(entry => ({
+          at: entry.at,
+          author: entry.author,
+          kinds: [entry.field],
+          content: (
+            <>
+              {describe(entry)}
+              {entry.reason && <span className="block text-xs" style={labelStyle}>Reason: {entry.reason}</span>}
+            </>
+          ),
+        }))}
+        onBack={() => setShowHistory(false)}
+      />
+    )
+  }
+
   return (
     <Modal label={`Member ${memberId}`} onClose={onClose}>
     <div className="p-8">
-      <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{memberId}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>{memberId}</p>
+        {member && <HistoryButton count={member.history.length} onClick={() => setShowHistory(true)} />}
+      </div>
       {!member || !form ? (
         <p className="text-sm py-8" style={labelStyle} role={loadError ? 'alert' : 'status'}>
           {loadError || 'Loading…'}
@@ -351,22 +382,6 @@ export default function MemberModal({
             </div>
           )}
 
-          <div className="pt-6" style={{ borderTop: '1px solid #E0D8CE' }}>
-            <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>History</h3>
-            {member.history.length === 0 ? (
-              <p className="text-xs" style={labelStyle}>No status, validity or password changes yet.</p>
-            ) : (
-              <ol aria-label="Member history" className="space-y-2">
-                {member.history.map((entry, i) => (
-                  <li key={i} className="pl-4 text-sm" style={{ borderLeft: '2px solid #C49228', color: '#3D3830' }}>
-                    <span className="text-xs" style={labelStyle}>{formatDateTime(entry.at)} · {entry.author}: </span>
-                    {describe(entry)}
-                    {entry.reason && <span className="block text-xs" style={labelStyle}>Reason: {entry.reason}</span>}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
         </>
       )}
     </div>

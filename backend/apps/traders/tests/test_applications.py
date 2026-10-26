@@ -1,4 +1,5 @@
 import json
+from itertools import count
 
 import pytest
 from django.core.cache import cache
@@ -15,8 +16,12 @@ URL = "/api/traders/applications/"
 PDF = b"%PDF-1.4 document"
 
 
-def pdf(name="doc.pdf"):
-    return SimpleUploadedFile(name, PDF)
+_uploads = count()
+
+
+def pdf(name="doc.pdf", content=None):
+    # Each upload is a different file unless a test says otherwise, as with real applicants.
+    return SimpleUploadedFile(name, content or PDF + str(next(_uploads)).encode())
 
 
 def form(**overrides):
@@ -161,6 +166,7 @@ class TestReview:
             4,
             0,
         )
+        assert (rows[0]["member_id"], rows[0]["activated_on"], rows[0]["rejection_reason"]) == (None, None, "")
 
     def test_approval_needs_every_required_document_checked(self, api_client, admin, application):
         client = as_admin(api_client, admin)
@@ -206,6 +212,52 @@ class TestReview:
         assert api_client.get(URL).status_code == 403
         assert api_client.get(f"{URL}{application.application_id}/").status_code == 403
         assert api_client.post(f"{URL}{application.application_id}/approve/").status_code == 403
+
+
+class TestSameFile:
+    def test_the_same_file_twice_is_marked_on_both_documents_and_flagged(self, api_client, admin):
+        same = b"%PDF-1.4 one scan"
+        submit(api_client, doc_cert=pdf("cert.pdf", same), doc_license=pdf("license.pdf", same))
+        application = Application.objects.get()
+
+        body = as_admin(api_client, admin).get(f"{URL}{application.application_id}/").json()
+
+        marks = {doc["kind"]: doc["same_file_as"] for doc in body["documents"]}
+        assert marks == {
+            "CERT": ["Business License"],
+            "TIN": [],
+            "LICENSE": ["Certificate of Registration"],
+            "DIRECTOR_ID": [],
+        }
+        assert "SAME_FILE" in [flag["kind"] for flag in body["flags"]]
+
+    def test_a_file_from_another_application_is_named(self, api_client, admin):
+        same = b"%PDF-1.4 borrowed certificate"
+        submit(api_client, doc_cert=pdf("cert.pdf", same))
+        first = Application.objects.get()
+        submit(
+            api_client,
+            contact_email="other@example.tz",
+            brela_number="B-2",
+            tin_number="T-2",
+            doc_tin=pdf("tin.pdf", same),
+        )
+        second = Application.objects.exclude(pk=first.pk).get()
+
+        body = as_admin(api_client, admin).get(f"{URL}{second.application_id}/").json()
+
+        tin = next(doc for doc in body["documents"] if doc["kind"] == "TIN")
+        assert tin["same_file_as"] == [f"Certificate of Registration of {first.application_id}"]
+
+    def test_it_is_only_a_warning(self, api_client, admin):
+        same = b"%PDF-1.4 one scan"
+        submit(api_client, doc_cert=pdf("cert.pdf", same), doc_license=pdf("license.pdf", same))
+        application = Application.objects.get()
+        client = as_admin(api_client, admin)
+        for document in application.documents.all():
+            client.post(f"{URL}{application.application_id}/documents/{document.id}/check/", {"checked": True})
+
+        assert client.post(f"{URL}{application.application_id}/approve/").json()["status"] == "APPROVED"
 
 
 class TestFlags:
@@ -255,7 +307,7 @@ class TestFiles:
 
         response = api_client.get(document_url)
         assert response["Content-Type"] == "application/pdf"
-        assert b"".join(response.streaming_content) == PDF
+        assert b"".join(response.streaming_content).startswith(PDF)
         assert api_client.get(photo_url)["Content-Type"] == "image/png"
 
         api_client.force_authenticate(TraderFactory().user)

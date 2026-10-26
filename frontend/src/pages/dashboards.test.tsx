@@ -4,6 +4,10 @@ import { seasonOf, todayISO } from '../lib/format'
 import { Providers, signInAs } from '../tests/providers'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
+import MessagesSection from './admin-dashboard/sections/MessagesSection'
+import { replyToMessage } from '../api/contact'
+import type { ContactMessage } from '../api/types'
+import { backFromHistory, openHistory } from '../tests/history'
 
 const click = (name: string | RegExp, index = 0) =>
   fireEvent.click(screen.getAllByRole('button', { name })[index])
@@ -86,6 +90,21 @@ describe('admin dashboard', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
   })
 
+  it('edits the website contact details and sends a test email from Settings', async () => {
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Settings$/)
+    expect(await screen.findByText('+255 757 123 456')).toBeInTheDocument()
+    expect(screen.getByText('mail.tcta.co.tz:587 (TLS)')).toBeInTheDocument()
+
+    click('Edit', 1)
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '+255 23 233 3000' } })
+    click('Save')
+    expect(await screen.findByText('+255 23 233 3000')).toBeInTheDocument()
+
+    click('Send test email')
+    expect(await screen.findByRole('status')).toHaveTextContent('Demo mode: no email was sent.')
+  })
+
   it('shows the auction sub-sections from the expandable sidebar menu', () => {
     render(<AdminDashboard />, { wrapper: Providers })
     click(/^Auctions/)
@@ -110,11 +129,12 @@ describe('admin dashboard', () => {
     click(/^Claims$/)
     click('View', 1)
 
-    const dialog = screen.getByRole('dialog', { name: 'Claim TCTA-CLM-2026-00002' })
+    let dialog = screen.getByRole('dialog', { name: 'Claim TCTA-CLM-2026-00002' })
     expect(within(dialog).getByText('Delivered quantity was below the contracted weight.')).toBeInTheDocument()
-    const history = within(dialog).getByRole('list', { name: 'History' })
+    let history = await openHistory()
     expect(within(history).getAllByRole('listitem')).toHaveLength(1)
     expect(within(history).getByText('Claim lodged')).toBeInTheDocument()
+    dialog = await backFromHistory()
 
     const save = within(dialog).getByRole('button', { name: 'Save' })
     expect(save).toBeDisabled()
@@ -127,13 +147,15 @@ describe('admin dashboard', () => {
     expect(screen.getByText('Resolved')).toBeInTheDocument()
 
     click('View', 1)
-    const reopened = screen.getByRole('dialog')
-    const entries = within(within(reopened).getByRole('list', { name: 'History' })).getAllByRole('listitem')
+    history = await openHistory()
+    // Newest first.
+    const entries = within(history).getAllByRole('listitem')
     expect(entries).toHaveLength(2)
-    expect(entries[1]).toHaveTextContent('TCTA Admin')
-    expect(entries[1]).toHaveTextContent('Status: Submitted → Resolved')
-    expect(entries[1]).toHaveTextContent('Response to member: Settled with the buyer.')
-    expect(entries[1]).toHaveTextContent('Internal note: Buyer paid 3% less.')
+    expect(entries[0]).toHaveTextContent('TCTA Admin')
+    expect(entries[0]).toHaveTextContent('Status: Submitted → Resolved')
+    expect(entries[0]).toHaveTextContent('Response to member: Settled with the buyer.')
+    expect(entries[0]).toHaveTextContent('Internal note: Buyer paid 3% less.')
+    const reopened = await backFromHistory()
     expect(within(reopened).getByPlaceholderText('The member sees this on My Claims.')).toHaveValue('')
     click('Cancel')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -143,5 +165,95 @@ describe('admin dashboard', () => {
     signInAs('ADMIN', 'admin@tcta.co.tz')
     render(<AdminDashboard />, { wrapper: Providers })
     expect(screen.getByText('admin@tcta.co.tz')).toBeInTheDocument()
+  })
+
+  it('searches messages and filters them by subject', () => {
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Messages/)
+    click(/^All \(/)
+    const list = () => screen.getByRole('list', { name: 'Messages' })
+    expect(within(list()).getByText('Rehema Mussa')).toBeInTheDocument()
+    expect(within(list()).getByText('John Peter')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search messages' }), { target: { value: 'mtwara hours' } })
+    expect(within(list()).queryByText('Rehema Mussa')).not.toBeInTheDocument()
+    expect(within(list()).getByText('John Peter')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Subject' }), { target: { value: 'MEMBERSHIP' } })
+    expect(screen.getByText('No messages match your search.')).toBeInTheDocument()
+  })
+
+  it('replies to a message from the dashboard and keeps the reply with it', async () => {
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Messages/)
+    const send = screen.getByRole('button', { name: 'Send reply' })
+    expect(send).toBeDisabled()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reply to Rehema Mussa' }), { target: { value: 'Please apply online.' } })
+    fireEvent.click(send)
+
+    expect(await screen.findByText('Reply sent to rehema@example.com. The message is now under Handled.')).toBeInTheDocument()
+    expect(screen.getByText('No new messages.')).toBeInTheDocument()
+    click(/^Handled \(/)
+    fireEvent.click(within(screen.getByRole('list', { name: 'Messages' })).getByRole('button', { name: /Rehema Mussa/ }))
+    expect(within(screen.getByRole('list', { name: 'Replies sent' })).getByText('Please apply online.')).toBeInTheDocument()
+  })
+
+  it('moves a message to Deleted and restores it', async () => {
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Messages/)
+    click(/^All \(/)
+    click('Delete…')
+    click('Delete')
+    fireEvent.click(await screen.findByRole('button', { name: /^Deleted \(1\)/ }))
+    expect(screen.getByText(/^Deleted by .* removed for good 30 days after deletion\.$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Reply/ })).not.toBeInTheDocument()
+
+    click('Restore')
+    expect(await screen.findByText('Nothing in Deleted.')).toBeInTheDocument()
+  })
+
+  it('inserts a saved reply with the sender’s name and saves a reply as a new one', async () => {
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Messages/)
+    click(/^All \(/)
+    fireEvent.click(within(screen.getByRole('list', { name: 'Messages' })).getByRole('button', { name: /John Peter/ }))
+    const card = screen.getByRole('region', { name: 'Open message' })
+    fireEvent.change(within(card).getByRole('combobox', { name: 'Insert a saved reply' }), { target: { value: '2' } })
+    const draft = within(card).getByRole('textbox', { name: 'Reply to John Peter' }) as HTMLTextAreaElement
+    expect(draft.value).toMatch(/^Dear John Peter,\n\nThank you for your message\./)
+
+    fireEvent.change(draft, { target: { value: 'Dear John Peter, the centre opens at 8:00.' } })
+    fireEvent.click(within(card).getByRole('button', { name: 'Save as a saved reply' }))
+    fireEvent.change(within(card).getByRole('textbox', { name: 'Saved reply title' }), { target: { value: 'Opening hours' } })
+    fireEvent.click(within(card).getByRole('button', { name: 'Save' }))
+    expect(await within(card).findByRole('button', { name: 'Saved as a saved reply ✓' })).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Saved replies (3)' }))
+    const dialog = screen.getByRole('dialog', { name: 'Saved Replies' })
+    expect(within(dialog).getByText('Opening hours')).toBeInTheDocument()
+    expect(within(dialog).getByText('Dear {name}, the centre opens at 8:00.')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '+ New Saved Reply' }))
+    fireEvent.change(within(dialog).getByPlaceholderText('e.g. Membership: documents needed'), { target: { value: 'Fees' } })
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Reply' }), { target: { value: 'Dear {name}, the fees are on the Payment page.' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add Saved Reply' }))
+    expect(await within(dialog).findByText('Fees')).toBeInTheDocument()
+  })
+
+  it('refuses a reply when another admin answered meanwhile', async () => {
+    await expect(replyToMessage(1, 'Second answer', 0, 'Admin')).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('shows 20 messages at a time', () => {
+    const many: ContactMessage[] = Array.from({ length: 25 }, (_, i) => ({
+      id: i + 1, name: `Sender ${i + 1}`, email: `s${i + 1}@example.com`, phone: '', subject: 'GENERAL', message: 'Hello',
+      receivedAt: '2026-10-01T10:00:00+03:00', handled: false, handledByName: '', handledAt: null, note: '',
+      deletedAt: null, deletedByName: '', replies: [],
+    }))
+    render(<MessagesSection messages={many} onChanged={() => {}} />, { wrapper: Providers })
+    const rows = () => within(screen.getByRole('list', { name: 'Messages' })).getAllByRole('listitem')
+    expect(rows()).toHaveLength(20)
+    click('Show more (5 older)')
+    expect(rows()).toHaveLength(25)
   })
 })

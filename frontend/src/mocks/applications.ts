@@ -29,6 +29,7 @@ function documents(checked: boolean, by = 'TCTA Admin'): ApplicationDocument[] {
     required: true,
     checkedAt: checked ? '2026-09-18T10:00:00+03:00' : null,
     checkedBy: checked ? by : null,
+    sameFileAs: [],
   }))
 }
 
@@ -63,6 +64,7 @@ const base = {
   contactEmail: '',
   rejectionReason: '',
   memberId: null,
+  activatedOn: null,
   decidedAt: null,
   documentsSubmitted: 4,
   documentsRequired: 4,
@@ -88,7 +90,13 @@ const demoApplications: ApplicationDetail[] = [
     contactEmail: 'info@premiumfoods.co.tz',
     documentsChecked: 0,
     directors: [{ id: 1, name: 'Fatima Mohamed', contact: '+255 765 432 109', hasPhoto: true }],
-    documents: documents(false),
+    // The same scan sent as two documents, so demo mode shows the warning.
+    documents: documents(false).map(doc =>
+      doc.kind === 'CERT' ? { ...doc, name: 'scan.pdf', sameFileAs: ['Business License'] }
+      : doc.kind === 'LICENSE' ? { ...doc, name: 'scan.pdf', sameFileAs: ['Certificate of Registration'] }
+      : doc,
+    ),
+    flags: [{ kind: 'SAME_FILE', message: 'The same file was uploaded more than once (marked on the documents). Check each is the right one.' }],
     history: [{ at: '2026-09-24T11:20:00+03:00', author: 'Applicant', action: 'SUBMITTED', note: '' }],
   },
   {
@@ -124,6 +132,7 @@ const demoApplications: ApplicationDetail[] = [
     contactPhone: '+255 876 543 210',
     contactEmail: 'info@globaltraders.co.tz',
     memberId: 'TCTA-MEM-2026-00023',
+    activatedOn: '2026-09-15',
     documentsChecked: 4,
     directors: [{ id: 3, name: 'John Mwale', contact: '+255 876 543 210', hasPhoto: true }],
     documents: documents(true),
@@ -134,7 +143,7 @@ const demoApplications: ApplicationDetail[] = [
   },
 ]
 
-const summaryOf = ({ applicationId, companyName, status, submittedAt, decidedAt, documentsSubmitted, documentsRequired, documentsChecked, receipts }: ApplicationDetail): ApplicationSummary => ({
+const summaryOf = ({ applicationId, companyName, status, submittedAt, decidedAt, documentsSubmitted, documentsRequired, documentsChecked, receipts, memberId, activatedOn, rejectionReason, contactEmail, tinNumber, brelaNumber }: ApplicationDetail): ApplicationSummary => ({
   applicationId,
   companyName,
   status,
@@ -144,6 +153,12 @@ const summaryOf = ({ applicationId, companyName, status, submittedAt, decidedAt,
   documentsRequired,
   documentsChecked,
   receiptsPending: receipts.filter(r => r.status === 'SUBMITTED').length,
+  memberId,
+  activatedOn,
+  rejectionReason,
+  contactEmail,
+  tinNumber,
+  brelaNumber,
 })
 
 const statusOf = (a: ApplicationDetail): ApplicationStatusInfo => ({
@@ -265,6 +280,7 @@ export function mockSubmitReceipt(applicationId: string, email: string, receipt:
     reviewedAt: null,
     reviewedBy: null,
     duplicateReference: demoApplications.some(a => a.receipts.some(r => r.reference.toLowerCase() === fields.reference.toLowerCase())),
+    sameFileAs: [],
   }
   const note = `${fields.reference}, TZS ${fields.amount.toLocaleString('en-US')}`
   return statusOf(
@@ -304,6 +320,7 @@ export function mockActivate(applicationId: string, author: string, at: string):
     ...application,
     status: 'ACTIVATED',
     memberId,
+    activatedOn: at.slice(0, 10),
     history: [...application.history, { at, author, action: 'ACTIVATED', note: memberId }],
   })
   return { application: activated, memberId, temporaryPassword: 'Demo-Pass-2026' }

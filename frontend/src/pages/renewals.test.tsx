@@ -7,6 +7,7 @@ import { addDays, membershipStateOf, renewedUntil } from '../mocks/renewals'
 import { Providers, signInAs } from '../tests/providers'
 import AdminDashboard from './AdminDashboard'
 import Dashboard from './Dashboard'
+import { openHistory } from '../tests/history'
 
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 
@@ -102,7 +103,7 @@ describe('renewals for admins', () => {
 
     expect(await within(receipts).findByText(/Confirmed/)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Valid until')).toHaveValue('2027-10-01')
-    expect(within(dialog).getByRole('list', { name: 'Member history' })).toHaveTextContent('Valid until: 31 Dec 2025 → 01 Oct 2027')
+    expect(await openHistory()).toHaveTextContent('Valid until: 31 Dec 2025 → 01 Oct 2027')
     expect(screen.getByRole('button', { name: /^Renewal pending \(0\)/ })).toBeInTheDocument()
   })
 

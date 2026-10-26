@@ -1,8 +1,10 @@
 import json
+from itertools import count
 
 import pytest
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.tests.factories import AdminFactory, TraderFactory
@@ -15,8 +17,11 @@ APPS = "/api/traders/applications/"
 EMAIL = "info@coastal.tz"
 
 
+_uploads = count()
+
+
 def pdf(name="receipt.pdf"):
-    return SimpleUploadedFile(name, b"%PDF-1.4 receipt")
+    return SimpleUploadedFile(name, b"%PDF-1.4 receipt " + str(next(_uploads)).encode())
 
 
 @pytest.fixture
@@ -172,6 +177,8 @@ class TestActivation:
 
         assert body["application"]["status"] == "ACTIVATED"
         assert body["application"]["member_id"] == body["member_id"]
+        row = api_client.get(APPS).json()[0]
+        assert (row["member_id"], row["activated_on"]) == (body["member_id"], timezone.localdate().isoformat())
         user = User.objects.get(email=EMAIL)
         assert user.check_password(body["temporary_password"])
         assert user.must_change_password

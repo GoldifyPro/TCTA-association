@@ -4,6 +4,7 @@ Uploads live in the `private` storage: never served by URL, only through API vie
 who is asking.
 """
 
+import hashlib
 from pathlib import PurePath
 
 from django.core.files.storage import storages
@@ -19,6 +20,15 @@ MAX_FILES = 5
 
 def private_storage():
     return storages["private"]
+
+
+def file_digest(file) -> str:
+    """SHA-256 of a file's content: the same file uploaded twice has the same digest, whatever its name."""
+    digest = hashlib.sha256()
+    for chunk in file.chunks():
+        digest.update(chunk)
+    file.seek(0)
+    return digest.hexdigest()
 
 
 def content_type_for(name: str) -> str:

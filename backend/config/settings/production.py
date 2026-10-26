@@ -3,7 +3,7 @@
 from decouple import Csv, config
 
 from .base import *  # noqa: F403
-from .base import BASE_DIR, MIDDLEWARE, SIMPLE_JWT, STORAGES
+from .base import BASE_DIR, MIDDLEWARE, REST_FRAMEWORK, SIMPLE_JWT, STORAGES
 
 DEBUG = False
 SECRET_KEY = config("SECRET_KEY")
@@ -16,6 +16,9 @@ FRONTEND_URL = config("FRONTEND_URL", default=CORS_ALLOWED_ORIGINS[0] if CORS_AL
 
 # Behind a TLS-terminating proxy (nginx / load balancer).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# Rate limits (login, contact form, applications) count per visitor IP. Behind NUM_PROXIES proxies the
+# visitor is the address the nearest proxy added to X-Forwarded-For; anything before it can be made up.
+REST_FRAMEWORK = {**REST_FRAMEWORK, "NUM_PROXIES": config("NUM_PROXIES", default=1, cast=int)}
 SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=True, cast=bool)
 SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30, cast=int)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True

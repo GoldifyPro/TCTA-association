@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ContactMessage, Event, MarketBulletin, NewsPost
+from .models import ContactMessage, ContactReply, Event, MarketBulletin, NewsPost, ReplyTemplate, SiteSettings
 
 
 @admin.register(NewsPost)
@@ -44,9 +44,50 @@ class MarketBulletinAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class ContactReplyInline(admin.TabularInline):
+    model = ContactReply
+    extra = 0
+    can_delete = False
+    readonly_fields = ["body", "sent_by", "sent_at"]
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
-    list_display = ["name", "email", "subject", "received_at", "handled"]
-    list_filter = ["handled", "subject"]
+    """Messages deleted in the dashboard stay here (filter "deleted") until removed for good."""
+
+    list_display = ["name", "email", "subject", "received_at", "handled", "deleted_at"]
+    list_filter = ["handled", "subject", ("deleted_at", admin.EmptyFieldListFilter)]
     search_fields = ["name", "email", "message"]
-    readonly_fields = ["name", "email", "phone", "subject", "message", "received_at", "handled_by", "handled_at"]
+    readonly_fields = [
+        "name",
+        "email",
+        "phone",
+        "subject",
+        "message",
+        "received_at",
+        "handled_by",
+        "handled_at",
+        "deleted_by",
+        "deleted_at",
+    ]
+    inlines = [ContactReplyInline]
+
+
+@admin.register(ReplyTemplate)
+class ReplyTemplateAdmin(admin.ModelAdmin):
+    list_display = ["title", "updated_by", "updated_at"]
+    search_fields = ["title", "body"]
+    readonly_fields = ["updated_by", "updated_at"]
+
+
+@admin.register(SiteSettings)
+class SiteSettingsAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "organization_name", "contact_email", "phone", "updated_at"]
+    readonly_fields = ["updated_by", "updated_at"]
+
+    def has_add_permission(self, request) -> bool:
+        # A single row, created on first use and edited from the dashboard's Settings.
+        return not SiteSettings.objects.exists()

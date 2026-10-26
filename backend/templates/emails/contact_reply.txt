@@ -1,0 +1,11 @@
+{% autoescape off %}Re: {{ subject }} (TCTA)
+Hello {{ name }},
+
+{{ reply }}
+
+Tanzania Cashew Exporters Association
+{{ site }}
+
+On {{ received_at }} you wrote:
+{{ quoted }}
+{% endautoescape %}

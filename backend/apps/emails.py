@@ -35,27 +35,38 @@ def link_days() -> int:
     return settings.PASSWORD_RESET_TIMEOUT // (24 * 60 * 60)
 
 
+def _message(template: str, recipients: list[str], context: dict | None, reply_to: str) -> EmailMessage:
+    subject, _, body = render_to_string(f"emails/{template}.txt", {"site": site_link(""), **(context or {})}).partition(
+        "\n"
+    )
+    return EmailMessage(
+        # One line: a subject with a line break in it (e.g. from a visitor's name) is refused.
+        " ".join(subject.split()),
+        body.strip() + "\n",
+        settings.DEFAULT_FROM_EMAIL,
+        recipients,
+        reply_to=[reply_to] if reply_to else None,
+    )
+
+
 def send(template: str, to: str | list[str], context: dict | None = None, *, reply_to: str = "") -> None:
     recipients = [to] if isinstance(to, str) else [address for address in to if address]
     if not recipients:
         return
-    subject, _, body = render_to_string(f"emails/{template}.txt", {"site": site_link(""), **(context or {})}).partition(
-        "\n"
-    )
+    message = _message(template, recipients, context, reply_to)
 
     def deliver():
         try:
-            EmailMessage(
-                subject.strip(),
-                body.strip() + "\n",
-                settings.DEFAULT_FROM_EMAIL,
-                recipients,
-                reply_to=[reply_to] if reply_to else None,
-            ).send()
+            message.send()
         except Exception:
             logger.exception("Could not send the %s email to %s", template, recipients)
 
     transaction.on_commit(deliver)
+
+
+def send_now(template: str, to: str, context: dict | None = None, *, reply_to: str = "") -> None:
+    """Sends at once and raises if the mail server refuses, for emails a person writes and waits on (replies)."""
+    _message(template, [to], context, reply_to).send()
 
 
 def receipt_details(receipt, payer: str, *, renewal: bool = False) -> dict:

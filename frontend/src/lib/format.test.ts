@@ -3,6 +3,7 @@ import {
   formatDateTime,
   nowISODateTime,
   todayISO,
+  daysBetween,
   formatDateLong,
   formatDateRange,
   formatCompact,
@@ -49,6 +50,8 @@ describe('dates', () => {
 describe('today', () => {
   it('uses the local date, zero-padded', () => {
     expect(todayISO(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
+    expect(daysBetween('2026-10-24', '2026-10-27')).toBe(3)
+    expect(daysBetween('2026-02-27', '2026-03-01')).toBe(2)
   })
 
   it('stamps the current time with the local offset', () => {

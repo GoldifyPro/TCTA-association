@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from apps.payments.models import PaymentSettings, Receipt
 
-from .applications import amount_confirmed, application_flags
+from .applications import amount_confirmed, application_flags, same_files
 from .models import Application, ApplicationDirector, ApplicationDocument, ApplicationEvent
 
 REQUIRED_KINDS = set(ApplicationDocument.REQUIRED)
@@ -133,12 +133,15 @@ class ApplicationStatusSerializer(serializers.ModelSerializer):
 
 
 class ApplicationSummarySerializer(serializers.ModelSerializer):
-    """A row in Admin › Document Verification (frontend `ApplicationSummary`)."""
+    """A row in Admin › Membership Applications (frontend `ApplicationSummary`)."""
 
     documents_submitted = serializers.SerializerMethodField()
     documents_required = serializers.SerializerMethodField()
     documents_checked = serializers.SerializerMethodField()
     receipts_pending = serializers.SerializerMethodField()
+    member_id = serializers.CharField(source="trader.member_id", default=None)
+    # Activation creates the member with today as its approval date.
+    activated_on = serializers.DateField(source="trader.approval_date", default=None)
 
     class Meta:
         model = Application
@@ -152,6 +155,13 @@ class ApplicationSummarySerializer(serializers.ModelSerializer):
             "documents_required",
             "documents_checked",
             "receipts_pending",
+            "member_id",
+            "activated_on",
+            "rejection_reason",
+            # For the search on Admin › Membership Applications.
+            "contact_email",
+            "tin_number",
+            "brela_number",
         ]
 
     def get_documents_submitted(self, application: Application) -> int:
@@ -211,7 +221,6 @@ class ApplicationDetailSerializer(ApplicationSummarySerializer):
     documents = ApplicationDocumentSerializer(many=True)
     history = ApplicationEventSerializer(source="events", many=True)
     flags = serializers.SerializerMethodField()
-    member_id = serializers.CharField(source="trader.member_id", default=None)
     receipts = AdminReceiptSerializer(many=True)
     amount_due = serializers.SerializerMethodField()
     amount_confirmed = serializers.SerializerMethodField()
@@ -219,13 +228,8 @@ class ApplicationDetailSerializer(ApplicationSummarySerializer):
     class Meta(ApplicationSummarySerializer.Meta):
         fields = [
             *ApplicationSummarySerializer.Meta.fields,
-            "brela_number",
-            "tin_number",
             "location",
             "contact_phone",
-            "contact_email",
-            "rejection_reason",
-            "member_id",
             "directors",
             "documents",
             "history",
@@ -237,6 +241,15 @@ class ApplicationDetailSerializer(ApplicationSummarySerializer):
 
     def get_flags(self, application: Application) -> list[dict]:
         return application_flags(application)
+
+    def to_representation(self, application: Application) -> dict:
+        data = super().to_representation(application)
+        matches = same_files(application)
+        for doc in data["documents"]:
+            doc["same_file_as"] = matches.get(("document", doc["id"]), [])
+        for receipt in data["receipts"]:
+            receipt["same_file_as"] = matches.get(("receipt", receipt["id"]), [])
+        return data
 
     def get_amount_due(self, application: Application) -> int:
         return PaymentSettings.current().joining_total

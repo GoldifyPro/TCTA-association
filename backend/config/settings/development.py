@@ -19,8 +19,6 @@ REST_FRAMEWORK = {
     ),
 }
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
 # Dev-only tools from requirements-dev.txt; skipped if they aren't installed.
 if find_spec("debug_toolbar"):
     INSTALLED_APPS = [*INSTALLED_APPS, "debug_toolbar"]

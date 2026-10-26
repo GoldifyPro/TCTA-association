@@ -28,17 +28,22 @@ describe('contact form and Messages', () => {
     expect(menuItem).toHaveTextContent('2')
     fireEvent.click(menuItem)
 
-    const card = screen.getByText('Halima Omari').closest('div.rounded-lg') as HTMLElement
+    const list = () => screen.getByRole('list', { name: 'Messages' })
+    fireEvent.click(within(list()).getByRole('button', { name: /Halima Omari/ }))
+    const card = screen.getByRole('region', { name: 'Open message' })
     expect(within(card).getByText('Member Support')).toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: 'Reply by Email' })).toHaveAttribute('href', expect.stringContaining('mailto:halima@example.com'))
+    expect(within(card).getByRole('link', { name: 'halima@example.com' })).toHaveAttribute('href', 'mailto:halima@example.com')
+    expect(within(card).getByRole('textbox', { name: 'Reply to Halima Omari' })).toBeInTheDocument()
 
+    fireEvent.click(within(card).getByRole('button', { name: '+ Internal note' }))
     fireEvent.change(within(card).getByPlaceholderText('e.g. Called back on Monday'), { target: { value: 'Replied by email' } })
-    fireEvent.click(within(card).getByRole('button', { name: 'Mark as Handled' }))
-    await waitFor(() => expect(screen.queryByText('Halima Omari')).not.toBeInTheDocument())
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark as handled' }))
+    await waitFor(() => expect(within(list()).queryByText('Halima Omari')).not.toBeInTheDocument())
 
     fireEvent.click(screen.getByRole('button', { name: /^Handled \(/ }))
-    const handled = screen.getByText('Halima Omari').closest('div.rounded-lg') as HTMLElement
-    expect(within(handled).getByDisplayValue('Replied by email')).toBeInTheDocument()
-    expect(within(handled).getByText(/Handled by/)).toBeInTheDocument()
+    const row = within(list()).getByRole('button', { name: /Halima Omari/ })
+    expect(row).toHaveTextContent('Handled')
+    fireEvent.click(row)
+    expect(within(screen.getByRole('region', { name: 'Open message' })).getByDisplayValue('Replied by email')).toBeInTheDocument()
   })
 })

@@ -6,5 +6,5 @@ Application: {{ number }}
 Email: {{ email }}
 Phone: {{ phone }}
 
-Review it in Admin › Document Verification: {{ admin_link }}
+Review it in Admin › Membership Applications: {{ admin_link }}
 {% endautoescape %}

@@ -46,7 +46,7 @@ class ApplicationListCreateView(generics.ListCreateAPIView):
     """POST: the public Registration form (no login, rate-limited). GET: every application (admins)."""
 
     pagination_class = None
-    queryset = Application.objects.prefetch_related("documents", "receipts")
+    queryset = Application.objects.select_related("trader").prefetch_related("documents", "receipts")
     serializer_class = ApplicationSummarySerializer
 
     def get_authenticators(self):

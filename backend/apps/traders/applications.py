@@ -70,7 +70,51 @@ def application_flags(application: Application) -> list[dict]:
         flags.append(
             {"kind": "OTHER_APPLICATION", "message": f"Another open application ({other}) has the same details."}
         )
+
+    if same_files(application):
+        message = "The same file was uploaded more than once (marked on the documents). Check each is the right one."
+        flags.append({"kind": "SAME_FILE", "message": message})
     return flags
+
+
+def same_files(application: Application) -> dict[tuple[str, int], list[str]]:
+    """
+    What else each of the application's files is identical to (by content, whatever the file name):
+    {("document" | "receipt", id): ["Business License", "a payment receipt of TCTA-APP-2026-00002", ...]}.
+    Only files that match something are listed. A warning, never a reason to refuse.
+    """
+    own = [("document", doc.id, doc.get_kind_display(), doc.sha256) for doc in application.documents.all()]
+    own += [("receipt", r.id, f"Payment receipt {r.reference}", r.sha256) for r in application.receipts.all()]
+    hashes = {digest for *_, digest in own if digest}
+    if not hashes:
+        return {}
+
+    elsewhere: dict[str, list[str]] = {}
+    other_documents = (
+        ApplicationDocument.objects.filter(sha256__in=hashes)
+        .exclude(application=application)
+        .select_related("application")
+    )
+    for doc in other_documents:
+        elsewhere.setdefault(doc.sha256, []).append(f"{doc.get_kind_display()} of {doc.application.application_id}")
+    other_receipts = (
+        Receipt.objects.filter(sha256__in=hashes)
+        .exclude(application=application)
+        .select_related("application", "trader")
+    )
+    for receipt in other_receipts:
+        owner = receipt.application.application_id if receipt.application else receipt.trader.member_id
+        elsewhere.setdefault(receipt.sha256, []).append(f"a payment receipt of {owner}")
+
+    matches = {}
+    for kind, pk, _label, digest in own:
+        if not digest:
+            continue
+        same = [other for o_kind, o_pk, other, d in own if d == digest and (o_kind, o_pk) != (kind, pk)]
+        same += elsewhere.get(digest, [])
+        if same:
+            matches[(kind, pk)] = same
+    return matches
 
 
 def approval_problem(application: Application) -> str | None:

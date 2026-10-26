@@ -11,6 +11,8 @@ DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memor
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+# No DNS lookups in tests; the email check has its own tests with a fake resolver.
+EMAIL_DOMAIN_CHECK = False
 
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,

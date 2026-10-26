@@ -86,7 +86,7 @@ def test_receipts_notify_tcta_and_a_rejection_reaches_the_applicant(api_client, 
     }
     notice = sent(lambda: api_client.post("/api/traders/applications/receipts/", upload, format="multipart"))[TCTA]
     assert notice.subject == "Payment receipt to confirm: Coastal Cashew Traders Ltd"
-    assert "TZS 3,000,000" in notice.body and "Document Verification" in notice.body
+    assert "TZS 3,000,000" in notice.body and "Membership Applications" in notice.body
 
     api_client.force_authenticate(admin)
     receipt_id = api_client.get(f"/api/traders/applications/{number}/").json()["receipts"][0]["id"]

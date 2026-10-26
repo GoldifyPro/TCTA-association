@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/bulletins/", include("apps.content.bulletin_urls")),
     path("api/contact/", include("apps.content.contact_urls")),
     path("api/staff/", include("apps.accounts.staff_urls")),
+    path("api/site/", include("apps.content.site_urls")),
 ]
 
 if settings.DEBUG:

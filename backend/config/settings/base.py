@@ -189,6 +189,8 @@ EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+# Seconds to wait for the mail server, so a server that stops answering can't hang a request.
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=20, cast=int)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@tcta.local")
 # Staff are signed out after this many hours without using the system (members: JWT_REFRESH_DAYS).
 STAFF_SESSION_HOURS = config("STAFF_SESSION_HOURS", default=2, cast=int)
@@ -196,6 +198,10 @@ STAFF_SESSION_HOURS = config("STAFF_SESSION_HOURS", default=2, cast=int)
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
 # TCTA's own inbox(es) for notices: new applications, receipts, contact messages, claims.
 TCTA_NOTIFY_EMAILS = config("TCTA_NOTIFY_EMAILS", default="", cast=Csv())
+# Refuse email addresses whose domain can't receive mail (Contact form, replies); see apps/email_check.py.
+EMAIL_DOMAIN_CHECK = config("EMAIL_DOMAIN_CHECK", default=True, cast=bool)
+# Messages in Admin › Messages › Deleted are removed for good after this many days.
+DELETED_MESSAGES_DAYS = config("DELETED_MESSAGES_DAYS", default=30, cast=int)
 # How long set-password links (forgot password, new accounts) work.
 PASSWORD_RESET_TIMEOUT = config("PASSWORD_LINK_DAYS", default=3, cast=int) * 24 * 60 * 60
 

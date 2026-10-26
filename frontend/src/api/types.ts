@@ -151,6 +151,8 @@ export interface AdminReceipt extends ApplicationReceipt {
   reviewedBy: string | null
   /** Another receipt quotes the same transaction reference. */
   duplicateReference: boolean
+  /** Application receipts only: what else is the very same file, as on `ApplicationDocument`. */
+  sameFileAs?: string[]
 }
 
 /** A member's annual fee receipt as an admin sees it; `validUntil` is where it took the membership once confirmed. */
@@ -201,7 +203,35 @@ export interface PaymentInstructions {
   instructions: string
 }
 
-/** A row in Admin › Document Verification (`GET /api/traders/applications/`). */
+/** TCTA's name and contact details on the website (`GET`/`PATCH /api/site/`), edited in Admin › Settings. */
+export interface SiteSettings {
+  organizationName: string
+  contactEmail: string
+  phone: string
+  /** With the country code, e.g. "+255 757 123 456". Empty hides the WhatsApp button. */
+  whatsapp: string
+  /** One line per line, e.g. "P.O. Box 738\nMtwara, Tanzania". */
+  address: string
+}
+
+/**
+ * How the system sends email (`GET /api/site/email/`, admins). Read only: the mail server is set
+ * in the server's settings. `LOG`: no mail server, emails are only written to the server log.
+ */
+export interface EmailStatus {
+  delivery: 'SMTP' | 'LOG' | 'OTHER'
+  host: string
+  port: number | null
+  security: 'TLS' | 'SSL' | 'NONE' | ''
+  username: string
+  fromEmail: string
+  /** TCTA's inbox(es) for notices: new applications, receipts, contact messages, claims. */
+  notifyEmails: string[]
+  /** The website address links in emails open. */
+  linksTo: string
+}
+
+/** A row in Admin › Membership Applications (`GET /api/traders/applications/`). */
 export interface ApplicationSummary {
   applicationId: string
   companyName: string
@@ -213,6 +243,14 @@ export interface ApplicationSummary {
   documentsChecked: number
   /** Receipts waiting for an admin to confirm or reject. */
   receiptsPending: number
+  /** Set once the application is activated. */
+  memberId: string | null
+  activatedOn: ISODate | null
+  rejectionReason: string
+  /** Searchable on the list. */
+  contactEmail: string
+  tinNumber: string
+  brelaNumber: string
 }
 
 export type ApplicationDocumentKind = 'CERT' | 'TIN' | 'LICENSE' | 'DIRECTOR_ID' | 'OTHER'
@@ -225,6 +263,8 @@ export interface ApplicationDocument {
   required: boolean
   checkedAt: ISODateTime | null
   checkedBy: string | null
+  /** What else is the very same file (by content), e.g. ["Business License", "TIN Certificate of TCTA-APP-2026-00002"]. */
+  sameFileAs: string[]
 }
 
 export interface ApplicationDirector {
@@ -253,19 +293,14 @@ export interface ApplicationEvent {
 
 /** BLOCKED_MEMBER, EXISTING_MEMBER and EMAIL_IN_USE stop approval; OTHER_APPLICATION is a warning. */
 export interface ApplicationFlag {
-  kind: 'BLOCKED_MEMBER' | 'EXISTING_MEMBER' | 'EMAIL_IN_USE' | 'OTHER_APPLICATION'
+  kind: 'BLOCKED_MEMBER' | 'EXISTING_MEMBER' | 'EMAIL_IN_USE' | 'OTHER_APPLICATION' | 'SAME_FILE'
   message: string
 }
 
 /** Everything the admin's application modal shows (`GET /api/traders/applications/{applicationId}/`). */
 export interface ApplicationDetail extends ApplicationSummary {
-  brelaNumber: string
-  tinNumber: string
   location: string
   contactPhone: string
-  contactEmail: string
-  rejectionReason: string
-  memberId: string | null
   directors: ApplicationDirector[]
   documents: ApplicationDocument[]
   history: ApplicationEvent[]
@@ -640,6 +675,25 @@ export interface ContactMessage extends NewContactMessage {
   handledAt: ISODateTime | null
   /** For TCTA only, e.g. how it was answered. */
   note: string
+  /** Set while the message is in Deleted (it can be restored). */
+  deletedAt: ISODateTime | null
+  deletedByName: string
+  /** Answers emailed from the dashboard, oldest first. */
+  replies: ContactReply[]
+}
+
+export interface ContactReply {
+  id: number
+  body: string
+  sentByName: string
+  sentAt: ISODateTime
+}
+
+/** A saved answer for Admin › Messages; `{name}` in the body becomes the sender's name. */
+export interface ReplyTemplate {
+  id: number
+  title: string
+  body: string
 }
 
 export type EventType = 'MEMBER_MEETING' | 'TRAINING' | 'INDUSTRY_EVENT' | 'TCTA_MEETING' | 'EXHIBITION'

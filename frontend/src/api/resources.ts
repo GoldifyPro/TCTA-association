@@ -1,6 +1,7 @@
 import * as mocks from '../mocks'
 import type {
   ContactMessage,
+  ReplyTemplate,
   NewsPost,
   AdminOverview,
   PublicStats,
@@ -83,3 +84,9 @@ type Resources = { [K in ResourceKey]: (typeof DEFINITIONS)[K] & { key: K } }
 export const RESOURCES = Object.fromEntries(
   Object.entries(DEFINITIONS).map(([key, definition]) => [key, { ...definition, key }]),
 ) as Resources
+
+/** Saved replies for Admin › Messages. Not a feature of their own: they follow `adminMessages`. */
+export const REPLY_TEMPLATES: Resource<ReplyTemplate[]> = {
+  key: 'adminMessages',
+  ...list<ReplyTemplate>('/contact/templates/', mocks.mockReplyTemplates),
+}

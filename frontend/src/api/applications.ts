@@ -89,8 +89,12 @@ export function simulateApproval(applicationId: string | null): { info: Applicat
   return isLive('applications') ? null : mockSimulateApproval(applicationId)
 }
 
-/** Opens a submitted document, a director's photo or a payment receipt in a new tab. */
+/** A submitted document, a director's photo or a payment receipt, for the admin's document viewer. */
+export function getApplicationFile(kind: 'documents' | 'photos' | 'receipts', id: number): Promise<Blob> {
+  return isLive('applications') ? apiBlob(`/traders/applications/${kind}/${id}/`) : Promise.resolve(mockApplicationFile())
+}
+
+/** Opens one of those files in a new tab. */
 export function openApplicationFile(kind: 'documents' | 'photos' | 'receipts', id: number): Promise<void> {
-  const live = isLive('applications')
-  return openInNewTab(async () => (live ? apiBlob(`/traders/applications/${kind}/${id}/`) : mockApplicationFile()))
+  return openInNewTab(() => getApplicationFile(kind, id))
 }

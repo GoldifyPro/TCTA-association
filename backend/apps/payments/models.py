@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from apps.uploads import private_storage
+from apps.uploads import file_digest, private_storage
 
 
 class PaymentSettings(models.Model):
@@ -83,6 +83,7 @@ class Receipt(models.Model):
     file = models.FileField(upload_to=receipt_file_path, storage=private_storage, blank=True)
     name = models.CharField(max_length=255, blank=True)
     size = models.PositiveIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, blank=True, db_index=True, editable=False)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
     submitted_at = models.DateTimeField(default=timezone.now, editable=False)
     reviewed_at = models.DateTimeField(null=True, blank=True)
@@ -97,6 +98,11 @@ class Receipt(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_method_display()} {self.reference}"
+
+    def save(self, *args, **kwargs):
+        if self.file and not self.sha256:
+            self.sha256 = file_digest(self.file)
+        super().save(*args, **kwargs)
 
     @property
     def duplicate_reference(self) -> bool:

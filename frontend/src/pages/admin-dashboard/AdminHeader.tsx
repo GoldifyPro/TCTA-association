@@ -46,10 +46,8 @@ export default function AdminHeader({
           >
             {menuOpen ? <FaTimes /> : <FaBars />}
           </button>
-          {/* Long section names end in "…" on phones so Sign Out always fits. */}
-          <h1 className="text-lg sm:text-xl font-bold truncate" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
-            {NAV_ITEMS.find(item => item.key === section)?.label || 'Dashboard'}
-          </h1>
+          {/* Each page shows its own heading, so the name here is for screen readers only. */}
+          <h1 className="sr-only">{NAV_ITEMS.find(item => item.key === section)?.label || 'Dashboard'}</h1>
         </div>
         <div className="flex items-center gap-4 shrink-0">
           <div className="text-sm hidden md:block" style={{ color: '#746C64' }}>

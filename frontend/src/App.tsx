@@ -10,6 +10,7 @@ import { useGlobalReveal } from './hooks/useGlobalReveal'
 import type { Page } from './types'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import WhatsAppButton from './components/WhatsAppButton'
 import Home from './pages/Home'
 import About from './pages/About'
 import Membership from './pages/Membership'
@@ -118,17 +119,8 @@ function AppShell() {
 
       {showLayout && <Footer />}
 
-      {/* Floating WhatsApp Button */}
-      <a
-        href="https://wa.me/255757123456?text=Hello%20TCTA%2C%20I%20need%20assistance."
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-8 right-8 z-40 rounded-full w-20 h-20 flex items-center justify-center text-5xl shadow-xl transition-all hover:scale-110"
-        style={{ backgroundColor: '#25D366' }}
-        title="Chat with us on WhatsApp"
-      >
-        <span>💬</span>
-      </a>
+      {/* For visitors and members; admins are TCTA. */}
+      {page !== 'admin-dashboard' && <WhatsAppButton />}
     </div>
   )
 }

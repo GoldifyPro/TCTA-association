@@ -139,6 +139,12 @@ server {
         proxy_read_timeout 60s;
     }
 
+    # The admin's PDF viewer loads a .mjs file; older nginx versions don't know that type.
+    location ~ \.mjs$ {
+        types { }
+        default_type application/javascript;
+    }
+
     location / {
         try_files $uri /index.html;
     }
@@ -217,9 +223,13 @@ Production settings are `config.settings.production` (`wsgi.py` uses them by def
 | `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | yes, for emails | `mail.tcta.co.tz`, `info@tcta.co.tz` and the mailbox password. Without `EMAIL_HOST` the emails (forgot password, new accounts, notices, reminders) only go to the server log. |
 | `EMAIL_PORT`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | no | `587`, `True`; `DEFAULT_FROM_EMAIL` must be the mailbox itself: `TCTA <info@tcta.co.tz>` |
 | `FRONTEND_URL` | no | The website address used in email links; defaults to the first `CORS_ALLOWED_ORIGINS` entry |
+| `EMAIL_TIMEOUT` | no | `20`: seconds to wait for the mail server before giving up |
+| `EMAIL_DOMAIN_CHECK` | no | `True`: refuse email addresses whose domain can't receive mail (Contact form, replies). Needs outgoing DNS; a failed lookup never blocks anyone |
+| `DELETED_MESSAGES_DAYS` | no | `30`: how long Admin › Messages › Deleted keeps a message before removing it for good |
 | `TCTA_NOTIFY_EMAILS` | no | TCTA's inbox(es) for notices about new applications, receipts, messages and claims, comma-separated |
 | `PASSWORD_LINK_DAYS` | no | How long emailed set-password links work; `3` |
 | `SECURE_SSL_REDIRECT` | no | `True` by default; set `False` only if your proxy already forces HTTPS and redirects loop |
+| `NUM_PROXIES` | no | `1` by default: the number of proxies (nginx, load balancer) in front of Django. Rate limits count per visitor IP, taken from the address the nearest proxy adds to `X-Forwarded-For`; set it to `2` behind a load balancer plus nginx, or `0` with no proxy, otherwise visitors can dodge the limits or share one |
 | `SECURE_HSTS_SECONDS` | no | 30 days by default. Start lower (e.g. `3600`) until HTTPS is confirmed working |
 | `JWT_ACCESS_MINUTES`, `JWT_REFRESH_DAYS` | no | `30`, `7`: members stay signed in until they haven't used the system for 7 days |
 | `REFRESH_COOKIE_SECURE`, `REFRESH_COOKIE_SAMESITE` | no | `True`, `Lax`. Sign-in uses an httpOnly cookie. `Lax` works for one address and for `tcta.co.tz` + `api.tcta.co.tz`; only a website and API on **different domains** need `None` |
@@ -274,7 +284,7 @@ Vite reads these **at build time**, so set them before `npm run build` and rebui
 | Variable | Value |
 |---|---|
 | `VITE_API_URL` | The API's address, no trailing slash: `https://api.tcta.co.tz` |
-| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal` |
+| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal,siteSettings` |
 
 That list is every feature the API supports today. **Don't use `VITE_USE_MOCKS=false` yet**: a few dashboard sections (Sales Catalogue) have no API behind them and would show an error instead of their sample content.
 
@@ -320,5 +330,5 @@ So nobody is surprised when testing:
 - **Sales Catalogue** shows sample products.
 - **Certificates** and the public **Verify Certificate** page are demos (waiting for the client's certificate template).
 - **Settings › General / Email** buttons don't do anything yet.
-- **Emails stay in the server log** until the `EMAIL_*` settings are filled in. New members and staff also get a temporary password shown once on screen, as a fallback.
+- **Emails stay in the server log** until the `EMAIL_*` settings are filled in. After filling them in, sign in as an admin and use **Settings › Email › Send test email**: it reports the mail server's reason if it fails (wrong password, server unreachable). New members and staff also get a temporary password shown once on screen, as a fallback.
 - Staff roles (Admin / Manager / Editor) are labels only; every staff account has full access for now.

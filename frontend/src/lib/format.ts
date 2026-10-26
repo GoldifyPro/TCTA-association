@@ -167,7 +167,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   SUBMITTED: 'Pending Review',
   APPROVED: 'Awaiting Payment',
   REJECTED: 'Rejected',
-  ACTIVATED: 'Verified',
+  ACTIVATED: 'Activated',
 }
 
 export const RECEIPT_METHOD_LABELS: Record<ReceiptMethod, string> = {
@@ -242,6 +242,12 @@ export function seasonOf(iso: ISODate): string {
 
 export function todayISO(now = new Date()): ISODate {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+}
+
+/** Whole days from one `YYYY-MM-DD` date to another (by the calendar, so no timezone shift). */
+export function daysBetween(from: ISODate, to: ISODate): number {
+  const day = (iso: ISODate) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)))
+  return Math.round((day(to) - day(from)) / 86_400_000)
 }
 
 /** Now in the viewer's timezone with its offset, e.g. `2026-10-05T14:30:00+03:00`. */

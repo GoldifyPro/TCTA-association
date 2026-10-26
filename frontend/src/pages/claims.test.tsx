@@ -4,6 +4,7 @@ import { Providers, signInAs } from '../tests/providers'
 import Dashboard from './Dashboard'
 import AdminDashboard from './AdminDashboard'
 import { mergeById, upsertById } from '../lib/collections'
+import { openHistory } from '../tests/history'
 
 const click = (name: string | RegExp, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index])
 const pdf = (name = 'ticket.pdf', bytes = 2048) => new File(['x'.repeat(bytes)], name, { type: 'application/pdf' })
@@ -156,7 +157,7 @@ describe('admin claims', () => {
     expect(screen.queryByRole('button', { name: 'Clear dates' })).not.toBeInTheDocument()
   })
 
-  it('shows evidence and member replies in the claim history', () => {
+  it('shows evidence and member replies in the claim history', async () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
     click(/^Claims$/)
@@ -164,7 +165,7 @@ describe('admin claims', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Claim TCTA-CLM-2026-00001' })
     expect(within(dialog).getByText('Evidence')).toBeInTheDocument()
-    const lodged = within(within(dialog).getByRole('list', { name: 'History' })).getAllByRole('listitem')[0]
+    const lodged = within(await openHistory()).getByText('Claim lodged').closest('li') as HTMLElement
     expect(within(lodged).getByRole('button', { name: /grading-report\.pdf/ })).toBeInTheDocument()
   })
 })
