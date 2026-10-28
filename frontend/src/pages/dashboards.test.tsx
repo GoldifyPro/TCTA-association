@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
 import { seasonOf, todayISO } from '../lib/format'
 import { Providers, signInAs } from '../tests/providers'
@@ -69,14 +69,21 @@ describe('member dashboard', () => {
     expect(screen.getByRole('heading', { name: 'Auction History' })).toBeInTheDocument()
   })
 
-  it('opens and closes the document preview', () => {
+  it('previews documents in a window, steps through them and closes', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:document')
+    URL.revokeObjectURL = vi.fn()
     render(<Dashboard />, { wrapper: Providers })
     click(/^Profile/)
     click('Documents')
     click('Preview')
-    expect(screen.getByText('Document Preview')).toBeInTheDocument()
-    click('Close')
-    expect(screen.queryByText('Document Preview')).not.toBeInTheDocument()
+    const viewer = screen.getByRole('dialog')
+    // Sample files are plain text, so the window offers Open / Download for them.
+    expect(await within(viewer).findByText("This file can't be shown here")).toBeInTheDocument()
+    expect(within(viewer).getByText(/^1 of \d+$/)).toBeInTheDocument()
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Next' }))
+    expect(within(screen.getByRole('dialog')).getByText(/^2 of \d+$/)).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
 

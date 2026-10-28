@@ -2,7 +2,6 @@ import { useState } from 'react'
 import DashboardHeader from './member-dashboard/DashboardHeader'
 import DashboardSidebar from './member-dashboard/DashboardSidebar'
 import MemberMobileMenu from './member-dashboard/MemberMobileMenu'
-import DocumentPreviewModal from './member-dashboard/DocumentPreviewModal'
 import CertificateModal from './member-dashboard/CertificateModal'
 import { MembershipBanner, RenewToOpen } from './member-dashboard/MembershipBanner'
 import { todayISO } from './member-dashboard/constants'
@@ -42,7 +41,6 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, showSection] = useSectionInPath(PAGE_PATHS.dashboard, SECTIONS, 'ongoing-auctions')
   const [showCert, setShowCert] = useState<CertificateType>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [previewDoc, setPreviewDoc] = useState<string | null>(null)
   const profile = useResource(RESOURCES.myProfile)
   const businessName = profile.status === 'success' ? profile.data.businessName : ''
   const lapsed = profile.status === 'success' && profile.data.membershipState === 'LAPSED'
@@ -143,7 +141,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
             {shown === 'statistics' && <StatisticsSection />}
             {shown === 'marketing-bulletin' && <MarketingBulletinSection />}
             {shown === 'exhibitions' && <ExhibitionsSection />}
-            {shown === 'documents' && <DocumentsSection onPreview={setPreviewDoc} />}
+            {shown === 'documents' && <DocumentsSection />}
             {shown === 'payments' && <PaymentsSection />}
             {shown === 'claims' && (
               <ResourceStatus state={myClaims} onRetry={myClaims.reload}>
@@ -171,7 +169,6 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
         </main>
       </div>
 
-      {previewDoc && <DocumentPreviewModal file={previewDoc} onClose={() => setPreviewDoc(null)} />}
       {showCert && <CertificateModal type={showCert} companyName={businessName} onClose={() => setShowCert(null)} />}
     </div>
   )

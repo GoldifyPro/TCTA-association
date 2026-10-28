@@ -1,6 +1,6 @@
 import { isLive } from '../config'
 import { nowISODateTime } from '../lib/format'
-import { openInNewTab, saveFile } from '../lib/files'
+import { saveFile } from '../lib/files'
 import {
   mockActivate,
   mockPaymentSettings,
@@ -66,15 +66,14 @@ export function activateApplication(applicationId: string, author: string): Prom
   return apiRequest<Activation>(`${applicationPath(applicationId)}activate/`, { method: 'POST' })
 }
 
+/** One of the member's own application documents, for the preview window. */
+export const getMyDocument = (doc: MemberDocument): Promise<Blob> => documentBlob(doc)
+
 const documentBlob = (doc: MemberDocument) =>
   isLive('myDocuments') && doc.id
     ? apiBlob(`/traders/me/documents/${doc.id}/`)
     : Promise.resolve(new Blob([`${doc.name} (demo mode)`], { type: 'text/plain' }))
 
-/** A member opens one of their own application documents. */
-export function openMyDocument(doc: MemberDocument): Promise<void> {
-  return openInNewTab(() => documentBlob(doc))
-}
 
 export async function downloadMyDocument(doc: MemberDocument): Promise<void> {
   saveFile(await documentBlob(doc), doc.fileName || `${doc.name}.pdf`)
