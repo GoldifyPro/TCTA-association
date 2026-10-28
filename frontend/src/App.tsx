@@ -11,6 +11,7 @@ import type { Page } from './types'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import WhatsAppButton from './components/WhatsAppButton'
+import BackToTop from './components/BackToTop'
 import Home from './pages/Home'
 import About from './pages/About'
 import Membership from './pages/Membership'
@@ -118,6 +119,7 @@ function AppShell() {
       </Routes>
 
       {showLayout && <Footer />}
+      {showLayout && <BackToTop />}
 
       {/* For visitors and members; admins are TCTA. */}
       {page !== 'admin-dashboard' && <WhatsAppButton />}

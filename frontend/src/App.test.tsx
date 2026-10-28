@@ -49,6 +49,16 @@ describe('App routing', () => {
     expect(screen.getAllByText(/contact/i).length).toBeGreaterThan(0)
   })
 
+  it('shows "Back to top" after scrolling down and scrolls back up', () => {
+    renderAt('/about')
+    expect(screen.queryByRole('button', { name: 'Back to top' })).not.toBeInTheDocument()
+    Object.defineProperty(window, 'scrollY', { value: 900, configurable: true })
+    fireEvent.scroll(window)
+    fireEvent.click(screen.getByRole('button', { name: 'Back to top' }))
+    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+
   it('redirects unknown paths to home', () => {
     renderAt('/does-not-exist')
     expect(currentPath()).toBe('/')
