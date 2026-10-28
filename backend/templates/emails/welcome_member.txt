@@ -9,6 +9,9 @@ Sign in to the member portal with this email address ({{ email }}). First choose
 The link works once and expires in {{ days }} days. If it has expired, use "Forgot password?" on the login page.
 
 Member portal: {{ portal }}
-
+{% if group_link %}
+Join the TCTA members' WhatsApp group:
+{{ group_link }}
+{% endif %}
 Tanzania Cashew Exporters Association
 {% endautoescape %}

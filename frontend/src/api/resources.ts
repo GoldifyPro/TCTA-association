@@ -56,8 +56,8 @@ const DEFINITIONS = {
 
   unions: list<CooperativeUnion>('/unions/', () => mocks.MOCK_UNIONS),
   unionSales: list<UnionSales>('/statistics/union-sales/', mocks.mockUnionSales),
-  products: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS),
-  adminProducts: list<CatalogueProduct>('/catalogue/', () => mocks.MOCK_PRODUCTS.slice(0, 3)),
+  products: list<CatalogueProduct>('/catalogue/', mocks.mockProducts),
+  adminProducts: list<CatalogueProduct>('/catalogue/', mocks.mockProducts),
 
   claims: list<AdminClaim>('/claims/', () => mocks.MOCK_CLAIMS),
   myClaims: list<Claim>('/claims/mine/', mocks.mockMyClaims),

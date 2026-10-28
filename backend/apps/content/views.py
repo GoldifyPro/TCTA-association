@@ -14,13 +14,14 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps import emails
-from apps.accounts.permissions import IsAdminRole
+from apps.accounts.permissions import IsAdminRole, IsMember
 from apps.email_check import domain_problem
 from apps.uploads import content_type_for
 
 from .bulletin_draft import draft_bulletin
-from .models import ContactMessage, Event, MarketBulletin, NewsPost, ReplyTemplate, SiteSettings
+from .models import CatalogueProduct, ContactMessage, Event, MarketBulletin, NewsPost, ReplyTemplate, SiteSettings
 from .serializers import (
+    CatalogueProductSerializer,
     ContactMessageAdminSerializer,
     ContactMessageSerializer,
     ContactReplyWriteSerializer,
@@ -28,6 +29,7 @@ from .serializers import (
     EventWriteSerializer,
     MarketBulletinSerializer,
     MarketBulletinWriteSerializer,
+    MembersGroupSerializer,
     NewsPostSerializer,
     NewsPostWriteSerializer,
     ReplyTemplateSerializer,
@@ -415,6 +417,20 @@ class SiteSettingsView(generics.RetrieveUpdateAPIView):
         serializer.save(updated_by=self.request.user)
 
 
+class MembersGroupView(generics.RetrieveUpdateAPIView):
+    """GET/PATCH (admins): the members' WhatsApp group link. Members get it in their profile (`/traders/me/`)."""
+
+    serializer_class = MembersGroupSerializer
+    permission_classes = [IsAdminRole]
+    http_method_names = ["get", "patch", "options"]
+
+    def get_object(self) -> SiteSettings:
+        return SiteSettings.current()
+
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+
 def email_delivery() -> str:
     """How the system sends email: by SMTP, only into the server log (no mail server set up), or otherwise."""
     backend = settings.EMAIL_BACKEND
@@ -486,3 +502,29 @@ class EmailTestView(APIView):
             return Response({"detail": detail, "sent_to": user.email})
         logger.warning("Test email failed: %s", problem)
         return Response({"detail": f"Not sent. {problem}"}, status=502)
+
+
+class CatalogueListView(generics.ListCreateAPIView):
+    """GET (members and admins): the Sales Catalogue. POST (admins): add a product."""
+
+    serializer_class = CatalogueProductSerializer
+    queryset = CatalogueProduct.objects.all()
+    pagination_class = None
+
+    def get_permissions(self):
+        return [IsAdminRole()] if self.request.method == "POST" else [(IsMember | IsAdminRole)()]
+
+    def perform_create(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
+
+class CatalogueDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """GET/PATCH/DELETE (admins): one product."""
+
+    permission_classes = [IsAdminRole]
+    serializer_class = CatalogueProductSerializer
+    queryset = CatalogueProduct.objects.all()
+    http_method_names = ["get", "patch", "delete", "options"]
+
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)

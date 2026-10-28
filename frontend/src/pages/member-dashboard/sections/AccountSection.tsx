@@ -1,5 +1,6 @@
 import type { MemberProfile } from '../../../api/types'
 import ChangePasswordForm from '../../../auth/ChangePasswordForm'
+import WhatsAppGroupCard from '../WhatsAppGroupCard'
 import { MEMBER_STATUS_LABELS, formatDateLong, formatMonthYear, initials } from '../../../lib/format'
 
 export default function AccountSection({ profile }: { profile: MemberProfile }) {
@@ -77,6 +78,12 @@ export default function AccountSection({ profile }: { profile: MemberProfile }) 
           </div>
         </div>
       </div>
+
+      {profile.whatsappGroupLink && profile.membershipState !== 'LAPSED' && (
+        <div className="mb-6">
+          <WhatsAppGroupCard profile={profile} compact />
+        </div>
+      )}
 
       {/* Security */}
       <div className="rounded-lg p-6 max-w-md" style={{ backgroundColor: '#F4F4F4', border: '1px solid #E5E0D8' }}>

@@ -94,15 +94,6 @@ export default function NewClaimSection({
         </div>
       ) : (
         <>
-          <div role="note" aria-label="Before you lodge a claim" className="rounded-lg p-5 mb-6" style={{ backgroundColor: '#F7F5F0', borderLeft: '3px solid #C49228' }}>
-            <h3 className="text-sm font-bold mb-2" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Before you lodge a claim</h3>
-            <ul className="list-disc pl-5 space-y-1 text-sm" style={{ color: '#4D4540' }}>
-              <li>TCTA receives and reviews member issues — we do not guarantee or promise specific outcomes.</li>
-              <li>Our role is to support, represent and advocate on behalf of members through proper channels.</li>
-              <li>TCTA does not have judicial or regulatory authority — we work within the existing framework to support members.</li>
-              <li>The strength of TCTA&apos;s representation depends on the quality and completeness of the information you provide.</li>
-            </ul>
-          </div>
           <div className="bg-white rounded-lg p-7" style={{ border: '1px solid #E0D8CE' }}>
             <div className="space-y-5">
               <div>

@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks())
 function openMember(businessName: string) {
   signInAs('ADMIN')
   render(<AdminDashboard />, { wrapper: Providers })
-  click(/^Registered Traders$/)
+  click(/^Members$/)
   const row = screen.getByText(businessName).closest('tr') as HTMLElement
   fireEvent.click(within(row).getByRole('button', { name: 'View' }))
   return screen.findByRole('dialog')
@@ -30,7 +30,8 @@ describe('admin member management', () => {
     expect(within(dialog).getByText('A suspended member cannot sign in until reactivated.')).toBeInTheDocument()
     fireEvent.click(save)
 
-    await waitFor(() => expect(save).toBeDisabled())
+    // Saving takes a moment when every test file runs at once.
+    await waitFor(() => expect(save).toBeDisabled(), { timeout: 5000 })
     const history = await openHistory()
     expect(history).toHaveTextContent('TCTA Admin')
     expect(history).toHaveTextContent('Status: Active → Suspended')
@@ -62,7 +63,7 @@ describe('admin member management', () => {
   it('marks active members whose membership has expired', () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Registered Traders$/)
+    click(/^Members$/)
 
     const expired = screen.getByText('Southern Region Producers').closest('tr') as HTMLElement
     expect(within(expired).getByText('Expired')).toBeInTheDocument()
@@ -102,7 +103,7 @@ describe('admin member management', () => {
   it('filters and searches the member list', () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Registered Traders$/)
+    click(/^Members$/)
     const rows = () => screen.getAllByRole('row').length - 1 // minus the header
 
     fireEvent.click(screen.getByRole('button', { name: 'Pending (1)' }))
@@ -120,7 +121,7 @@ describe('admin member management', () => {
     const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Registered Traders$/)
+    click(/^Members$/)
 
     click('+ Export List')
 

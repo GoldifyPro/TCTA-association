@@ -1,4 +1,4 @@
-import type { EmailStatus, SiteSettings } from '../api/types'
+import type { EmailStatus, MembersGroup, SiteSettings } from '../api/types'
 
 // What the website shows today; the backend starts with the same values.
 let demoSiteSettings: SiteSettings = {
@@ -16,6 +16,17 @@ export function mockSiteSettings(): SiteSettings {
 export function mockUpdateSiteSettings(changes: Partial<SiteSettings>): SiteSettings {
   demoSiteSettings = { ...demoSiteSettings, ...changes }
   return demoSiteSettings
+}
+
+let demoMembersGroup: MembersGroup = { membersGroupLink: 'https://chat.whatsapp.com/TCTADemoMembersGroup' }
+
+export function mockMembersGroup(): MembersGroup {
+  return demoMembersGroup
+}
+
+export function mockUpdateMembersGroup(changes: MembersGroup): MembersGroup {
+  demoMembersGroup = { membersGroupLink: changes.membersGroupLink.trim() }
+  return demoMembersGroup
 }
 
 export function mockEmailStatus(): EmailStatus {

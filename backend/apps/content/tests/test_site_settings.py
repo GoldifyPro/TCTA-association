@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db
 SITE = "/api/site/"
 EMAIL = "/api/site/email/"
 TEST = "/api/site/email/test/"
+GROUP = "/api/site/members-group/"
 
 
 def test_anyone_reads_the_defaults_shown_on_the_website(api_client):
@@ -62,6 +63,22 @@ def test_members_and_visitors_cannot_edit(api_client):
     assert api_client.patch(SITE, {"phone": "+255 23 233 3000"}, format="json").status_code == 403
     assert api_client.get(EMAIL).status_code == 403
     assert api_client.post(TEST).status_code == 403
+
+
+def test_admin_sets_the_members_group_link_which_stays_private(api_client):
+    api_client.force_authenticate(AdminFactory())
+    link = "https://chat.whatsapp.com/AbC123xyz"
+    assert api_client.patch(GROUP, {"members_group_link": f" {link} "}, format="json").json() == {
+        "members_group_link": link
+    }
+    assert api_client.get(GROUP).json() == {"members_group_link": link}
+    assert "members_group_link" not in api_client.get(SITE).json()
+
+    refused = api_client.patch(GROUP, {"members_group_link": "https://example.com/group"}, format="json")
+    assert "members_group_link" in refused.json()
+
+    api_client.force_authenticate(TraderFactory().user)
+    assert api_client.get(GROUP).status_code == 403
 
 
 def test_email_status_never_includes_the_password(api_client, settings):

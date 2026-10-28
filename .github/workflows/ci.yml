@@ -50,7 +50,7 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
-          VITE_LIVE_FEATURES: ${{ vars.VITE_LIVE_FEATURES || 'auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal,siteSettings' }}
+          VITE_LIVE_FEATURES: ${{ vars.VITE_LIVE_FEATURES || 'auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal,siteSettings,products,adminProducts' }}
       - name: The photos came through Git LFS
         run: test "$(head -c 7 dist/hero-cashew-1.webp)" != "version"
       - uses: actions/upload-artifact@v4

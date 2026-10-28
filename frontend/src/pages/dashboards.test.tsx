@@ -25,6 +25,21 @@ describe('member dashboard', () => {
     expect(screen.getByText('2026 Season Payments')).toBeInTheDocument()
   })
 
+  it('invites a paid-up member to the WhatsApp group until they hide it, and keeps it on Account', () => {
+    const { unmount } = render(<Dashboard />, { wrapper: Providers })
+    expect(screen.getByRole('link', { name: 'Join Group' })).toHaveAttribute('href', 'https://chat.whatsapp.com/TCTADemoMembersGroup')
+
+    click('Hide')
+    expect(screen.queryByRole('link', { name: 'Join Group' })).not.toBeInTheDocument()
+    unmount()
+    render(<Dashboard />, { wrapper: Providers })
+    expect(screen.queryByRole('link', { name: 'Join Group' })).not.toBeInTheDocument()
+
+    click(/^Profile/)
+    click('Account')
+    expect(screen.getByRole('link', { name: 'Join Group' })).toBeInTheDocument()
+  })
+
   it('lodges a claim and lists it under My Claims', async () => {
     render(<Dashboard />, { wrapper: Providers })
     click(/Lodge a Claim/)
@@ -88,6 +103,19 @@ describe('member dashboard', () => {
 })
 
 describe('admin dashboard', () => {
+  it('sets the members WhatsApp group link in Settings', async () => {
+    signInAs('ADMIN')
+    render(<AdminDashboard />, { wrapper: Providers })
+    click('Settings')
+    const card = (await screen.findByRole('heading', { name: 'Members WhatsApp Group' })).parentElement!.parentElement as HTMLElement
+    expect(within(card).getByText('https://chat.whatsapp.com/TCTADemoMembersGroup')).toBeInTheDocument()
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit' }))
+    fireEvent.change(within(card).getByRole('textbox'), { target: { value: 'https://chat.whatsapp.com/NewLink' } })
+    fireEvent.click(within(card).getByRole('button', { name: 'Save' }))
+    expect(await within(card).findByText('https://chat.whatsapp.com/NewLink')).toBeInTheDocument()
+  })
+
   it('opens on the overview and switches sections, updating the page title', () => {
     render(<AdminDashboard />, { wrapper: Providers })
     expect(screen.getByText('Admin Overview')).toBeInTheDocument()
@@ -110,6 +138,34 @@ describe('admin dashboard', () => {
 
     click('Send test email')
     expect(await screen.findByRole('status')).toHaveTextContent('Demo mode: no email was sent.')
+  })
+
+  it('adds, edits and deletes a Sales Catalogue product', async () => {
+    render(<AdminDashboard />, { wrapper: Providers })
+    click(/^Sales Catalogue/)
+    click('+ Add Product')
+    let dialog = screen.getByRole('dialog', { name: 'Add Product' })
+    const add = within(dialog).getByRole('button', { name: 'Add Product' })
+    expect(add).toBeDisabled()
+    fireEvent.change(within(dialog).getByLabelText('Product name'), { target: { value: 'Cashew Apple Juice' } })
+    fireEvent.change(within(dialog).getByLabelText('Category'), { target: { value: 'Processed' } })
+    fireEvent.change(within(dialog).getByLabelText('Price (TZS per kg)'), { target: { value: '2,500' } })
+    fireEvent.change(within(dialog).getByLabelText('Available quantity (tonnes)'), { target: { value: '40' } })
+    fireEvent.click(add)
+    const row = (await screen.findByText('Cashew Apple Juice')).closest('tr') as HTMLElement
+    expect(row).toHaveTextContent('2,500')
+
+    fireEvent.click(within(row).getByRole('button', { name: 'Edit Cashew Apple Juice' }))
+    dialog = screen.getByRole('dialog', { name: 'Edit Cashew Apple Juice' })
+    fireEvent.change(within(dialog).getByLabelText('Status'), { target: { value: 'OUT_OF_STOCK' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+    expect(screen.getByText('Cashew Apple Juice').closest('tr')).toHaveTextContent('Out of Stock')
+
+    fireEvent.click(within(screen.getByText('Cashew Apple Juice').closest('tr') as HTMLElement).getByRole('button', { name: /^Edit/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitForElementToBeRemoved(() => screen.queryByText('Cashew Apple Juice'))
   })
 
   it('shows the auction sub-sections from the expandable sidebar menu', () => {

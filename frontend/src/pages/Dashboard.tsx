@@ -4,6 +4,7 @@ import DashboardSidebar from './member-dashboard/DashboardSidebar'
 import MemberMobileMenu from './member-dashboard/MemberMobileMenu'
 import CertificateModal from './member-dashboard/CertificateModal'
 import { MembershipBanner, RenewToOpen } from './member-dashboard/MembershipBanner'
+import WhatsAppGroupCard from './member-dashboard/WhatsAppGroupCard'
 import { todayISO } from './member-dashboard/constants'
 import { SECTIONS, type CertificateType, type ClaimForm, type Section } from './member-dashboard/types'
 import { PAGE_PATHS, useSectionInPath } from '../navigation'
@@ -124,6 +125,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
           <div className="max-w-4xl mx-auto px-6 py-8">
 
             {profile.status === 'success' && <MembershipBanner profile={profile.data} onRenew={() => selectSection('payments')} />}
+            {profile.status === 'success' && shown !== 'account' && <WhatsAppGroupCard profile={profile.data} />}
             {shown === 'renew' && <RenewToOpen onRenew={() => selectSection('payments')} />}
 
             {shown === 'account' && (

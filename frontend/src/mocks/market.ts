@@ -161,13 +161,28 @@ export function mockSaveUnion(id: number | null, changes: UnionChanges): Coopera
 }
 
 export const MOCK_PRODUCTS: CatalogueProduct[] = [
-  { name: 'Raw Cashew Kernels', category: 'Raw Materials', grade: 'W320', pricePerKg: 8500, availableTonnes: 2450, status: 'AVAILABLE' },
-  { name: 'Roasted & Salted Kernels', category: 'Processed', grade: 'W240', pricePerKg: 12000, availableTonnes: 1200, status: 'AVAILABLE' },
-  { name: 'Cashew Butter', category: 'Processed', grade: 'Premium', pricePerKg: 18000, availableTonnes: 450, status: 'AVAILABLE' },
-  { name: 'Whole Cashew Kernels', category: 'Premium', grade: 'W180', pricePerKg: 15500, availableTonnes: 850, status: 'AVAILABLE' },
-  { name: 'Cashew Pieces', category: 'By-products', grade: 'Standard', pricePerKg: 4200, availableTonnes: 3100, status: 'AVAILABLE' },
-  { name: 'Broken Cashew Kernels', category: 'By-products', grade: 'Grade B', pricePerKg: 3800, availableTonnes: 2800, status: 'AVAILABLE' },
+  { id: 1, name: 'Raw Cashew Kernels', category: 'Raw Materials', grade: 'W320', pricePerKg: 8500, availableTonnes: 2450, status: 'AVAILABLE' },
+  { id: 2, name: 'Roasted & Salted Kernels', category: 'Processed', grade: 'W240', pricePerKg: 12000, availableTonnes: 1200, status: 'AVAILABLE' },
+  { id: 3, name: 'Cashew Butter', category: 'Processed', grade: 'Premium', pricePerKg: 18000, availableTonnes: 450, status: 'AVAILABLE' },
+  { id: 4, name: 'Whole Cashew Kernels', category: 'Premium', grade: 'W180', pricePerKg: 15500, availableTonnes: 850, status: 'AVAILABLE' },
+  { id: 5, name: 'Cashew Pieces', category: 'By-products', grade: 'Standard', pricePerKg: 4200, availableTonnes: 3100, status: 'AVAILABLE' },
+  { id: 6, name: 'Broken Cashew Kernels', category: 'By-products', grade: 'Grade B', pricePerKg: 3800, availableTonnes: 2800, status: 'AVAILABLE' },
 ]
+
+// Demo edits to the catalogue, kept for the session.
+let demoProducts = [...MOCK_PRODUCTS]
+
+export const mockProducts = (): CatalogueProduct[] => demoProducts
+
+export function mockSaveProduct(id: number | null, fields: Omit<CatalogueProduct, 'id'>): CatalogueProduct {
+  const product = { ...fields, id: id ?? Math.max(0, ...demoProducts.map(p => p.id)) + 1 }
+  demoProducts = id === null ? [...demoProducts, product] : demoProducts.map(p => (p.id === id ? product : p))
+  return product
+}
+
+export function mockDeleteProduct(id: number): void {
+  demoProducts = demoProducts.filter(p => p.id !== id)
+}
 
 /** Stands in for a catalogue PDF in the demo. */
 export const mockCatalogueFile = () => new Blob(['Sample sales catalogue (demo).'], { type: 'text/plain' })

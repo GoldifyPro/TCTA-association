@@ -109,6 +109,8 @@ export interface MemberProfile {
   location: string
   country: string
   joinDate: ISODate
+  /** Invite to the members' WhatsApp group: null when TCTA hasn't set one or the membership has lapsed. */
+  whatsappGroupLink: string | null
 }
 
 // ── Membership applications ──────────────────────────────
@@ -218,6 +220,11 @@ export interface SiteSettings {
  * How the system sends email (`GET /api/site/email/`, admins). Read only: the mail server is set
  * in the server's settings. `LOG`: no mail server, emails are only written to the server log.
  */
+/** Admin › Settings: the members' WhatsApp group invite (`/site/members-group/`, admins only). Empty: no group. */
+export interface MembersGroup {
+  membersGroupLink: string
+}
+
 export interface EmailStatus {
   delivery: 'SMTP' | 'LOG' | 'OTHER'
   host: string
@@ -513,7 +520,9 @@ export interface UnionSales {
 
 export type ProductStatus = 'AVAILABLE' | 'OUT_OF_STOCK'
 
+/** A Sales Catalogue row (`GET /api/catalogue/`); admins add, edit and delete them. */
 export interface CatalogueProduct {
+  id: number
   name: string
   category: string
   grade: string

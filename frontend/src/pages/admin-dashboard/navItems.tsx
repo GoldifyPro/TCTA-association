@@ -5,7 +5,7 @@ import type { AdminSection } from './types'
 export const NAV_ITEMS: { key: AdminSection; label: string; icon: ReactNode }[] = [
   { key: 'overview', label: 'Dashboard', icon: <FaChartLine /> },
   { key: 'verification', label: 'Membership Applications', icon: <FaFileAlt /> },
-  { key: 'traders', label: 'Registered Traders', icon: <FaUsers /> },
+  { key: 'traders', label: 'Members', icon: <FaUsers /> },
   { key: 'claims', label: 'Claims', icon: <FaFileAlt /> },
   { key: 'messages', label: 'Messages', icon: <FaEnvelope /> },
   { key: 'catalogue', label: 'Sales Catalogue', icon: <FaBook /> },

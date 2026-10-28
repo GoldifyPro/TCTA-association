@@ -2,7 +2,7 @@
 Membership renewal: a confirmed annual fee adds a year (see `Trader.renewed_until`).
 
 Members upload a receipt from Payments once renewal opens; an admin confirms or rejects it from the
-member's page in Registered Traders, or records a payment received at the office.
+member's page in Admin › Members, or records a payment received at the office.
 """
 
 import datetime

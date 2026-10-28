@@ -4,6 +4,7 @@ import pytest
 from django.utils import timezone
 
 from apps.accounts.tests.factories import AdminFactory, TraderFactory, UserFactory
+from apps.content.models import SiteSettings
 from apps.traders.models import one_year_from
 
 pytestmark = pytest.mark.django_db
@@ -34,7 +35,18 @@ class TestMyProfile:
             "location": "Mtwara",
             "country": "Tanzania",
             "join_date": timezone.localdate().isoformat(),
+            "whatsapp_group_link": None,
         }
+
+    def test_paid_up_members_get_the_whatsapp_group_link_until_the_membership_lapses(self, api_client):
+        SiteSettings.objects.update_or_create(pk=1, defaults={"members_group_link": "https://chat.whatsapp.com/AbC123"})
+        current = TraderFactory()
+        lapsed = TraderFactory(valid_until=timezone.localdate() - timedelta(days=31))
+
+        api_client.force_authenticate(current.user)
+        assert api_client.get(ME_URL).json()["whatsapp_group_link"] == "https://chat.whatsapp.com/AbC123"
+        api_client.force_authenticate(lapsed.user)
+        assert api_client.get(ME_URL).json()["whatsapp_group_link"] is None
 
     def test_admin_set_expiry_sets_the_season(self, api_client):
         trader = TraderFactory(valid_until=date(2027, 12, 31))

@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import User
+from apps.content.models import SiteSettings
 from apps.payments.serializers import AdminRenewalReceiptSerializer
 
 from .models import MemberEvent, Trader
@@ -15,6 +16,7 @@ class MemberProfileSerializer(serializers.ModelSerializer):
     membership_state = serializers.CharField(read_only=True)
     renewal_opens_on = serializers.DateField(read_only=True)
     access_until = serializers.DateField(read_only=True)
+    whatsapp_group_link = serializers.SerializerMethodField()
 
     class Meta:
         model = Trader
@@ -30,8 +32,15 @@ class MemberProfileSerializer(serializers.ModelSerializer):
             "location",
             "country",
             "join_date",
+            "whatsapp_group_link",
         ]
         read_only_fields = fields
+
+    def get_whatsapp_group_link(self, trader: Trader) -> str | None:
+        """The members' group invite, for paid-up members only (not once the membership has lapsed)."""
+        if trader.status != "ACTIVE" or trader.membership_state == "LAPSED":
+            return None
+        return SiteSettings.current().members_group_link or None
 
 
 class TraderSerializer(serializers.ModelSerializer):

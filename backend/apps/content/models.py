@@ -204,6 +204,10 @@ class SiteSettings(models.Model):
         help_text="The website's WhatsApp button, with the country code. Blank hides the button.",
     )
     address = models.TextField(blank=True, default="P.O. Box 738\nMtwara, Tanzania", help_text="One line per line.")
+    members_group_link = models.URLField(
+        blank=True,
+        help_text="Invite link of the members' WhatsApp group, shown only to paid-up members. Blank hides it.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -220,3 +224,28 @@ class SiteSettings(models.Model):
     def current(cls) -> "SiteSettings":
         settings_row, _ = cls.objects.get_or_create(pk=1)
         return settings_row
+
+
+class CatalogueProduct(models.Model):
+    """A product in the Sales Catalogue, kept by admins and listed to members."""
+
+    class Status(models.TextChoices):
+        AVAILABLE = "AVAILABLE", "Available"
+        OUT_OF_STOCK = "OUT_OF_STOCK", "Out of stock"
+
+    name = models.CharField(max_length=150)
+    category = models.CharField(max_length=100, help_text="e.g. Raw Materials, Processed, By-products.")
+    grade = models.CharField(max_length=50, blank=True, help_text="e.g. W320, Standard.")
+    price_per_kg = models.PositiveIntegerField(help_text="TZS per kg.")
+    available_tonnes = models.DecimalField(max_digits=10, decimal_places=3)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.AVAILABLE)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["category", "name"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.grade})" if self.grade else self.name

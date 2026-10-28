@@ -5,7 +5,16 @@ from rest_framework import serializers
 from apps.email_check import domain_problem
 from apps.uploads import file_problem
 
-from .models import ContactMessage, ContactReply, Event, MarketBulletin, NewsPost, ReplyTemplate, SiteSettings
+from .models import (
+    CatalogueProduct,
+    ContactMessage,
+    ContactReply,
+    Event,
+    MarketBulletin,
+    NewsPost,
+    ReplyTemplate,
+    SiteSettings,
+)
 
 
 class NewsPostSerializer(serializers.ModelSerializer):
@@ -320,4 +329,46 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
         value = value.strip()
         if value and (value[0] not in "+123456789" or not 9 <= len(re.sub(r"\D", "", value)) <= 15):
             raise serializers.ValidationError("Enter the number with the country code, e.g. +255 754 000 000.")
+        return value
+
+
+class MembersGroupSerializer(serializers.ModelSerializer):
+    """Frontend `MembersGroup`: the members' WhatsApp group invite link. Admins only: it is never public."""
+
+    class Meta:
+        model = SiteSettings
+        fields = ["members_group_link"]
+
+    def validate_members_group_link(self, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"https://chat\.whatsapp\.com/[A-Za-z0-9]+/?(\?.*)?", value):
+            raise serializers.ValidationError(
+                "Paste the group's invite link, e.g. https://chat.whatsapp.com/AbC123… "
+                "(WhatsApp › Group info › Invite via link)."
+            )
+        return value
+
+
+class CatalogueProductSerializer(serializers.ModelSerializer):
+    """Frontend `CatalogueProduct`: a Sales Catalogue row."""
+
+    available_tonnes = serializers.DecimalField(max_digits=10, decimal_places=3, coerce_to_string=False, min_value=0)
+
+    class Meta:
+        model = CatalogueProduct
+        fields = ["id", "name", "category", "grade", "price_per_kg", "available_tonnes", "status"]
+
+    def validate_name(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Enter the product's name.")
+        return value.strip()
+
+    def validate_category(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Enter a category.")
+        return value.strip()
+
+    def validate_price_per_kg(self, value: int) -> int:
+        if value < 1:
+            raise serializers.ValidationError("Enter the price in TZS per kg.")
         return value

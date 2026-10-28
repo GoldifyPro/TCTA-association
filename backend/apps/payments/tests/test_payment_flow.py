@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.tests.factories import AdminFactory, TraderFactory
+from apps.content.models import SiteSettings
 from apps.payments.models import Payment, PaymentSettings, Receipt
 from apps.traders.models import Application
 
@@ -174,6 +175,7 @@ class TestActivation:
         assert welcome.subject == "Welcome to TCTA: your membership is active"
         assert body["member_id"] in welcome.body
         assert "/reset-password?uid=" in welcome.body
+        assert "WhatsApp" not in welcome.body  # no group link set
 
         assert body["application"]["status"] == "ACTIVATED"
         assert body["application"]["member_id"] == body["member_id"]
@@ -193,6 +195,18 @@ class TestActivation:
             ("ANNUAL_FEE", 1_000_000),
             ("REGISTRATION_FEE", 2_000_000),
         ]
+
+    def test_the_welcome_email_invites_to_the_whatsapp_group(
+        self, api_client, admin, approved, django_capture_on_commit_callbacks
+    ):
+        SiteSettings.objects.update_or_create(pk=1, defaults={"members_group_link": "https://chat.whatsapp.com/AbC123"})
+        self.confirm(api_client, admin, approved)
+        api_client.force_authenticate(admin)
+
+        with django_capture_on_commit_callbacks(execute=True):
+            api_client.post(f"{APPS}{approved}/activate/")
+
+        assert "WhatsApp group:\nhttps://chat.whatsapp.com/AbC123" in mail.outbox[-1].body
 
     def test_the_new_member_sees_their_payments_and_documents(self, api_client, admin, approved):
         self.confirm(api_client, admin, approved)

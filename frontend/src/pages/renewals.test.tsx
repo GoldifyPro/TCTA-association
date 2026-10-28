@@ -88,8 +88,8 @@ describe('renewals for admins', () => {
   it('lists members waiting and confirms the receipt, adding a year', async () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    expect(within(screen.getAllByRole('button', { name: /^Registered Traders/ })[0]).getByText('1')).toBeInTheDocument()
-    click(/^Registered Traders/)
+    expect(within(screen.getAllByRole('button', { name: /^Members(?!hip)/ })[0]).getByText('1')).toBeInTheDocument()
+    click(/^Members(?!hip)/)
 
     click(/^Renewal pending/)
     const row = screen.getByText('Southern Region Producers').closest('tr') as HTMLElement
@@ -110,7 +110,7 @@ describe('renewals for admins', () => {
   it('records an annual fee paid at the office', async () => {
     signInAs('ADMIN')
     render(<AdminDashboard />, { wrapper: Providers })
-    click(/^Registered Traders/)
+    click(/^Members(?!hip)/)
     const row = screen.getByText('Premium Foods Inc').closest('tr') as HTMLElement
     fireEvent.click(within(row).getByRole('button', { name: 'View' }))
     const dialog = await screen.findByRole('dialog')

@@ -1,4 +1,5 @@
 import EmailSettingsCard from '../EmailSettingsCard'
+import MembersGroupCard from '../MembersGroupCard'
 import PaymentSettingsCard from '../PaymentSettingsCard'
 import SiteSettingsCard from '../SiteSettingsCard'
 
@@ -11,6 +12,7 @@ export default function SettingsSection() {
       <div className="space-y-6">
         <PaymentSettingsCard />
         <SiteSettingsCard />
+        <MembersGroupCard />
         <EmailSettingsCard />
       </div>
     </div>

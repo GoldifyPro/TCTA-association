@@ -5,6 +5,7 @@ from django.db.models import Q
 
 from apps import emails
 from apps.accounts.models import User
+from apps.content.models import SiteSettings
 from apps.payments.models import Payment, PaymentSettings, Receipt
 
 from .models import Application, ApplicationDocument, ApplicationEvent, Trader
@@ -194,6 +195,7 @@ def activate(application: Application, admin: User) -> tuple[Trader, str]:
             "link": emails.password_link(user, welcome=True),
             "days": emails.link_days(),
             "portal": emails.site_link("/dashboard"),
+            "group_link": SiteSettings.current().members_group_link,
         },
     )
     return trader, password

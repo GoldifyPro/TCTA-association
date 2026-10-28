@@ -16,6 +16,7 @@ export const MOCK_MEMBER_PROFILE: MemberProfile = {
   location: 'Mtwara',
   country: 'Tanzania',
   joinDate: '2026-01-15',
+  whatsappGroupLink: 'https://chat.whatsapp.com/TCTADemoMembersGroup',
 }
 
 // Southern Region Producers' membership ended a while ago and their renewal receipt waits for an admin.

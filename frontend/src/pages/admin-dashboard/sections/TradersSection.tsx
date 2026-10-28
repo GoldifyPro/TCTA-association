@@ -39,7 +39,7 @@ const traderFromDetail = (row: Trader, detail: MemberDetail): Trader => ({
   renewalPending: detail.renewalReceipts.some(receipt => receipt.status === 'SUBMITTED'),
 })
 
-/** Registered Traders. The parent loads the list (the menu counts renewals waiting) and keeps the changes. */
+/** Admin › Members. The parent loads the list (the menu counts renewals waiting) and keeps the changes. */
 export default function TradersSection({
   members,
   onUpdate,
@@ -76,7 +76,7 @@ export default function TradersSection({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="text-2xl font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
-          Registered Traders
+          Members
         </h2>
         <button
           onClick={download}

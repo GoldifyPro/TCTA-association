@@ -1,8 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { isLive } from '../config'
-import { mockEmailStatus, mockSiteSettings, mockUpdateSiteSettings } from '../mocks/site'
+import { mockEmailStatus, mockMembersGroup, mockSiteSettings, mockUpdateMembersGroup, mockUpdateSiteSettings } from '../mocks/site'
 import { apiRequest } from './client'
-import type { EmailStatus, SiteSettings } from './types'
+import type { EmailStatus, MembersGroup, SiteSettings } from './types'
 
 // TCTA's contact details (footer, WhatsApp button) and the email status in Admin › Settings,
 // all live with `siteSettings`.
@@ -59,6 +59,17 @@ export async function updateSiteSettings(changes: Partial<SiteSettings>): Promis
     : mockUpdateSiteSettings(changes)
   publish(saved)
   return saved
+}
+
+/** The members' WhatsApp group invite, kept apart from the public details: only paid-up members get it. */
+export function getMembersGroup(signal?: AbortSignal): Promise<MembersGroup> {
+  if (!isLive('siteSettings')) return Promise.resolve(mockMembersGroup())
+  return apiRequest<MembersGroup>('/site/members-group/', { signal })
+}
+
+export function updateMembersGroup(changes: MembersGroup): Promise<MembersGroup> {
+  if (!isLive('siteSettings')) return Promise.resolve(mockUpdateMembersGroup(changes))
+  return apiRequest<MembersGroup>('/site/members-group/', { method: 'PATCH', body: changes })
 }
 
 export function getEmailStatus(signal?: AbortSignal): Promise<EmailStatus> {

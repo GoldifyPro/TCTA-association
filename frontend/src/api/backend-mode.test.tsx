@@ -22,7 +22,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-// Registered Traders as the admin dashboard loads it.
+// Admin › Members as the admin dashboard loads it.
 const Traders = () => (
   <Loaded resource={RESOURCES.traders}>{items => <TradersSection members={items} onUpdate={() => {}} onViewClaims={() => {}} />}</Loaded>
 )
@@ -50,7 +50,7 @@ describe('backend mode', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('Registered Traders')).toBeInTheDocument()
+    expect(await screen.findByText('Members')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 

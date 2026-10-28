@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import ContactMessage, ContactReply, Event, MarketBulletin, NewsPost, ReplyTemplate, SiteSettings
+from .models import (
+    CatalogueProduct,
+    ContactMessage,
+    ContactReply,
+    Event,
+    MarketBulletin,
+    NewsPost,
+    ReplyTemplate,
+    SiteSettings,
+)
 
 
 @admin.register(NewsPost)
@@ -91,3 +100,11 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     def has_add_permission(self, request) -> bool:
         # A single row, created on first use and edited from the dashboard's Settings.
         return not SiteSettings.objects.exists()
+
+
+@admin.register(CatalogueProduct)
+class CatalogueProductAdmin(admin.ModelAdmin):
+    list_display = ["name", "category", "grade", "price_per_kg", "available_tonnes", "status", "updated_at"]
+    list_filter = ["status", "category"]
+    search_fields = ["name", "category", "grade"]
+    readonly_fields = ["updated_by", "updated_at"]
