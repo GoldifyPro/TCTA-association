@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { addTimetable, deleteTimetable, openTimetable } from '../api/auctions'
+import { addTimetable, deleteTimetable, getTimetableFile } from '../api/auctions'
+import FilePreviewModal from './FilePreviewModal'
 import { ApiError } from '../api/client'
 import { RESOURCES } from '../api/resources'
 import type { AuctionTimetable } from '../api/types'
@@ -81,16 +82,13 @@ export default function AuctionTimetables({ admin = false }: { admin?: boolean }
   const state = useResource(RESOURCES.auctionTimetables)
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
+  const [viewing, setViewing] = useState<number | null>(null)
   const items: AuctionTimetable[] = state.status === 'success' ? state.data : []
   if (!admin && items.length === 0) return null
 
   const remove = (timetable: AuctionTimetable) => {
     setError('')
     deleteTimetable(timetable.id).then(state.reload, (err: unknown) => setError(message(err, 'Could not remove the timetable.')))
-  }
-  const open = (timetable: AuctionTimetable) => {
-    setError('')
-    openTimetable(timetable).catch((err: unknown) => setError(message(err, 'Could not open the timetable.')))
   }
 
   return (
@@ -129,7 +127,7 @@ export default function AuctionTimetables({ admin = false }: { admin?: boolean }
                 </span>
               </span>
               <span className="flex gap-2">
-                <button onClick={() => open(timetable)} className="text-xs px-3 py-1 rounded font-semibold text-white" style={{ backgroundColor: '#1B3D2B' }}>
+                <button onClick={() => setViewing(timetable.id)} className="text-xs px-3 py-1 rounded font-semibold text-white" style={{ backgroundColor: '#1B3D2B' }}>
                   View
                 </button>
                 {admin && (
@@ -143,6 +141,19 @@ export default function AuctionTimetables({ admin = false }: { admin?: boolean }
         </ul>
       )}
       {error && <p role="alert" className="text-xs mt-2" style={{ color: '#991B1B' }}>{error}</p>}
+      {viewing !== null && (
+        <FilePreviewModal
+          files={items.map(timetable => ({
+            key: String(timetable.id),
+            label: timetable.title,
+            detail: [timetable.unionName && `${timetable.unionName} LTD`, timetable.season, timetable.fileName].filter(Boolean).join(' · '),
+            downloadName: timetable.fileName || timetable.title,
+            load: () => getTimetableFile(timetable),
+          }))}
+          startKey={String(viewing)}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </div>
   )
 }

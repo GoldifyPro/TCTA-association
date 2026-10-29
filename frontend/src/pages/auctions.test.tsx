@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AdminDashboard from './AdminDashboard'
 import { Providers, signInAs } from '../tests/providers'
@@ -36,6 +36,24 @@ describe('auction screens', () => {
     expect(within(pending).getByRole('button', { name: 'Catalogue not available yet' })).toBeDisabled()
 
     expect(screen.queryByText(/Current Bid|Place Bid|Time Left/)).not.toBeInTheDocument()
+  })
+
+  it('opens a catalogue and a timetable in the page, not in a new tab', async () => {
+    const newTab = vi.spyOn(window, 'open')
+    URL.createObjectURL = vi.fn(() => 'blob:file')
+    URL.revokeObjectURL = vi.fn()
+    openMemberSection('Ongoing Auctions')
+    click('View Catalogue')
+    const viewer = screen.getByRole('dialog', { name: 'Sales Catalogue' })
+    expect(within(viewer).getByText('TANECU LTD · TMX-TANECU-RCN-CAT.004')).toBeInTheDocument()
+    expect(await within(viewer).findAllByRole('button', { name: 'Download' })).not.toHaveLength(0)
+    fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    click('Upcoming Auctions')
+    click('View')
+    expect(screen.getByRole('dialog', { name: 'TANECU auction timetable' })).toBeInTheDocument()
+    expect(newTab).not.toHaveBeenCalled()
   })
 
   it('shows the highest, lowest and average price of each result', () => {

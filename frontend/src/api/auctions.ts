@@ -1,5 +1,5 @@
 import { isLive } from '../config'
-import { openInNewTab, saveFile } from '../lib/files'
+import { saveFile } from '../lib/files'
 import {
   mockAddTimetable,
   mockAuctionTemplate,
@@ -33,9 +33,9 @@ export async function deleteAuction(id: number): Promise<void> {
   await apiRequest(`/auctions/${id}/`, { method: 'DELETE' })
 }
 
-/** Opens the auction's sales catalogue in a new tab. */
-export function openAuctionCatalogue(auction: Auction): Promise<void> {
-  return openInNewTab(async () => (live() ? apiBlob(`/auctions/${auction.id}/catalogue/`) : mockCatalogueFile()))
+/** The auction's sales catalogue, for the in-page viewer. */
+export function getAuctionCatalogue(auction: Auction): Promise<Blob> {
+  return live() ? apiBlob(`/auctions/${auction.id}/catalogue/`) : Promise.resolve(mockCatalogueFile())
 }
 
 /** Saves the Excel template for uploading a timetable. */
@@ -70,7 +70,7 @@ export async function deleteTimetable(id: number): Promise<void> {
   await apiRequest(`/auctions/timetables/${id}/`, { method: 'DELETE' })
 }
 
-export function openTimetable(timetable: AuctionTimetable): Promise<void> {
-  const live = isLive('auctionTimetables')
-  return openInNewTab(async () => (live ? apiBlob(`/auctions/timetables/${timetable.id}/file/`) : mockCatalogueFile()))
+/** A timetable document, for the in-page viewer. */
+export function getTimetableFile(timetable: AuctionTimetable): Promise<Blob> {
+  return isLive('auctionTimetables') ? apiBlob(`/auctions/timetables/${timetable.id}/file/`) : Promise.resolve(mockCatalogueFile())
 }

@@ -11,6 +11,10 @@ type Loaded = { blob: Blob; url: string }
 const isPdf = (blob: Blob, name: string) => (blob.type ? blob.type === 'application/pdf' : /\.pdf$/i.test(name))
 const isImage = (blob: Blob, name: string) => (blob.type ? blob.type.startsWith('image/') : /\.(jpe?g|png)$/i.test(name))
 
+const EXTENSIONS: Record<string, string> = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' }
+/** "TANECU #5 sales catalogue" → "… .pdf": names given without an extension get one from the type. */
+const withExtension = (name: string, blob: Blob) => (/\.\w{2,4}$/.test(name) ? name : name + (EXTENSIONS[blob.type] ?? ''))
+
 const buttonClass = 'h-11 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2'
 const outline = { border: '1px solid #C9BFB3', color: '#1B3D2B', backgroundColor: 'white' }
 
@@ -65,7 +69,7 @@ export default function FileViewer({
       <a href={file.url} target="_blank" rel="noopener noreferrer" className={buttonClass} style={outline}>
         <ExternalIcon />Open in new tab
       </a>
-      <button onClick={() => saveFile(file.blob, name)} className={buttonClass} style={outline}>
+      <button onClick={() => saveFile(file.blob, withExtension(name, file.blob))} className={buttonClass} style={outline}>
         <DownloadIcon />Download
       </button>
     </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { openAuctionCatalogue } from '../api/auctions'
-import { ApiError } from '../api/client'
 import type { Auction, AuctionStatus, UnionSales } from '../api/types'
+import { cataloguePreview } from '../lib/auctionFiles'
+import FilePreviewModal from './FilePreviewModal'
 import { AUCTION_STATUS_LABELS, formatDateLong, formatDateShort, formatNumber, formatPricePerKg, formatTonnes, formatWeekday, todayISO } from '../lib/format'
 
 // The auction screens, shared by the member and admin dashboards. Admin sections pass `renderAction`
@@ -59,22 +59,18 @@ export function UpcomingAuctionsTable({ items, renderAction }: { items: Auction[
 }
 
 function CatalogueButton({ auction }: { auction: Auction }) {
-  const [error, setError] = useState('')
-  const open = () => {
-    setError('')
-    openAuctionCatalogue(auction).catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Could not open the catalogue.'))
-  }
+  const [open, setOpen] = useState(false)
   return (
     <>
       <button
-        onClick={open}
+        onClick={() => setOpen(true)}
         disabled={!auction.hasCatalogue}
         className="w-full py-2 rounded text-xs font-semibold text-white"
         style={{ backgroundColor: '#1B3D2B', opacity: auction.hasCatalogue ? 1 : 0.5, cursor: auction.hasCatalogue ? 'pointer' : 'not-allowed' }}
       >
         {auction.hasCatalogue ? 'View Catalogue' : 'Catalogue not available yet'}
       </button>
-      {error && <p role="alert" className="text-xs mt-2" style={{ color: '#991B1B' }}>{error}</p>}
+      {open && <FilePreviewModal files={[cataloguePreview(auction)]} startKey={`catalogue-${auction.id}`} onClose={() => setOpen(false)} />}
     </>
   )
 }

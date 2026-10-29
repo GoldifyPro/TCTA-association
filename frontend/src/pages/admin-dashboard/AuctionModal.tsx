@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { deleteAuction, openAuctionCatalogue, saveAuction } from '../../api/auctions'
+import { deleteAuction, saveAuction } from '../../api/auctions'
+import FilePreviewModal from '../../components/FilePreviewModal'
+import { cataloguePreview } from '../../lib/auctionFiles'
 import { ApiError } from '../../api/client'
 import { RESOURCES } from '../../api/resources'
 import type { Auction, AuctionChanges, AuctionStatus } from '../../api/types'
@@ -94,6 +96,8 @@ export default function AuctionModal({
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  // The attached catalogue, shown in place of this window (Close comes back with the form as it was).
+  const [viewingCatalogue, setViewingCatalogue] = useState(false)
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm({ ...form, [key]: value })
   const changed = catalogue.length > 0 || JSON.stringify(form) !== JSON.stringify(formOf(auction, false))
@@ -117,6 +121,10 @@ export default function AuctionModal({
   const remove = () => auction && run(() => deleteAuction(auction.id))
 
   const title = !auction ? 'Add Auction' : enterResults ? `Enter Results: ${auction.displayId}` : `Edit Auction: ${auction.displayId}`
+  if (auction && viewingCatalogue) {
+    const file = cataloguePreview(auction)
+    return <FilePreviewModal files={[file]} startKey={file.key} onClose={() => setViewingCatalogue(false)} />
+  }
   return (
     <Modal label={title} onClose={onClose}>
     <div className="p-8">
@@ -155,7 +163,7 @@ export default function AuctionModal({
           {auction?.hasCatalogue && catalogue.length === 0 && (
             <p className="text-xs mb-2" style={{ color: '#3D3830' }}>
               A catalogue is attached.{' '}
-              <button type="button" onClick={() => openAuctionCatalogue(auction).catch(() => setError('Could not open the catalogue.'))} className="underline font-semibold" style={{ color: '#1B3D2B' }}>
+              <button type="button" onClick={() => setViewingCatalogue(true)} className="underline font-semibold" style={{ color: '#1B3D2B' }}>
                 View
               </button>{' '}
               · Choosing a new file replaces it.
