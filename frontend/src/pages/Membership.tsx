@@ -198,7 +198,7 @@ export default function Membership() {
               <div className="rounded-xl p-7 flex flex-col gap-3" style={{ backgroundColor: '#C49228' }}>
                 <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-1" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    <path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>
                   </svg>
                 </div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-white opacity-80">Total for Year 1</p>
