@@ -82,8 +82,10 @@ export interface MemberHistoryEntry {
   field: 'STATUS' | 'VALID_UNTIL' | 'PASSWORD'
   oldValue: string
   newValue: string
-  /** Why the member was blocked (required then), or a note such as "Changed in Django admin." */
+  /** Blocked or suspended: the reason, which was emailed to the member. */
   reason: string
+  /** Internal note for TCTA staff (never sent), e.g. "Changed in Django admin." */
+  note: string
 }
 
 /** Body of `PATCH /api/traders/{memberId}/` (admins); the response is the updated `MemberDetail`. */
@@ -91,8 +93,10 @@ export type MemberChanges = Pick<
   MemberDetail,
   'businessName' | 'contactPerson' | 'phone' | 'email' | 'address' | 'location' | 'region' | 'country' | 'status' | 'validUntil'
 > & {
-  /** Required when changing the status to BLOCKED. */
-  blockReason?: string
+  /** Required when blocking or suspending: emailed to the member as written. */
+  statusReason?: string
+  /** Optional with it: kept in the history for TCTA staff only. */
+  statusNote?: string
 }
 
 /** The signed-in member's own record (`GET /api/traders/me/`). */
@@ -214,12 +218,37 @@ export interface SiteSettings {
   whatsapp: string
   /** One line per line, e.g. "P.O. Box 738\nMtwara, Tanzania". */
   address: string
+  /** Printed under the signature lines of certificates ('' leaves just the title). */
+  chairpersonName: string
+  secretaryName: string
 }
 
 /**
  * How the system sends email (`GET /api/site/email/`, admins). Read only: the mail server is set
  * in the server's settings. `LOG`: no mail server, emails are only written to the server log.
  */
+// ── Certificates ─────────────────────────────────────────
+
+export type CertificateKind = 'MEMBERSHIP' | 'CLEARANCE'
+
+/** A member's certificate (`GET /api/certificates/mine/`) or a public check (`/api/certificates/verify/<number>/`).
+ *  Issued by the system: Membership once, Clearance for each membership year paid. */
+export interface Certificate {
+  /** e.g. TCTA-CERT-2026-00001 */
+  number: string
+  kind: CertificateKind
+  /** As printed on it. */
+  businessName: string
+  memberId: string
+  memberSince: ISODate
+  issuedOn: ISODate
+  /** Clearance: the end of the year it covers. Membership: the membership's current end. */
+  validUntil: ISODate
+  valid: boolean
+  /** Why it isn't valid today, e.g. "The membership is suspended."; '' when valid. */
+  invalidReason: string
+}
+
 /** Admin › Settings: the members' WhatsApp group invite (`/site/members-group/`, admins only). Empty: no group. */
 export interface MembersGroup {
   membersGroupLink: string

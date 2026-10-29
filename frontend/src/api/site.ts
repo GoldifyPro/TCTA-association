@@ -14,6 +14,8 @@ export const SITE_DEFAULTS: SiteSettings = {
   phone: '',
   whatsapp: '+255 757 123 456',
   address: 'P.O. Box 738\nMtwara, Tanzania',
+  chairpersonName: '',
+  secretaryName: '',
 }
 
 export function getSiteSettings(signal?: AbortSignal): Promise<SiteSettings> {

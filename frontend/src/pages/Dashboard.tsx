@@ -2,13 +2,13 @@ import { useState } from 'react'
 import DashboardHeader from './member-dashboard/DashboardHeader'
 import DashboardSidebar from './member-dashboard/DashboardSidebar'
 import MemberMobileMenu from './member-dashboard/MemberMobileMenu'
-import CertificateModal from './member-dashboard/CertificateModal'
+import CertificateModal from '../components/CertificateModal'
 import { MembershipBanner, RenewToOpen } from './member-dashboard/MembershipBanner'
 import WhatsAppGroupCard from './member-dashboard/WhatsAppGroupCard'
 import { todayISO } from './member-dashboard/constants'
-import { SECTIONS, type CertificateType, type ClaimForm, type Section } from './member-dashboard/types'
+import { SECTIONS, type ClaimForm, type Section } from './member-dashboard/types'
 import { PAGE_PATHS, useSectionInPath } from '../navigation'
-import type { Claim, ClaimReply } from '../api/types'
+import type { Certificate, Claim, ClaimReply } from '../api/types'
 import { ApiError } from '../api/client'
 import { createClaim, markClaimsSeen, replyToClaim } from '../api/claims'
 import { mergeById, upsertById } from '../lib/collections'
@@ -40,7 +40,7 @@ const OPEN_WHEN_LAPSED: Section[] = ['payments', 'account']
 
 export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
   const [section, showSection] = useSectionInPath(PAGE_PATHS.dashboard, SECTIONS, 'ongoing-auctions')
-  const [showCert, setShowCert] = useState<CertificateType>(null)
+  const [showCert, setShowCert] = useState<Certificate | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const profile = useResource(RESOURCES.myProfile)
   const businessName = profile.status === 'success' ? profile.data.businessName : ''
@@ -173,7 +173,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
         </main>
       </div>
 
-      {showCert && <CertificateModal type={showCert} companyName={businessName} onClose={() => setShowCert(null)} />}
+      {showCert && <CertificateModal certificate={showCert} onClose={() => setShowCert(null)} />}
     </div>
   )
 }

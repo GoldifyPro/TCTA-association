@@ -26,6 +26,8 @@ def test_anyone_reads_the_defaults_shown_on_the_website(api_client):
         "phone": "",
         "whatsapp": "+255 757 123 456",
         "address": "P.O. Box 738\nMtwara, Tanzania",
+        "chairperson_name": "",
+        "secretary_name": "",
     }
 
 

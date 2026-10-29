@@ -204,6 +204,8 @@ class SiteSettings(models.Model):
         help_text="The website's WhatsApp button, with the country code. Blank hides the button.",
     )
     address = models.TextField(blank=True, default="P.O. Box 738\nMtwara, Tanzania", help_text="One line per line.")
+    chairperson_name = models.CharField(max_length=100, blank=True, help_text="Printed under the signature line.")
+    secretary_name = models.CharField(max_length=100, blank=True, help_text="Printed under the signature line.")
     members_group_link = models.URLField(
         blank=True,
         help_text="Invite link of the members' WhatsApp group, shown only to paid-up members. Blank hides it.",

@@ -1,0 +1,13 @@
+{% autoescape off %}Your TCTA membership has been suspended
+Dear {{ name }},
+
+TCTA has suspended your membership ({{ member_id }}) with effect from {{ date|date:"j F Y" }}.
+{% if reason %}
+Reason: {{ reason }}
+{% endif %}
+While it is suspended you cannot sign in to the member portal, and your TCTA certificates are not valid. TCTA will let you know when your membership is active again.
+
+If you have questions about this decision, please contact TCTA at {{ contact }}.
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

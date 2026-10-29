@@ -231,3 +231,25 @@ body {
     white-space: nowrap;
   }
 }
+
+/* Printing a certificate (Download PDF): only the certificate, on one A4 landscape page. */
+.certificate-print {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  body.printing-certificate > *:not(.certificate-print) {
+    display: none !important;
+  }
+  body.printing-certificate .certificate-print {
+    display: block;
+  }
+  .certificate-print,
+  .certificate-print * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

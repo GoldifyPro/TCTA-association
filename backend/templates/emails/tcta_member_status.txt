@@ -1,0 +1,7 @@
+{% autoescape off %}Member {{ status|lower }}: {{ name }} ({{ member_id }})
+{{ name }} ({{ member_id }}, {{ email }}) is now {{ status }}. Changed by {{ by }} on {{ date|date:"j F Y" }}.
+{% if reason %}
+Reason sent to the member: {{ reason }}
+{% endif %}
+The member has been emailed. This is TCTA's copy for the record.
+{% endautoescape %}

@@ -168,7 +168,10 @@ class MemberEvent(models.Model):
     field = models.CharField(max_length=20, choices=Field.choices)
     old_value = models.CharField(max_length=50, blank=True)
     new_value = models.CharField(max_length=50, blank=True)
-    reason = models.TextField(blank=True, help_text="Required when a member is blocked.")
+    reason = models.TextField(
+        blank=True, help_text="Blocked or suspended: the reason, which was emailed to the member."
+    )
+    note = models.TextField(blank=True, help_text="Internal note for TCTA staff; never sent to the member.")
 
     class Meta:
         ordering = ["created_at", "id"]

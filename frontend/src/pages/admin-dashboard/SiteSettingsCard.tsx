@@ -43,6 +43,8 @@ export default function SiteSettingsCard() {
         ['Phone Number', saved.phone || 'Not set'],
         ['WhatsApp Button', saved.whatsapp || 'Hidden'],
         ['Postal Address', saved.address || 'Not set'],
+        ['Certificates: Chairperson', saved.chairpersonName || 'Not set'],
+        ['Certificates: Secretary', saved.secretaryName || 'Not set'],
       ]
     : []
 
@@ -79,8 +81,14 @@ export default function SiteSettingsCard() {
             <Field label="Postal address (one line per line)" wide>
               <textarea rows={3} value={form.address} onChange={e => set('address', e.target.value)} className={fieldClass} style={fieldStyle} />
             </Field>
+            <Field label="Chairperson's name (on certificates)">
+              <input value={form.chairpersonName} onChange={e => set('chairpersonName', e.target.value)} placeholder="e.g. Amina Said" className={fieldClass} style={fieldStyle} />
+            </Field>
+            <Field label="Secretary's name (on certificates)">
+              <input value={form.secretaryName} onChange={e => set('secretaryName', e.target.value)} placeholder="e.g. Juma Mohamed" className={fieldClass} style={fieldStyle} />
+            </Field>
           </div>
-          <p className="text-xs mb-4" style={{ color: '#746C64' }}>Shown in the footer of every page of the website.</p>
+          <p className="text-xs mb-4" style={{ color: '#746C64' }}>The contact details show in the footer of every page; the two names print under the signature lines of members’ certificates.</p>
           <div className="flex justify-end gap-3">
             <button onClick={() => setForm(null)} className="px-5 py-2.5 rounded text-sm" style={{ border: '1px solid #E0D8CE', color: '#3D3830' }}>Cancel</button>
             <button onClick={save} disabled={saving} className="px-5 py-2.5 rounded text-white text-sm font-semibold" style={{ backgroundColor: '#1B3D2B', opacity: saving ? 0.7 : 1 }}>

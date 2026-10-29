@@ -5,6 +5,7 @@ from django.db.models import Q
 
 from apps import emails
 from apps.accounts.models import User
+from apps.certificates.issue import ensure_certificates
 from apps.content.models import SiteSettings
 from apps.payments.models import Payment, PaymentSettings, Receipt
 
@@ -184,6 +185,7 @@ def activate(application: Application, admin: User) -> tuple[Trader, str]:
     application.status = Application.Status.ACTIVATED
     application.save(update_fields=["trader", "status"])
     application.events.create(author=admin, action=ApplicationEvent.Action.ACTIVATED, note=trader.member_id)
+    ensure_certificates(trader)
     emails.send(
         "welcome_member",
         user.email,

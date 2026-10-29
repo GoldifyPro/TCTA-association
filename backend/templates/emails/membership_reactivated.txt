@@ -1,0 +1,11 @@
+{% autoescape off %}Your TCTA membership is active again
+Dear {{ name }},
+
+Your TCTA membership ({{ member_id }}) is active again from {{ date|date:"j F Y" }}. You can sign in to the member portal, and your TCTA certificates are valid again while your membership is current.
+
+Member portal: {{ link }}
+
+If you have any questions, please contact TCTA at {{ contact }}.
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

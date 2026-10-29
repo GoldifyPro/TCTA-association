@@ -8,6 +8,7 @@ from django.utils.html import format_html
 from apps.accounts.models import User
 
 from .models import MemberEvent, Trader
+from .status_emails import announce_status_change
 
 PROFILE_FIELDS = [
     "business_name",
@@ -168,8 +169,9 @@ class MemberAdmin(admin.ModelAdmin):
                 field=MemberEvent.Field.STATUS,
                 old_value=old_status,
                 new_value=obj.status,
-                reason="Changed in Django admin.",
+                note="Changed in Django admin.",
             )
+            announce_status_change(obj, old_status, obj.status, "", request.user.display_name)
 
     @admin.display(description="Email", ordering="user__email")
     def login_email(self, obj: Trader) -> str:

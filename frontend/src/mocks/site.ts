@@ -7,6 +7,8 @@ let demoSiteSettings: SiteSettings = {
   phone: '',
   whatsapp: '+255 757 123 456',
   address: 'P.O. Box 738\nMtwara, Tanzania',
+  chairpersonName: '',
+  secretaryName: '',
 }
 
 export function mockSiteSettings(): SiteSettings {

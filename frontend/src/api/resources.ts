@@ -11,6 +11,7 @@ import type {
   ApplicationSummary,
   MarketBulletin,
   CatalogueProduct,
+  Certificate,
   Claim,
   CooperativeUnion,
   EventItem,
@@ -43,6 +44,7 @@ const item = <T>(path: string, mock: () => T): Definition<T> => ({ path, mock, l
 // approved design's own sample rows in mock mode.
 const DEFINITIONS = {
   myProfile: item<MemberProfile>('/traders/me/', () => mocks.MOCK_MEMBER_PROFILE),
+  certificates: list<Certificate>('/certificates/mine/', mocks.mockCertificates),
   adminOverview: item<AdminOverview>('/statistics/overview/', mocks.mockAdminOverview),
   publicStats: item<PublicStats>('/statistics/public/', () => mocks.MOCK_PUBLIC_STATS),
   traders: list<Trader>('/traders/', () => mocks.MOCK_TRADERS),

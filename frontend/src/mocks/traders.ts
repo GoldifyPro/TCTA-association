@@ -9,10 +9,10 @@ export const MOCK_MEMBER_PROFILE: MemberProfile = {
   businessName: 'Coastal Cashew Traders Ltd',
   status: 'ACTIVE',
   season: 2026,
-  validUntil: '2026-12-31',
-  membershipState: membershipStateOf('2026-12-31'),
-  renewalOpensOn: addDays('2026-12-31', -60),
-  accessUntil: addDays('2026-12-31', 30),
+  validUntil: '2027-01-14',
+  membershipState: membershipStateOf('2027-01-14'),
+  renewalOpensOn: addDays('2027-01-14', -60),
+  accessUntil: addDays('2027-01-14', 30),
   location: 'Mtwara',
   country: 'Tanzania',
   joinDate: '2026-01-15',
@@ -23,11 +23,11 @@ export const MOCK_MEMBER_PROFILE: MemberProfile = {
 const RENEWAL_WAITING = 'TCTA-MEM-2026-00022'
 
 const TRADER_ROWS: Omit<Trader, 'membershipState' | 'renewalPending'>[] = [
-  { memberId: 'TCTA-MEM-2026-00025', businessName: 'Coastal Cashew Traders Ltd', contactPerson: 'Ahmed Hassan', phone: '+255 654 321 098', location: 'Mtwara', status: 'ACTIVE', joinDate: '2026-01-15', validUntil: '2026-12-31' },
-  { memberId: 'TCTA-MEM-2026-00024', businessName: 'Premium Foods Inc', contactPerson: 'Fatima Mohamed', phone: '+255 765 432 109', location: 'Dar es Salaam', status: 'ACTIVE', joinDate: '2026-01-12', validUntil: '2026-12-31' },
-  { memberId: 'TCTA-MEM-2026-00023', businessName: 'Global Traders Ltd', contactPerson: 'John Mwale', phone: '+255 876 543 210', location: 'Lindi', status: 'ACTIVE', joinDate: '2025-12-08', validUntil: '2026-12-31' },
+  { memberId: 'TCTA-MEM-2026-00025', businessName: 'Coastal Cashew Traders Ltd', contactPerson: 'Ahmed Hassan', phone: '+255 654 321 098', location: 'Mtwara', status: 'ACTIVE', joinDate: '2026-01-15', validUntil: '2027-01-14' },
+  { memberId: 'TCTA-MEM-2026-00024', businessName: 'Premium Foods Inc', contactPerson: 'Fatima Mohamed', phone: '+255 765 432 109', location: 'Dar es Salaam', status: 'ACTIVE', joinDate: '2026-01-12', validUntil: '2027-01-11' },
+  { memberId: 'TCTA-MEM-2026-00023', businessName: 'Global Traders Ltd', contactPerson: 'John Mwale', phone: '+255 876 543 210', location: 'Lindi', status: 'ACTIVE', joinDate: '2025-12-08', validUntil: '2026-12-07' },
   { memberId: 'TCTA-MEM-2026-00022', businessName: 'Southern Region Producers', contactPerson: 'Sophia Kipchoge', phone: '+255 654 789 012', location: 'Mtwara', status: 'ACTIVE', joinDate: '2025-12-05', validUntil: '2025-12-31' },
-  { memberId: 'TCTA-MEM-2026-00021', businessName: 'Tanzanian Cashew Cooperative', contactPerson: 'David Khambi', phone: '+255 765 890 123', location: 'Lindi', status: 'PENDING', joinDate: '2025-11-28', validUntil: '2026-12-31' },
+  { memberId: 'TCTA-MEM-2026-00021', businessName: 'Tanzanian Cashew Cooperative', contactPerson: 'David Khambi', phone: '+255 765 890 123', location: 'Lindi', status: 'PENDING', joinDate: '2025-11-28', validUntil: '2026-11-27' },
   { memberId: 'TCTA-MEM-2026-00020', businessName: 'Lindi District Traders Group', contactPerson: 'Grace Mwangi', phone: '+255 876 901 234', location: 'Lindi', status: 'ACTIVE', joinDate: '2025-11-22', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00019', businessName: 'Mtwara Exporters Union', contactPerson: 'Hassan Ali', phone: '+255 654 012 345', location: 'Mtwara', status: 'ACTIVE', joinDate: '2025-11-18', validUntil: '2026-12-31' },
   { memberId: 'TCTA-MEM-2026-00018', businessName: 'East Coast Commodities', contactPerson: 'Elizabeth Nyerere', phone: '+255 765 123 456', location: 'Dar es Salaam', status: 'ACTIVE', joinDate: '2025-11-10', validUntil: '2026-12-31' },
@@ -114,27 +114,28 @@ function extend(member: MemberDetail, receipt: MemberDetail['renewalReceipts'][n
     renewalReceipts: member.renewalReceipts.map(r => (r.id === receipt.id ? { ...r, validUntil } : r)),
     history: [
       ...member.history,
-      { at, author, field: 'VALID_UNTIL', oldValue: member.validUntil, newValue: validUntil, reason: `Annual fee, TZS ${receipt.amount.toLocaleString('en-US')}` },
+      { at, author, field: 'VALID_UNTIL', oldValue: member.validUntil, newValue: validUntil, reason: `Annual fee, TZS ${receipt.amount.toLocaleString('en-US')}`, note: '' },
     ],
   }
 }
 
 export function mockUpdateMember(memberId: string, changes: MemberChanges, author: string, at: string): MemberDetail {
   const member = mockMemberDetail(memberId)
-  const { blockReason = '', ...fields } = changes
+  const { statusReason = '', statusNote = '', ...fields } = changes
+  const needsReason = (fields.status === 'BLOCKED' || fields.status === 'SUSPENDED') && fields.status !== member.status
   if (member.status === 'BLOCKED' && fields.status !== 'BLOCKED') {
     throw new ApiError('A blocked member cannot be reinstated from the dashboard. If this was a mistake, ask IT to change it in Django admin.', 400)
   }
-  if (fields.status === 'BLOCKED' && member.status !== 'BLOCKED' && !blockReason.trim()) {
-    throw new ApiError('Give a reason for blocking this member.', 400)
+  if (needsReason && !statusReason.trim()) {
+    throw new ApiError(`Give the reason for ${fields.status === 'BLOCKED' ? 'blocking' : 'suspending'} this member; it is emailed to them.`, 400)
   }
   const history = [...member.history]
   if (fields.status !== member.status) {
-    const reason = fields.status === 'BLOCKED' ? blockReason.trim() : ''
-    history.push({ at, author, field: 'STATUS', oldValue: member.status, newValue: fields.status, reason })
+    const reason = needsReason ? statusReason.trim() : ''
+    history.push({ at, author, field: 'STATUS', oldValue: member.status, newValue: fields.status, reason, note: statusNote.trim() })
   }
   if (fields.validUntil !== member.validUntil) {
-    history.push({ at, author, field: 'VALID_UNTIL', oldValue: member.validUntil, newValue: fields.validUntil, reason: '' })
+    history.push({ at, author, field: 'VALID_UNTIL', oldValue: member.validUntil, newValue: fields.validUntil, reason: '', note: '' })
   }
   const updated = { ...member, ...fields, history }
   demoMembers.set(memberId, updated)
@@ -143,7 +144,7 @@ export function mockUpdateMember(memberId: string, changes: MemberChanges, autho
 
 export function mockResetPassword(memberId: string, author: string, at: string): string {
   const member = mockMemberDetail(memberId)
-  demoMembers.set(memberId, { ...member, history: [...member.history, { at, author, field: 'PASSWORD', oldValue: '', newValue: '', reason: '' }] })
+  demoMembers.set(memberId, { ...member, history: [...member.history, { at, author, field: 'PASSWORD', oldValue: '', newValue: '', reason: '', note: '' }] })
   return 'Demo-Pass-2026'
 }
 

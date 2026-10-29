@@ -191,6 +191,7 @@ class TestActivation:
             "TIN-456",
             "Ahmed Hassan",
         )
+        assert sorted(trader.certificates.values_list("kind", flat=True)) == ["CLEARANCE", "MEMBERSHIP"]
         assert sorted(Payment.objects.values_list("type", "amount")) == [
             ("ANNUAL_FEE", 1_000_000),
             ("REGISTRATION_FEE", 2_000_000),

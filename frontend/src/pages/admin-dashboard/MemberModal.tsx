@@ -137,10 +137,13 @@ export default function MemberModal({
   }, [memberId])
 
   const set = <K extends keyof MemberChanges>(key: K, value: MemberChanges[K]) => form && setForm({ ...form, [key]: value })
-  const { blockReason = '', ...formFields } = form ?? ({} as MemberChanges)
+  const { statusReason = '', statusNote = '', ...formFields } = form ?? ({} as MemberChanges)
   const changed = !!(member && form && JSON.stringify(formOf(member)) !== JSON.stringify(formFields))
   const blocking = form?.status === 'BLOCKED' && member?.status !== 'BLOCKED'
-  const canSave = changed && (!blocking || blockReason.trim() !== '')
+  // Blocking or suspending needs the reason, which is emailed to the member.
+  const needsReason = !!form && !!member && (form.status === 'BLOCKED' || form.status === 'SUSPENDED') && form.status !== member.status
+  const reactivating = !!form && !!member && form.status === 'ACTIVE' && (member.status === 'SUSPENDED' || member.status === 'INACTIVE')
+  const canSave = changed && (!needsReason || statusReason.trim() !== '')
 
   const save = async () => {
     if (!form || !canSave || saving) return
@@ -223,7 +226,8 @@ export default function MemberModal({
           content: (
             <>
               {describe(entry)}
-              {entry.reason && <span className="block text-xs" style={labelStyle}>Reason: {entry.reason}</span>}
+              {entry.reason && <span className="block text-xs" style={labelStyle}>Reason sent to the member: {entry.reason}</span>}
+              {entry.note && <span className="block text-xs" style={labelStyle}>Internal note: {entry.note}</span>}
             </>
           ),
         }))}
@@ -290,17 +294,35 @@ export default function MemberModal({
               <p className="text-xs mb-2" style={{ color: '#991B1B' }}>{STATUS_WARNINGS[form.status]}</p>
             )
           )}
-          {blocking && (
-            <Field label="Reason for blocking (required, kept in the history)" wide="always">
-              <textarea
-                rows={2}
-                value={blockReason}
-                onChange={e => set('blockReason', e.target.value)}
-                placeholder="e.g. Forged grading certificates; board decision of 12 Oct 2026"
-                className={`${fieldClass} mb-2`}
-                style={fieldStyle}
-              />
-            </Field>
+          {needsReason && (
+            <div className="rounded-lg p-4 mb-4" style={{ backgroundColor: '#FDF6F6', border: '1px solid #F1D5D5' }}>
+              <Field label={`Reason for ${blocking ? 'blocking' : 'suspending'} (sent to the member)`} wide="always">
+                <textarea
+                  rows={2}
+                  value={statusReason}
+                  onChange={e => set('statusReason', e.target.value)}
+                  placeholder={blocking ? 'e.g. Breach of the TCTA code of conduct, decided by the board on 12 Oct 2026.' : 'e.g. Unpaid levy for the 2025/26 season.'}
+                  className={fieldClass}
+                  style={fieldStyle}
+                />
+              </Field>
+              <p className="text-xs mt-1 mb-3" style={{ color: '#991B1B' }}>
+                This will be emailed to the member exactly as written, with TCTA's contact for questions.
+              </p>
+              <Field label="Internal note (TCTA only, optional)" wide="always">
+                <textarea
+                  rows={2}
+                  value={statusNote}
+                  onChange={e => set('statusNote', e.target.value)}
+                  placeholder="Details for TCTA staff; never sent to the member."
+                  className={fieldClass}
+                  style={fieldStyle}
+                />
+              </Field>
+            </div>
+          )}
+          {reactivating && (
+            <p className="text-xs mb-2" style={{ color: '#2D6045' }}>The member will be emailed that their membership is active again.</p>
           )}
           <div className="flex flex-wrap items-center gap-3 mb-6 text-xs" style={labelStyle}>
             <button onClick={() => set('validUntil', sameDayNextYear(form.validUntil))} className="px-3 py-1.5 rounded font-semibold" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
@@ -395,7 +417,7 @@ export default function MemberModal({
         className="px-5 py-2.5 rounded text-white text-sm font-semibold"
         style={{ backgroundColor: blocking ? '#991B1B' : '#1B3D2B', opacity: !canSave || saving ? 0.5 : 1, cursor: canSave ? 'pointer' : 'not-allowed' }}
       >
-        {saving ? 'Saving…' : blocking ? 'Block Member' : 'Save'}
+        {saving ? 'Saving…' : blocking ? 'Block Member' : needsReason ? 'Suspend Member' : 'Save'}
       </button>
     </div>
     </Modal>

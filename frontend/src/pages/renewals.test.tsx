@@ -123,6 +123,6 @@ describe('renewals for admins', () => {
     fireEvent.click(save)
 
     expect(await within(dialog).findByText('Paid at the office (no receipt attached)')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('Valid until')).toHaveValue(renewedUntil('2026-12-31', todayISO()))
+    expect(within(dialog).getByLabelText('Valid until')).toHaveValue(renewedUntil('2027-01-11', todayISO()))
   })
 })

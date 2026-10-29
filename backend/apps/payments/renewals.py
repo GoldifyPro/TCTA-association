@@ -14,6 +14,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps import emails
 from apps.accounts.models import User
+from apps.certificates.issue import ensure_certificates
 from apps.traders.models import MemberEvent, Trader
 
 from .models import Payment, PaymentSettings, Receipt, RenewalReminder
@@ -96,6 +97,7 @@ def confirm(receipt: Receipt, admin: User) -> Payment:
     )
     trader.valid_until = new_end
     trader.save(update_fields=["valid_until", "updated_at"])
+    ensure_certificates(trader)  # the new year's Certificate of Clearance
     trader.events.create(
         author=admin,
         field=MemberEvent.Field.VALID_UNTIL,

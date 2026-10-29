@@ -312,7 +312,15 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SiteSettings
-        fields = ["organization_name", "contact_email", "phone", "whatsapp", "address"]
+        fields = [
+            "organization_name",
+            "contact_email",
+            "phone",
+            "whatsapp",
+            "address",
+            "chairperson_name",
+            "secretary_name",
+        ]
 
     def validate_organization_name(self, value: str) -> str:
         if not value.strip():

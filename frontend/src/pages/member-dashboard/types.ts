@@ -10,7 +10,6 @@ export const SECTIONS = [
 /** `profile` is only the sidebar group that holds Account … Updates. */
 export type Section = (typeof SECTIONS)[number] | 'profile'
 
-export type CertificateType = 'membership' | 'clearance' | null
 
 export interface ClaimForm {
   type: ClaimType | ''

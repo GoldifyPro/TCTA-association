@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/staff/", include("apps.accounts.staff_urls")),
     path("api/site/", include("apps.content.site_urls")),
     path("api/catalogue/", include("apps.content.catalogue_urls")),
+    path("api/certificates/", include("apps.certificates.urls")),
 ]
 
 if settings.DEBUG:

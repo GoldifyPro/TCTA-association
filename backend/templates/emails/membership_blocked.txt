@@ -1,0 +1,13 @@
+{% autoescape off %}Your TCTA membership has been terminated
+Dear {{ name }},
+
+TCTA has terminated your membership ({{ member_id }}) with effect from {{ date|date:"j F Y" }}.
+{% if reason %}
+Reason: {{ reason }}
+{% endif %}
+This means you can no longer sign in to the member portal, and your TCTA certificates are no longer valid.
+
+If you believe this decision is wrong, please contact TCTA at {{ contact }}.
+
+Tanzania Cashew Exporters Association
+{% endautoescape %}

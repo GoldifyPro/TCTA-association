@@ -22,12 +22,14 @@ function openMember(businessName: string) {
 describe('admin member management', () => {
   it('edits a member, suspends them and records it in the history', async () => {
     const dialog = await openMember('Coastal Cashew Traders Ltd')
-    const save = within(dialog).getByRole('button', { name: 'Save' })
-    expect(save).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
 
     fireEvent.change(within(dialog).getByLabelText('Phone'), { target: { value: '+255 700 111 222' } })
     fireEvent.change(within(dialog).getByLabelText('Status'), { target: { value: 'SUSPENDED' } })
     expect(within(dialog).getByText('A suspended member cannot sign in until reactivated.')).toBeInTheDocument()
+    const save = within(dialog).getByRole('button', { name: 'Suspend Member' })
+    expect(save).toBeDisabled() // until the reason that is emailed to them is given
+    fireEvent.change(within(dialog).getByLabelText(/Reason for suspending/), { target: { value: 'Unpaid levy.' } })
     fireEvent.click(save)
 
     // Saving takes a moment when every test file runs at once.
@@ -35,6 +37,7 @@ describe('admin member management', () => {
     const history = await openHistory()
     expect(history).toHaveTextContent('TCTA Admin')
     expect(history).toHaveTextContent('Status: Active → Suspended')
+    expect(history).toHaveTextContent('Reason sent to the member: Unpaid levy.')
     await backFromHistory()
     click('Close')
     const row = screen.getByText('Coastal Cashew Traders Ltd').closest('tr') as HTMLElement
@@ -50,13 +53,16 @@ describe('admin member management', () => {
     const block = within(dialog).getByRole('button', { name: 'Block Member' })
     expect(block).toBeDisabled()
 
+    expect(within(dialog).getByText(/emailed to the member exactly as written/)).toBeInTheDocument()
     fireEvent.change(within(dialog).getByLabelText(/Reason for blocking/), { target: { value: 'Forged grading certificates.' } })
+    fireEvent.change(within(dialog).getByLabelText(/Internal note/), { target: { value: 'Board minutes 12/10.' } })
     fireEvent.click(block)
 
     expect(await within(dialog).findByText(/can't be changed from the dashboard/)).toBeInTheDocument()
     const history = await openHistory()
     expect(history).toHaveTextContent('Status: Active → Blocked')
-    expect(history).toHaveTextContent('Reason: Forged grading certificates.')
+    expect(history).toHaveTextContent('Reason sent to the member: Forged grading certificates.')
+    expect(history).toHaveTextContent('Internal note: Board minutes 12/10.')
     expect(within(await backFromHistory()).getByLabelText('Status')).toBeDisabled()
   })
 
@@ -75,7 +81,7 @@ describe('admin member management', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add one year' }))
 
-    expect(within(dialog).getByLabelText('Valid until')).toHaveValue('2027-12-31')
+    expect(within(dialog).getByLabelText('Valid until')).toHaveValue('2027-12-07')
     expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 

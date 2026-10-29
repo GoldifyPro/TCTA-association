@@ -6,6 +6,10 @@ from apps.content.models import SiteSettings
 from apps.payments.serializers import AdminRenewalReceiptSerializer
 
 from .models import MemberEvent, Trader
+from .status_emails import announce_status_change
+
+# Statuses that need a reason, which is emailed to the member ("blocking this member").
+REASON_NEEDED = {"BLOCKED": "blocking", "SUSPENDED": "suspending"}
 
 
 class MemberProfileSerializer(serializers.ModelSerializer):
@@ -75,7 +79,7 @@ class MemberEventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MemberEvent
-        fields = ["at", "author", "field", "old_value", "new_value", "reason"]
+        fields = ["at", "author", "field", "old_value", "new_value", "reason", "note"]
 
 
 class MemberDetailSerializer(serializers.ModelSerializer):
@@ -93,7 +97,9 @@ class MemberDetailSerializer(serializers.ModelSerializer):
     history = MemberEventSerializer(source="events", many=True, read_only=True)
     membership_state = serializers.CharField(read_only=True)
     renewal_receipts = serializers.SerializerMethodField()
-    block_reason = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    # Blocking or suspending: the reason is emailed to the member; the note stays with TCTA.
+    status_reason = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    status_note = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
         model = Trader
@@ -116,7 +122,8 @@ class MemberDetailSerializer(serializers.ModelSerializer):
             "history",
             "membership_state",
             "renewal_receipts",
-            "block_reason",
+            "status_reason",
+            "status_note",
         ]
         read_only_fields = ["member_id", "join_date", "approval_date"]
 
@@ -147,23 +154,29 @@ class MemberDetailSerializer(serializers.ModelSerializer):
                     ]
                 }
             )
-        if new == "BLOCKED" and current != "BLOCKED" and not data.get("block_reason", "").strip():
-            raise serializers.ValidationError({"block_reason": ["Give a reason for blocking this member."]})
+        if new in REASON_NEEDED and new != current and not data.get("status_reason", "").strip():
+            raise serializers.ValidationError(
+                {"status_reason": [f"Give the reason for {REASON_NEEDED[new]} this member; it is emailed to them."]}
+            )
         return data
 
     @transaction.atomic
     def update(self, trader: Trader, validated_data: dict) -> Trader:
         author = self.context["request"].user
-        reason = validated_data.pop("block_reason", "").strip()
+        reason = validated_data.pop("status_reason", "").strip()
+        note = validated_data.pop("status_note", "").strip()
         changes = []
-        if "status" in validated_data and validated_data["status"] != trader.status:
-            new_status = validated_data["status"]
-            changes.append(
-                (MemberEvent.Field.STATUS, trader.status, new_status, reason if new_status == "BLOCKED" else "")
-            )
+        old_status = trader.status
+        new_status = validated_data.get("status", old_status)
+        if new_status != old_status:
+            if new_status not in REASON_NEEDED:
+                reason = ""
+            changes.append((MemberEvent.Field.STATUS, old_status, new_status, reason, note))
         new_end = validated_data.pop("membership_end", None)
         if new_end and new_end != trader.membership_end:
-            changes.append((MemberEvent.Field.VALID_UNTIL, trader.membership_end.isoformat(), new_end.isoformat(), ""))
+            changes.append(
+                (MemberEvent.Field.VALID_UNTIL, trader.membership_end.isoformat(), new_end.isoformat(), "", "")
+            )
             trader.valid_until = new_end
 
         user_data = validated_data.pop("user", {})
@@ -174,6 +187,8 @@ class MemberDetailSerializer(serializers.ModelSerializer):
         for field, value in validated_data.items():
             setattr(trader, field, value)
         trader.save()
-        for field, old, new, why in changes:
-            trader.events.create(author=author, field=field, old_value=old, new_value=new, reason=why)
+        for field, old, new, why, internal in changes:
+            trader.events.create(author=author, field=field, old_value=old, new_value=new, reason=why, note=internal)
+        if new_status != old_status:
+            announce_status_change(trader, old_status, new_status, reason, author.display_name)
         return trader

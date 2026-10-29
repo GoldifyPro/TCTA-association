@@ -38,6 +38,7 @@ LOCAL_APPS = [
     "apps.payments",
     "apps.statistics",
     "apps.content",
+    "apps.certificates",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -150,6 +151,8 @@ REST_FRAMEWORK = {
         # The website's Contact form (per IP).
         "contact": config("CONTACT_THROTTLE_RATE", default="5/hour"),
         "password_reset": config("PASSWORD_RESET_THROTTLE_RATE", default="5/hour"),
+        # The public Verify page and certificate QR codes (per IP).
+        "certificate_verify": "60/hour",
     },
 }
 

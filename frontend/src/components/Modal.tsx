@@ -5,6 +5,7 @@ const WIDTHS = {
   lg: 'bg-white rounded-lg max-w-lg w-full max-h-screen overflow-y-auto',
   '2xl': 'bg-white rounded-lg max-w-2xl w-full max-h-screen overflow-y-auto',
   '3xl': 'bg-white rounded-lg max-w-3xl w-full max-h-screen overflow-y-auto',
+  '5xl': 'bg-white rounded-lg max-w-5xl w-full max-h-screen overflow-y-auto',
   // Nearly the whole window, for content that scrolls inside itself (the document viewer).
   full: 'bg-white rounded-xl max-w-6xl w-full h-full max-h-[56rem] flex flex-col overflow-hidden',
 }

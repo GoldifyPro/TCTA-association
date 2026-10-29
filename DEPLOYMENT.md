@@ -284,7 +284,7 @@ Vite reads these **at build time**, so set them before `npm run build` and rebui
 | Variable | Value |
 |---|---|
 | `VITE_API_URL` | The API's address, no trailing slash: `https://api.tcta.co.tz` |
-| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal,siteSettings,products,adminProducts` |
+| `VITE_LIVE_FEATURES` | `auth,myProfile,traders,myClaims,claims,applications,myPayments,myDocuments,unions,upcomingAuctions,ongoingAuctions,completedAuctions,unionSales,auctionTimetables,adminOverview,publicStats,news,adminNews,events,adminEvents,bulletins,adminBulletins,contact,adminMessages,staffUsers,seasonStats,reports,myRenewal,siteSettings,products,adminProducts,certificates` |
 
 That list is every feature the API supports today. **Don't use `VITE_USE_MOCKS=false` yet**: a few dashboard sections (Sales Catalogue) have no API behind them and would show an error instead of their sample content.
 
@@ -327,8 +327,5 @@ It emails each member the renewal reminder now due (when renewal opens 60 days b
 
 So nobody is surprised when testing:
 
-- **Sales Catalogue** shows sample products.
-- **Certificates** and the public **Verify Certificate** page are demos (waiting for the client's certificate template).
-- **Settings › General / Email** buttons don't do anything yet.
 - **Emails stay in the server log** until the `EMAIL_*` settings are filled in. After filling them in, sign in as an admin and use **Settings › Email › Send test email**: it reports the mail server's reason if it fails (wrong password, server unreachable). New members and staff also get a temporary password shown once on screen, as a fallback.
 - Staff roles (Admin / Manager / Editor) are labels only; every staff account has full access for now.
