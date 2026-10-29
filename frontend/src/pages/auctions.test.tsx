@@ -38,6 +38,33 @@ describe('auction screens', () => {
     expect(screen.queryByText(/Current Bid|Place Bid|Time Left/)).not.toBeInTheDocument()
   })
 
+  it('searches the auction history and filters it by result', () => {
+    openMemberSection('Auction History')
+    const rows = () => screen.queryAllByRole('row').length - 1 // without the heading row
+    const all = rows()
+    expect(screen.getByRole('button', { name: `All (${all})` })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search auctions' }), { target: { value: 'tanecu' } })
+    expect(rows()).toBeGreaterThan(0)
+    expect(rows()).toBeLessThan(all)
+    expect(screen.queryAllByText(/LTD$/).every(cell => cell.textContent === 'TANECU LTD')).toBe(true)
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search auctions' }), { target: { value: 'no such union' } })
+    expect(screen.getByText('No auctions match.')).toBeInTheDocument()
+  })
+
+  it('searches Quantity Sold and totals what is shown', () => {
+    openMemberSection('Quantity Sold')
+    expect(screen.getByRole('status')).toHaveTextContent(/^All \d+ sales: .+ MT sold · TZS .+ · average .+ TZS\/kg$/)
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sales' }), { target: { value: 'tanecu' } })
+    expect(screen.getByRole('status')).toHaveTextContent(/^\d+ matching sales?: /)
+    expect(screen.queryAllByText(/LTD$/).every(cell => cell.textContent === 'TANECU LTD')).toBe(true)
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search sales' }), { target: { value: 'no such union' } })
+    expect(screen.getByRole('status')).toHaveTextContent('No sales match.')
+  })
+
   it('opens a catalogue and a timetable in the page, not in a new tab', async () => {
     const newTab = vi.spyOn(window, 'open')
     URL.createObjectURL = vi.fn(() => 'blob:file')
@@ -158,8 +185,8 @@ describe('uploading timetables', () => {
 
   it('previews an uploaded file row by row, then adds the ready auctions', async () => {
     openAdminUpcoming()
-    click('Upload Timetable')
-    const dialog = screen.getByRole('dialog', { name: 'Upload Timetable' })
+    click('Import from Excel')
+    const dialog = screen.getByRole('dialog', { name: 'Import from Excel' })
     expect(within(dialog).getByRole('button', { name: 'Check File' })).toBeDisabled()
 
     const file = new File(['Union,Date'], 'ratiba.xlsx')
@@ -178,11 +205,11 @@ describe('uploading timetables', () => {
 
   it('lets admins add timetable documents that members can open', async () => {
     openAdminUpcoming()
-    click('+ Add Timetable')
+    click('+ Attach Document')
     fireEvent.change(screen.getByPlaceholderText('e.g. TANECU auction timetable'), { target: { value: 'RUNALI ratiba 2025/26' } })
     fireEvent.change(screen.getByLabelText('Union'), { target: { value: '7' } })
     fireEvent.change(screen.getByTestId('file-input'), { target: { files: [new File(['%PDF'], 'ratiba.pdf', { type: 'application/pdf' })] } })
-    click('Add Timetable')
+    click('Attach Document')
     expect(await screen.findByText('RUNALI ratiba 2025/26')).toBeInTheDocument()
   })
 
@@ -190,7 +217,7 @@ describe('uploading timetables', () => {
     openMemberSection('Upcoming Auctions')
     expect(screen.getByRole('heading', { name: 'Timetables' })).toBeInTheDocument()
     expect(screen.getByText('TANECU auction timetable')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '+ Add Timetable' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Attach Document' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
   })
 })

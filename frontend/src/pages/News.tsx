@@ -37,9 +37,9 @@ export default function News() {
         </div>
       </div>
 
-      <section className="py-20 bg-white max-w-7xl mx-auto px-6 lg:px-12">
+      <section className="py-10 md:py-20 bg-white max-w-7xl mx-auto px-6 lg:px-12">
         {/* Category Filter */}
-        <div className="flex flex-wrap gap-2 mb-12 justify-center">
+        <div className="chip-row flex flex-wrap gap-2 mb-8 md:mb-12 justify-center -mx-6 px-6 md:mx-0 md:px-0">
           {categories.map(cat => (
             <button
               key={cat}

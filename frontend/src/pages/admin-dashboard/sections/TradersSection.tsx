@@ -90,7 +90,7 @@ export default function TradersSection({
         <p role="alert" className="mb-4 text-sm" style={{ color: '#991B1B' }}>{exportError}</p>
       )}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter members">
+        <div className="chip-row flex flex-wrap gap-2" role="group" aria-label="Filter members">
           {FILTERS.map(({ key, label }) => {
             const active = filter === key
             return (

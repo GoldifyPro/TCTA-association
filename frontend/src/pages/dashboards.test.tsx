@@ -40,6 +40,15 @@ describe('member dashboard', () => {
     expect(screen.getByRole('link', { name: 'Join Group' })).toBeInTheDocument()
   })
 
+  it('opens Account from the menu under the member’s initials', () => {
+    render(<Dashboard />, { wrapper: Providers })
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(screen.getAllByRole('button', { name: 'Sign Out' })).toHaveLength(2) // the menu's and the wide-screen button
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument()
+  })
+
   it('lodges a claim and lists it under My Claims', async () => {
     render(<Dashboard />, { wrapper: Providers })
     click(/Lodge a Claim/)

@@ -43,6 +43,19 @@ describe('App routing', () => {
     expect(screen.getByTitle('Chat with us on WhatsApp')).toBeInTheDocument()
   })
 
+  it('offers the WhatsApp chat to visitors and on the sign-in page, not inside the member dashboard', async () => {
+    renderAt('/dashboard')
+    expect(screen.getByText(LOGIN_TEXT)).toBeInTheDocument()
+    expect(screen.getByTitle('Chat with us on WhatsApp')).toBeInTheDocument()
+  })
+
+  it('hides the WhatsApp chat from signed-in members', async () => {
+    signInAs('MEMBER')
+    renderAt('/dashboard')
+    await screen.findByRole('button', { name: 'Account menu' })
+    expect(screen.queryByTitle('Chat with us on WhatsApp')).not.toBeInTheDocument()
+  })
+
   it('renders the page for a deep link', () => {
     renderAt('/contact')
     expect(currentPath()).toBe('/contact')

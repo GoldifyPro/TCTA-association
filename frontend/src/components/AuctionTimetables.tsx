@@ -67,7 +67,7 @@ function AddTimetableForm({ onAdded, onCancel }: { onAdded: () => void; onCancel
           className="px-4 py-2 rounded text-xs font-semibold text-white"
           style={{ backgroundColor: '#1B3D2B', opacity: !canSave || saving ? 0.5 : 1 }}
         >
-          {saving ? 'Adding…' : 'Add Timetable'}
+          {saving ? 'Adding…' : 'Attach Document'}
         </button>
       </div>
     </div>
@@ -97,7 +97,7 @@ export default function AuctionTimetables({ admin = false }: { admin?: boolean }
         <h3 className="text-sm font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Timetables</h3>
         {admin && !adding && (
           <button onClick={() => setAdding(true)} className="text-xs px-3 py-1.5 rounded font-semibold" style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}>
-            + Add Timetable
+            + Attach Document
           </button>
         )}
       </div>

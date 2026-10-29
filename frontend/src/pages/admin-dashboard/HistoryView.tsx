@@ -64,7 +64,7 @@ export default function HistoryView({
 
       <div className="p-6">
         {filters.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="Filter history">
+          <div className="chip-row flex flex-wrap gap-2 mb-5" role="group" aria-label="Filter history">
             {[{ key: 'ALL', label: 'All' }, ...filters].map(({ key, label }) => (
               <button
                 key={key}

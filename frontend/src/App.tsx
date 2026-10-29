@@ -67,7 +67,7 @@ export default function App() {
 function AppShell() {
   const navigate = useNav()
   const page = useCurrentPage()
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
 
   useGlobalReveal()
 
@@ -122,7 +122,8 @@ function AppShell() {
       {showLayout && <BackToTop />}
 
       {/* For visitors and members; admins are TCTA. */}
-      {page !== 'admin-dashboard' && <WhatsAppButton />}
+      {/* Visitors only: members use Lodge a Claim, which TCTA keeps a record of. The sign-in page keeps it. */}
+      {page !== 'admin-dashboard' && !(page === 'dashboard' && user?.role === 'MEMBER') && <WhatsAppButton />}
     </div>
   )
 }

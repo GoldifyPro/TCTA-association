@@ -80,7 +80,7 @@ export default function VerificationSection({
         Membership Applications
       </h2>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter applications">
+        <div className="chip-row flex flex-wrap gap-2" role="group" aria-label="Filter applications">
           {FILTERS.map(({ key, label }) => {
             const active = filter === key
             return (

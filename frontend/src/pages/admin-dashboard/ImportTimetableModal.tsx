@@ -54,9 +54,9 @@ export default function ImportTimetableModal({ onImported, onClose }: { onImport
     })
 
   return (
-    <Modal label="Upload Timetable" width="3xl" onClose={onClose}>
+    <Modal label="Import from Excel" width="3xl" onClose={onClose}>
     <div className="p-8">
-      <h2 className="text-xl font-bold mb-2" style={headingStyle}>Upload Timetable</h2>
+      <h2 className="text-xl font-bold mb-2" style={headingStyle}>Import from Excel</h2>
       <p className="text-sm mb-6" style={{ color: '#746C64' }}>
         One auction per row, in Excel (.xlsx) or CSV, with the template's headings. You'll see every row before anything is added.
       </p>

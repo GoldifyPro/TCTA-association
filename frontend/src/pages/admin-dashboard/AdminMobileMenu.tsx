@@ -28,7 +28,7 @@ export default function AdminMobileMenu({
         />
       )}
       <aside
-        className={`w-64 bg-white fixed left-0 top-16 z-30 h-screen lg:hidden transition-transform ${
+        className={`w-64 bg-white fixed left-0 top-16 bottom-0 z-30 overflow-y-auto overscroll-contain lg:hidden transition-transform ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{ borderRight: '1px solid #E0D8CE' }}

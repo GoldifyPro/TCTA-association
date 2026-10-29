@@ -31,7 +31,7 @@ export default function ClaimsSection({
   // The chip counts follow the dates and search, so they double as a quick report for a period.
   const inScope = claims.filter(claim => matchesDates(claim, from, to) && matchesSearch(claim, search))
   const shown = inScope.filter(claim => matchesFilter(claim, filter))
-  const dateInput = 'px-3 py-2 rounded border text-sm bg-white'
+  const dateInput = 'w-full sm:w-auto min-w-0 px-3 py-2 rounded border text-sm bg-white'
 
   const save = async (claim: AdminClaim, action: ClaimAction) => {
     onUpdate(await addClaimEvent(claim, action, user?.name ?? 'TCTA Admin'))
@@ -44,12 +44,12 @@ export default function ClaimsSection({
         <h2 className="text-2xl font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
           Manage Claims
         </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs" style={{ color: '#746C64' }}>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs min-w-0" style={{ color: '#746C64' }}>
             From
             <input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} aria-label="Lodged from" className={dateInput} style={{ borderColor: '#E0D8CE', color: '#1A1714' }} />
           </label>
-          <label className="flex items-center gap-1.5 text-xs" style={{ color: '#746C64' }}>
+          <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs min-w-0" style={{ color: '#746C64' }}>
             To
             <input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} aria-label="Lodged to" className={dateInput} style={{ borderColor: '#E0D8CE', color: '#1A1714' }} />
           </label>
@@ -59,7 +59,7 @@ export default function ClaimsSection({
                 setFrom('')
                 setTo('')
               }}
-              className="text-xs underline"
+              className="col-span-2 justify-self-start text-xs underline"
               style={{ color: '#1B3D2B' }}
             >
               Clear dates
@@ -71,12 +71,12 @@ export default function ClaimsSection({
             onChange={e => setSearch(e.target.value)}
             placeholder="Search claim ID, member or description"
             aria-label="Search claims"
-            className="w-full sm:w-72 px-3 py-2 rounded border text-sm"
+            className="col-span-2 w-full sm:w-72 px-3 py-2 rounded border text-sm"
             style={{ borderColor: '#E0D8CE', color: '#1A1714' }}
           />
         </div>
       </div>
-      <div className="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filter claims">
+      <div className="chip-row flex flex-wrap gap-2 mb-6" role="group" aria-label="Filter claims">
         {FILTERS.map(({ key, label }) => {
           const active = filter === key
           return (
@@ -105,7 +105,7 @@ export default function ClaimsSection({
         {shown.map(claim => (
           <div key={claim.id} className="rounded-lg p-5" style={{ border: '1px solid #E0D8CE', backgroundColor: 'white' }}>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold mb-1" style={{ color: '#C49228' }}>
                   {claim.id}
                   {needsReply(claim) && (
@@ -115,7 +115,7 @@ export default function ClaimsSection({
                   )}
                 </p>
                 <h3 className="text-sm font-bold mb-2 line-clamp-1" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>{claim.description}</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs break-words [&>*]:min-w-0">
                   <div>
                     <span style={{ color: '#746C64' }}>Type:</span>
                     <p style={{ color: '#1A1714' }}>{CLAIM_TYPE_LABELS[claim.type]}</p>

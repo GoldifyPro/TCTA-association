@@ -11,7 +11,7 @@ type Editing = { auction: Auction | null; enterResults: boolean }
 /**
  * An admin auction screen: the title, + Add Auction, the list, and the add/edit form. `children`
  * renders the list and gets `edit` to open an auction (or its results) in the form. `timetables`
- * adds the Upload Timetable button and shows `above` (the timetable documents) over the list.
+ * adds the Import from Excel button and shows `above` (the timetable documents) over the list.
  */
 export default function AuctionAdminSection({
   title,
@@ -37,19 +37,19 @@ export default function AuctionAdminSection({
         <h2 className="text-2xl font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>
           {title}
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div className={`${timetables ? 'grid grid-cols-2 w-full sm:flex sm:w-auto' : 'flex'} flex-wrap justify-end gap-2 ml-auto`}>
           {timetables && (
             <button
               onClick={() => setImporting(true)}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+              className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
               style={{ border: '1px solid #1B3D2B', color: '#1B3D2B' }}
             >
-              Upload Timetable
+              Import from Excel
             </button>
           )}
           <button
             onClick={() => setEditing({ auction: null, enterResults: false })}
-            className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white transition-all hover:opacity-90"
+            className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-lg text-sm font-semibold text-white transition-all hover:opacity-90"
             style={{ backgroundColor: '#1B3D2B' }}
           >
             + Add Auction

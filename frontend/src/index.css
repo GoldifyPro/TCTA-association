@@ -212,3 +212,22 @@ body {
     content: none;
   }
 }
+
+/* Filter buttons (All, Pending Review, …): on phones one row you swipe sideways instead of
+   several wrapped lines that push the list down. Wider screens are unchanged. */
+@media (max-width: 767px) {
+  .chip-row {
+    flex-wrap: nowrap;
+    justify-content: flex-start; /* centred, the first buttons would be cut off out of reach */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .chip-row > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ApiError } from '../../../api/client'
 import { fillTemplate, replyToMessage, saveTemplate, updateMessage } from '../../../api/contact'
@@ -191,19 +191,19 @@ function MessageDetail({ message, author, draft, onDraft, onChanged, onReplied, 
         <button onClick={onBack} aria-label="Back to messages" className="md:hidden w-11 h-11 -ml-2 -my-1 rounded-lg flex items-center justify-center" style={{ color: '#1B3D2B' }}>
           <ChevronLeftIcon />
         </button>
-        <div className="flex-1 min-w-0">
+        <div className="w-full order-last md:w-auto md:order-none md:flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-bold" style={{ color: '#1B3D2B' }}>{message.name}</h3>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: '#F1EEE9', color: '#5C554D' }}>
               {CONTACT_SUBJECT_LABELS[message.subject]}
             </span>
           </div>
-          <p className="text-[13px] mt-1 break-all" style={{ color: GREY }}>
+          <p className="text-[13px] mt-1 [overflow-wrap:anywhere]" style={{ color: GREY }}>
             <a href={`mailto:${message.email}`} className="underline">{message.email}</a>
             {message.phone && <> · <a href={`tel:${message.phone.replace(/\s/g, '')}`} className="underline">{spacedPhone(message.phone)}</a></>}
-            {' · '}{formatDateTime(message.receivedAt)}
           </p>
         </div>
+        <div className="ml-auto md:ml-0 flex">
         {deleted ? (
           <button onClick={() => run(() => updateMessage(message.id, { deleted: false }, author))} disabled={busy} className="h-9 px-3 rounded-lg text-[13px] font-semibold" style={outline}>
             Restore
@@ -231,6 +231,7 @@ function MessageDetail({ message, author, draft, onDraft, onChanged, onReplied, 
             </button>
           </span>
         )}
+        </div>
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 md:px-6 py-5 flex flex-col gap-4" style={{ backgroundColor: '#FCFBF9' }}>
@@ -363,6 +364,12 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
   const [subject, setSubject] = useState<ContactSubject | ''>('')
   // The message the admin opened; on a computer the first one shows until they pick another.
   const [openId, setOpenId] = useState<number | null>(null)
+  const inbox = useRef<HTMLDivElement>(null)
+  // On phones the inbox has no fixed height, so an opened message is brought to the top of the screen.
+  const openMessage = (id: number) => {
+    setOpenId(id)
+    if (window.matchMedia('(max-width: 767px)').matches) inbox.current?.scrollIntoView?.({ block: 'start' })
+  }
   // Replies being written, by message, so a draft survives opening another message or a refresh of the list.
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [sentTo, setSentTo] = useState('')
@@ -392,9 +399,23 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
           <h2 className="text-2xl font-bold" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Messages</h2>
           <p className="text-sm mt-1" style={{ color: GREY }}>Sent from the website's Contact page.</p>
         </div>
-        <button onClick={() => setManagingTemplates(true)} className="h-10 px-4 rounded-lg text-[13px] font-semibold" style={outline}>
-          Saved replies ({templates.length})
-        </button>
+        <div className="flex gap-2 w-full sm:w-auto">
+          <button onClick={() => setManagingTemplates(true)} className="h-10 px-4 shrink-0 rounded-lg text-[13px] font-semibold" style={outline}>
+            Saved replies ({templates.length})
+          </button>
+          <input
+            type="search"
+            value={search}
+            onChange={e => {
+              setSearch(e.target.value)
+              resetList()
+            }}
+            placeholder="Search name, email or text"
+            aria-label="Search messages"
+            className="flex-1 sm:flex-none sm:w-64 min-w-0 h-10 px-3 rounded-lg text-[13px]"
+            style={field}
+          />
+        </div>
       </div>
       {managingTemplates && (
         <SavedRepliesModal templates={templates} onChanged={templatesState.refresh} onClose={() => setManagingTemplates(false)} />
@@ -405,7 +426,7 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
         </p>
       )}
 
-      <div className="flex rounded-2xl overflow-hidden bg-white" style={{ border: '1px solid #E0D8CE', height: 'min(78vh, 52rem)' }}>
+      <div ref={inbox} className="flex rounded-2xl overflow-hidden bg-white scroll-mt-20 md:h-[min(78vh,52rem)]" style={{ border: '1px solid #E0D8CE' }}>
         <aside className={`${opened ? 'hidden md:flex' : 'flex'} w-full md:w-96 shrink-0 flex-col`} style={{ borderRight: '1px solid #E0D8CE' }}>
           <div className="p-3.5 flex flex-col gap-2.5" style={{ borderBottom: '1px solid #E0D8CE' }}>
             <div role="group" aria-label="Show" className="flex gap-1 p-1 rounded-xl" style={{ backgroundColor: '#F1EEE9' }}>
@@ -419,7 +440,7 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
                       resetList()
                     }}
                     aria-pressed={active}
-                    className="flex-1 h-8 rounded-lg text-[13px]"
+                    className="flex-auto md:flex-1 h-8 px-1.5 md:px-0 whitespace-nowrap rounded-lg text-[13px]"
                     style={active ? { backgroundColor: 'white', color: '#1B3D2B', fontWeight: 600, boxShadow: '0 1px 2px rgba(0,0,0,0.08)' } : { color: '#5C554D' }}
                   >
                     {f.label} ({narrowed.filter(m => inFilter(m, f.key)).length})
@@ -427,19 +448,7 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
                 )
               })}
             </div>
-            <div className="flex gap-2">
-              <input
-                type="search"
-                value={search}
-                onChange={e => {
-                  setSearch(e.target.value)
-                  resetList()
-                }}
-                placeholder="Search name, email or text"
-                aria-label="Search messages"
-                className="flex-1 min-w-0 h-9 px-3 rounded-lg text-[13px]"
-                style={field}
-              />
+            <div className="flex">
               <select
                 value={subject}
                 onChange={e => {
@@ -447,7 +456,7 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
                   resetList()
                 }}
                 aria-label="Subject"
-                className="h-9 px-2 rounded-lg text-[13px] max-w-[9.5rem]"
+                className="flex-1 min-w-0 h-9 px-2 rounded-lg text-[13px]"
                 style={field}
               >
                 <option value="">All subjects</option>
@@ -463,7 +472,7 @@ export default function MessagesSection({ messages, onChanged }: { messages: Con
             ) : (
               <ul aria-label="Messages">
                 {shown.map(message => (
-                  <MessageRow key={message.id} message={message} open={current?.id === message.id} onOpen={() => setOpenId(message.id)} />
+                  <MessageRow key={message.id} message={message} open={current?.id === message.id} onOpen={() => openMessage(message.id)} />
                 ))}
               </ul>
             )}

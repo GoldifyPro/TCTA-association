@@ -106,6 +106,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
       <DashboardHeader
         memberName={businessName}
         onLogout={onLogout}
+        onAccount={() => selectSection('account')}
         menuOpen={menuOpen}
         onToggleMenu={() => setMenuOpen(!menuOpen)}
         menuBadge={section === 'claims' ? 0 : newResponses}
@@ -118,6 +119,7 @@ export default function Dashboard({ onLogout }: { onLogout?: () => void }) {
           section={section}
           onSelect={selectSection}
           onClose={() => setMenuOpen(false)}
+          onLogout={onLogout}
           badges={{ claims: section === 'claims' ? 0 : newResponses }}
         />
 

@@ -109,7 +109,7 @@ All under `/api`, JSON in snake_case, JWT bearer auth. Response shapes are the t
 | `POST /auth/password-reset/` `{email}` (same answer whether or not the account exists) · `POST /auth/password-reset/confirm/` `{uid, token, new_password}` (no login, `PASSWORD_RESET_THROTTLE_RATE`) | `{detail}` · `{detail, role}` | `/forgot-password`, `/reset-password` (from the email; `&welcome=1` for new accounts) |
 | `GET /auctions/upcoming/`, `/auctions/ongoing/`, `/auctions/completed/` · `GET /auctions/<id>/catalogue/` | `Auction[]` · file | Both dashboards › Auctions |
 | `GET`/`POST /auctions/` · `GET`/`PATCH`/`DELETE /auctions/<id>/` (admins; multipart to attach a `catalogue`) | `Auction[]` · `Auction` | Admin › Auctions |
-| `GET /auctions/template/` · `POST /auctions/import/` (admins, multipart `file` .xlsx/.csv, `confirm=true` to add) | xlsx · `AuctionImportResult` | Admin › Upcoming › Upload Timetable |
+| `GET /auctions/template/` · `POST /auctions/import/` (admins, multipart `file` .xlsx/.csv, `confirm=true` to add) | xlsx · `AuctionImportResult` | Admin › Upcoming › Import from Excel |
 | `GET /auctions/timetables/` · `GET …/<id>/file/` · `POST` (admins, multipart `title`, `union`, `season`, `file`) · `DELETE …/<id>/` | `AuctionTimetable[]` · file | Both › Upcoming › Timetables |
 | `GET /unions/` (members: active only) · `POST /unions/` · `GET`/`PATCH /unions/<id>/` (admins) | `CooperativeUnion[]` · `CooperativeUnion` | Both › Cooperative Unions |
 | `GET /statistics/union-sales/` (calculated from sold auctions) | `UnionSales[]` | Both › Quantity Sold |

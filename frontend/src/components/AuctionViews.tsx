@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Auction, AuctionStatus, UnionSales } from '../api/types'
 import { cataloguePreview } from '../lib/auctionFiles'
 import FilePreviewModal from './FilePreviewModal'
-import { AUCTION_STATUS_LABELS, formatDateLong, formatDateShort, formatNumber, formatPricePerKg, formatTonnes, formatWeekday, todayISO } from '../lib/format'
+import { AUCTION_STATUS_LABELS, formatCompact, formatDateLong, formatDateShort, formatNumber, formatPricePerKg, formatTonnes, formatWeekday, todayISO } from '../lib/format'
 
 // The auction screens, shared by the member and admin dashboards. Admin sections pass `renderAction`
 // for their own buttons.
@@ -27,7 +27,10 @@ function Empty({ children }: { children: React.ReactNode }) {
 type RenderAction = (auction: Auction) => React.ReactNode
 
 export function UpcomingAuctionsTable({ items, renderAction }: { items: Auction[]; renderAction?: RenderAction }) {
-  if (items.length === 0) return <Empty>No auctions are scheduled yet.</Empty>
+  if (items.length === 0) {
+    // Admin lists pass their row buttons; members just see that nothing is scheduled.
+    return <Empty>{renderAction ? 'No auctions are scheduled yet. Add one, or import the union’s timetable from Excel.' : 'No auctions are scheduled yet.'}</Empty>
+  }
   return (
     <div className="overflow-x-auto">
       <table className="w-full stack-table" style={{ borderCollapse: 'collapse' }}>
@@ -113,6 +116,54 @@ export function OngoingAuctionCards({ items, renderAction }: { items: Auction[];
   )
 }
 
+const HISTORY_FILTERS: ('ALL' | Exclude<AuctionStatus, 'SCHEDULED'>)[] = ['ALL', 'SOLD', 'UNSOLD', 'CANCELLED']
+
+/** Auction History with a search (union, ID, venue, date) and All / Sold / Unsold / Cancelled. */
+export function AuctionHistory({ items, renderAction }: { items: Auction[]; renderAction?: RenderAction }) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<(typeof HISTORY_FILTERS)[number]>('ALL')
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  const found = items.filter(auction => {
+    const text = [auction.displayId, auction.reference, auction.unionName, auction.venue, formatDateLong(auction.date)].join(' ').toLowerCase()
+    return words.every(word => text.includes(word))
+  })
+  const shown = filter === 'ALL' ? found : found.filter(auction => auction.status === filter)
+  if (items.length === 0) return <AuctionHistoryTable items={items} />
+
+  return (
+    <>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <div className="chip-row flex flex-wrap gap-2" role="group" aria-label="Filter auctions">
+          {HISTORY_FILTERS.map(key => {
+            const active = filter === key
+            return (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                aria-pressed={active}
+                className="px-3 py-1.5 rounded-full text-xs font-semibold"
+                style={{ backgroundColor: active ? '#1B3D2B' : 'white', color: active ? 'white' : '#3D3830', border: `1px solid ${active ? '#1B3D2B' : '#E0D8CE'}` }}
+              >
+                {key === 'ALL' ? 'All' : AUCTION_STATUS_LABELS[key]} ({key === 'ALL' ? found.length : found.filter(auction => auction.status === key).length})
+              </button>
+            )
+          })}
+        </div>
+        <input
+          type="search"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search union, ID, venue, date…"
+          aria-label="Search auctions"
+          className="w-full md:w-56 shrink-0 px-3 py-2 rounded border text-sm"
+          style={{ borderColor: '#E0D8CE', color: '#1A1714' }}
+        />
+      </div>
+      {shown.length === 0 ? <Empty>No auctions match.</Empty> : <AuctionHistoryTable items={shown} renderAction={renderAction} />}
+    </>
+  )
+}
+
 export function AuctionHistoryTable({ items, renderAction }: { items: Auction[]; renderAction?: RenderAction }) {
   if (items.length === 0) return <Empty>No auction results yet.</Empty>
   return (
@@ -152,6 +203,51 @@ export function AuctionHistoryTable({ items, renderAction }: { items: Auction[];
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** Quantity Sold with a search (union, date) and the total of what is shown: tonnes, value, average price. */
+export function QuantitySold({ items }: { items: UnionSales[] }) {
+  const [search, setSearch] = useState('')
+  if (items.length === 0) return <QuantitySoldTable items={items} />
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  const shown = items.filter(item => {
+    const text = `${item.unionName} ${formatDateLong(item.saleDate)} ${formatDateShort(item.saleDate)}`.toLowerCase()
+    return words.every(word => text.includes(word))
+  })
+  const tonnesSold = shown.reduce((sum, item) => sum + item.soldTonnes, 0)
+  const value = shown.reduce((sum, item) => sum + item.totalValueTzs, 0)
+  // Weighted by tonnes: TZS per kg over everything shown.
+  const average = tonnesSold > 0 ? Math.round(value / (tonnesSold * 1000)) : null
+
+  return (
+    <>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <p role="status" className="text-sm" style={{ color: '#3D3830' }}>
+          {shown.length === 0 ? (
+            'No sales match.'
+          ) : (
+            <>
+              <span style={{ color: '#746C64' }}>{search.trim() ? `${shown.length} matching ${shown.length === 1 ? 'sale' : 'sales'}: ` : `All ${shown.length} sales: `}</span>
+              <span className="font-semibold" style={{ color: '#1B3D2B' }}>{formatTonnes(Math.round(tonnesSold * 100) / 100)} sold</span>
+              {' · '}
+              <span className="font-semibold" style={{ color: '#C49228' }}>TZS {formatCompact(value)}</span>
+              {average !== null && <> · average {formatPricePerKg(average)}</>}
+            </>
+          )}
+        </p>
+        <input
+          type="search"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search union or date…"
+          aria-label="Search sales"
+          className="w-full md:w-56 shrink-0 px-3 py-2 rounded border text-sm"
+          style={{ borderColor: '#E0D8CE', color: '#1A1714' }}
+        />
+      </div>
+      {shown.length > 0 && <QuantitySoldTable items={shown} />}
+    </>
   )
 }
 
