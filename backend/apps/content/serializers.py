@@ -14,6 +14,7 @@ from .models import (
     NewsPost,
     ReplyTemplate,
     SiteSettings,
+    TeamMember,
 )
 
 
@@ -310,6 +311,10 @@ class ReplyTemplateSerializer(serializers.ModelSerializer):
 class SiteSettingsSerializer(serializers.ModelSerializer):
     """Frontend `SiteSettings`: TCTA's name and contact details. Public read, admin edit."""
 
+    # Printed under the certificates' signature lines: whoever on the Team page signs as each.
+    chairperson_name = serializers.SerializerMethodField()
+    secretary_name = serializers.SerializerMethodField()
+
     class Meta:
         model = SiteSettings
         fields = [
@@ -321,6 +326,12 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             "chairperson_name",
             "secretary_name",
         ]
+
+    def get_chairperson_name(self, _settings) -> str:
+        return TeamMember.signer(TeamMember.Signs.CHAIRPERSON)
+
+    def get_secretary_name(self, _settings) -> str:
+        return TeamMember.signer(TeamMember.Signs.SECRETARY)
 
     def validate_organization_name(self, value: str) -> str:
         if not value.strip():
@@ -380,3 +391,56 @@ class CatalogueProductSerializer(serializers.ModelSerializer):
         if value < 1:
             raise serializers.ValidationError("Enter the price in TZS per kg.")
         return value
+
+
+class TeamMemberSerializer(serializers.ModelSerializer):
+    """Frontend `TeamMember`: one person on the Team page; the photo is served through the API."""
+
+    photo_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TeamMember
+        fields = ["id", "name", "role", "group", "bio", "order", "is_visible", "signs_as", "photo_url"]
+
+    def get_photo_url(self, member: TeamMember) -> str | None:
+        return f"/api/team/{member.pk}/photo/?v={int(member.updated_at.timestamp())}" if member.photo else None
+
+
+class TeamMemberWriteSerializer(TeamMemberSerializer):
+    """What admins send (multipart when adding a photo); `remove_photo` clears it."""
+
+    photo = serializers.FileField(write_only=True, required=False)
+    remove_photo = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    class Meta(TeamMemberSerializer.Meta):
+        fields = [*TeamMemberSerializer.Meta.fields, "photo", "remove_photo"]
+        # `save` moves a signature title from whoever had it, so the one-signer rule is never hit here.
+        validators = []
+        extra_kwargs = {"signs_as": {"validators": []}}
+
+    def validate_photo(self, upload):
+        if problem := file_problem(upload, images_only=True):
+            raise serializers.ValidationError(problem)
+        return upload
+
+    def validate_role(self, value: str) -> str:
+        if not value.strip():
+            raise serializers.ValidationError("Give the role, e.g. Chairperson.")
+        return value.strip()
+
+    def validate_name(self, value: str) -> str:
+        return value.strip()
+
+    def save(self, **kwargs):
+        remove_photo = self.validated_data.pop("remove_photo", False)
+        signs_as = self.validated_data.get("signs_as")
+        # Only one person signs as each title: choosing someone moves it from whoever had it.
+        if signs_as:
+            TeamMember.objects.filter(signs_as=signs_as).exclude(pk=getattr(self.instance, "pk", None)).update(
+                signs_as=""
+            )
+        member = super().save(**kwargs)
+        if remove_photo and member.photo and "photo" not in self.validated_data:
+            member.photo.delete(save=False)
+            member.save(update_fields=["photo", "updated_at"])
+        return member

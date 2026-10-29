@@ -1,4 +1,5 @@
 import type { EmailStatus, MembersGroup, SiteSettings } from '../api/types'
+import { mockSigner } from './team'
 
 // What the website shows today; the backend starts with the same values.
 let demoSiteSettings: SiteSettings = {
@@ -12,12 +13,12 @@ let demoSiteSettings: SiteSettings = {
 }
 
 export function mockSiteSettings(): SiteSettings {
-  return demoSiteSettings
+  return { ...demoSiteSettings, chairpersonName: mockSigner('CHAIRPERSON'), secretaryName: mockSigner('SECRETARY') }
 }
 
 export function mockUpdateSiteSettings(changes: Partial<SiteSettings>): SiteSettings {
   demoSiteSettings = { ...demoSiteSettings, ...changes }
-  return demoSiteSettings
+  return mockSiteSettings()
 }
 
 let demoMembersGroup: MembersGroup = { membersGroupLink: 'https://chat.whatsapp.com/TCTADemoMembersGroup' }

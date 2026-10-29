@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FaBook, FaBoxes, FaBuilding, FaCamera, FaChartLine, FaClipboard, FaCog, FaEnvelope, FaFileAlt, FaGavel, FaNewspaper, FaUsers } from 'react-icons/fa'
+import { FaBook, FaBoxes, FaBuilding, FaCamera, FaChartLine, FaClipboard, FaCog, FaEnvelope, FaFileAlt, FaGavel, FaNewspaper, FaUserTie, FaUsers } from 'react-icons/fa'
 import type { AdminSection } from './types'
 
 export const NAV_ITEMS: { key: AdminSection; label: string; icon: ReactNode }[] = [
@@ -16,6 +16,7 @@ export const NAV_ITEMS: { key: AdminSection; label: string; icon: ReactNode }[] 
   { key: 'bulletins', label: 'Marketing Bulletins', icon: <FaNewspaper /> },
   { key: 'exhibitions', label: 'Exhibitions', icon: <FaCamera /> },
   { key: 'announcements', label: 'Announcements', icon: <FaNewspaper /> },
+  { key: 'team', label: 'Team Page', icon: <FaUserTie /> },
   { key: 'reports', label: 'Reports', icon: <FaClipboard /> },
   { key: 'users', label: 'User Management', icon: <FaUsers /> },
   { key: 'settings', label: 'Settings', icon: <FaCog /> },

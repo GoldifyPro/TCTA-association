@@ -23,6 +23,7 @@ urlpatterns = [
     path("api/site/", include("apps.content.site_urls")),
     path("api/catalogue/", include("apps.content.catalogue_urls")),
     path("api/certificates/", include("apps.certificates.urls")),
+    path("api/team/", include("apps.content.team_urls")),
 ]
 
 if settings.DEBUG:

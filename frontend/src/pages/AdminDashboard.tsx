@@ -20,6 +20,7 @@ import UpcomingAuctionsSection from './admin-dashboard/sections/UpcomingAuctions
 import AuctionHistorySection from './admin-dashboard/sections/AuctionHistorySection'
 import BulletinsSection from './admin-dashboard/sections/BulletinsSection'
 import ExhibitionsSection from './admin-dashboard/sections/ExhibitionsSection'
+import TeamSection from './admin-dashboard/sections/TeamSection'
 import ClaimsSection from './admin-dashboard/sections/ClaimsSection'
 import VerificationSection from './admin-dashboard/sections/VerificationSection'
 import CatalogueSection from './admin-dashboard/sections/CatalogueSection'
@@ -127,6 +128,7 @@ export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) 
               {section === 'auction-history' && <AuctionHistorySection />}
               {section === 'bulletins' && <BulletinsSection />}
               {section === 'exhibitions' && <ExhibitionsSection />}
+              {section === 'team' && <TeamSection />}
               {section === 'messages' && (
                 <ResourceStatus state={messagesState} onRetry={messagesState.reload}>
                   {items => <MessagesSection messages={items} onChanged={messagesState.refresh} />}

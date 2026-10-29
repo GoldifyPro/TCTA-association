@@ -204,8 +204,6 @@ class SiteSettings(models.Model):
         help_text="The website's WhatsApp button, with the country code. Blank hides the button.",
     )
     address = models.TextField(blank=True, default="P.O. Box 738\nMtwara, Tanzania", help_text="One line per line.")
-    chairperson_name = models.CharField(max_length=100, blank=True, help_text="Printed under the signature line.")
-    secretary_name = models.CharField(max_length=100, blank=True, help_text="Printed under the signature line.")
     members_group_link = models.URLField(
         blank=True,
         help_text="Invite link of the members' WhatsApp group, shown only to paid-up members. Blank hides it.",
@@ -251,3 +249,45 @@ class CatalogueProduct(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.grade})" if self.grade else self.name
+
+
+class TeamMember(models.Model):
+    """A person (or a role still to be filled) on the public Team page, kept by admins. One of them can be the
+    one whose name certificates print as Chairperson or Secretary."""
+
+    class Group(models.TextChoices):
+        LEADERSHIP = "LEADERSHIP", "Leadership Council"
+        SECRETARIAT = "SECRETARIAT", "Secretariat"
+
+    class Signs(models.TextChoices):
+        CHAIRPERSON = "CHAIRPERSON", "Chairperson"
+        SECRETARY = "SECRETARY", "Secretary"
+
+    name = models.CharField(max_length=120, blank=True, help_text="Blank while the post is vacant.")
+    role = models.CharField(max_length=120, help_text="e.g. Chairperson, Finance & Accounts.")
+    group = models.CharField(max_length=20, choices=Group.choices, default=Group.LEADERSHIP)
+    bio = models.TextField(blank=True)
+    photo = models.ImageField(storage=private_storage, upload_to="team/", blank=True)
+    order = models.PositiveIntegerField(default=0, help_text="Smaller numbers come first.")
+    is_visible = models.BooleanField(default=True)
+    signs_as = models.CharField(
+        max_length=20, choices=Signs.choices, blank=True, help_text="Whose name certificates print at this signature."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["group", "order", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["signs_as"], condition=~models.Q(signs_as=""), name="one_signer_per_title")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.role}: {self.name or '(vacant)'}"
+
+    @classmethod
+    def signer(cls, title: str) -> str:
+        """The name certificates print for this signature ('' prints the title alone)."""
+        return cls.objects.filter(signs_as=title).values_list("name", flat=True).first() or ""

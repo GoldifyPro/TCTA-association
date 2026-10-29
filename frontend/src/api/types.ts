@@ -220,7 +220,7 @@ export interface SiteSettings {
   whatsapp: string
   /** One line per line, e.g. "P.O. Box 738\nMtwara, Tanzania". */
   address: string
-  /** Printed under the signature lines of certificates ('' leaves just the title). */
+  /** Printed under the certificates' signature lines: whoever on the Team page signs as each ('' = title only). */
   chairpersonName: string
   secretaryName: string
 }
@@ -229,6 +229,29 @@ export interface SiteSettings {
  * How the system sends email (`GET /api/site/email/`, admins). Read only: the mail server is set
  * in the server's settings. `LOG`: no mail server, emails are only written to the server log.
  */
+// ── Team page ────────────────────────────────────────────
+
+export type TeamGroup = 'LEADERSHIP' | 'SECRETARIAT'
+/** Whose name certificates print at that signature line ('' = neither). */
+export type SignsAs = '' | 'CHAIRPERSON' | 'SECRETARY'
+
+/** Someone on the public Team page (`GET /api/team/`; admins: `/api/team/manage/`). */
+export interface TeamMember {
+  id: number
+  /** '' while the post is vacant. */
+  name: string
+  role: string
+  group: TeamGroup
+  bio: string
+  /** Smaller numbers come first within the group. */
+  order: number
+  isVisible: boolean
+  signsAs: SignsAs
+  photoUrl: string | null
+}
+
+export type TeamMemberChanges = Omit<TeamMember, 'id' | 'photoUrl'>
+
 // ── Certificates ─────────────────────────────────────────
 
 export type CertificateKind = 'MEMBERSHIP' | 'CLEARANCE'
