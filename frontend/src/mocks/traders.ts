@@ -1,5 +1,6 @@
 import { ApiError } from '../api/client'
-import type { MemberDetail, MemberDocument, MemberProfile, MemberChanges, OfficePayment, Trader } from '../api/types'
+import type { Certificate, MemberDetail, MemberDocument, MemberProfile, MemberChanges, OfficePayment, Trader } from '../api/types'
+import { formatDateLong, todayISO } from '../lib/format'
 import { addDays, demoRenewalReceipt, membershipStateOf, officeReceipt, renewedUntil } from './renewals'
 
 export const CURRENT_MEMBER_ID = 'TCTA-MEM-2026-00025'
@@ -74,7 +75,20 @@ export function mockMemberDetail(memberId: string): MemberDetail {
     history: [],
     membershipState: trader.membershipState,
     renewalReceipts: memberId === RENEWAL_WAITING ? [demoRenewalReceipt(1, '2026-10-02', '2026-10-03T11:20:00+03:00')] : [],
+    certificates: trader.status === 'ACTIVE' ? demoCertificates(trader) : [],
   }
+}
+
+/** The two certificates an active sample member has (numbers follow the member number). */
+function demoCertificates(trader: Trader): Certificate[] {
+  const serial = Number(trader.memberId.slice(-5))
+  const common = { businessName: trader.businessName, memberId: trader.memberId, memberSince: trader.joinDate, issuedOn: trader.joinDate, validUntil: trader.validUntil }
+  const valid = trader.membershipState !== 'LAPSED' && trader.validUntil >= todayISO()
+  const invalidReason = valid ? '' : `This clearance expired on ${formatDateLong(trader.validUntil)}.`
+  return [
+    { ...common, number: `TCTA-CERT-2026-${String(serial * 2).padStart(5, '0')}`, kind: 'CLEARANCE', valid, invalidReason },
+    { ...common, number: `TCTA-CERT-2026-${String(serial * 2 - 1).padStart(5, '0')}`, kind: 'MEMBERSHIP', valid: true, invalidReason: '' },
+  ]
 }
 
 /** Confirming adds a year (see `renewedUntil`) and records it in the history; rejecting needs a reason. */

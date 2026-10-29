@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import User
+from apps.certificates.serializers import CertificateSerializer
 from apps.content.models import SiteSettings
 from apps.payments.serializers import AdminRenewalReceiptSerializer
 
@@ -97,6 +98,7 @@ class MemberDetailSerializer(serializers.ModelSerializer):
     history = MemberEventSerializer(source="events", many=True, read_only=True)
     membership_state = serializers.CharField(read_only=True)
     renewal_receipts = serializers.SerializerMethodField()
+    certificates = serializers.SerializerMethodField()
     # Blocking or suspending: the reason is emailed to the member; the note stays with TCTA.
     status_reason = serializers.CharField(write_only=True, required=False, allow_blank=True)
     status_note = serializers.CharField(write_only=True, required=False, allow_blank=True)
@@ -122,6 +124,7 @@ class MemberDetailSerializer(serializers.ModelSerializer):
             "history",
             "membership_state",
             "renewal_receipts",
+            "certificates",
             "status_reason",
             "status_note",
         ]
@@ -130,6 +133,9 @@ class MemberDetailSerializer(serializers.ModelSerializer):
     def get_renewal_receipts(self, trader: Trader) -> list:
         receipts = trader.renewal_receipts.select_related("reviewed_by__trader_profile", "payment")
         return AdminRenewalReceiptSerializer(receipts.order_by("-submitted_at", "-id"), many=True).data
+
+    def get_certificates(self, trader: Trader) -> list:
+        return CertificateSerializer(trader.certificates.select_related("trader"), many=True).data
 
     def get_claims(self, trader: Trader) -> dict:
         claims = trader.claims.all()

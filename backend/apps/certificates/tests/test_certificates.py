@@ -114,3 +114,13 @@ def test_my_certificates_is_for_members(api_client):
     assert api_client.get(MINE).status_code == 401
     api_client.force_authenticate(AdminFactory())
     assert api_client.get(MINE).status_code == 403
+
+
+def test_admins_see_a_members_certificates_with_their_validity(api_client):
+    trader = TraderFactory()
+    api_client.force_authenticate(AdminFactory())
+
+    body = api_client.get(f"/api/traders/{trader.member_id}/").json()
+
+    assert sorted(c["kind"] for c in body["certificates"]) == ["CLEARANCE", "MEMBERSHIP"]
+    assert all(c["valid"] for c in body["certificates"])

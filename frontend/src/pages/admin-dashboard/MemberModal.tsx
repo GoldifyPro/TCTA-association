@@ -3,10 +3,12 @@ import { ApiError } from '../../api/client'
 import { openApplicationFile } from '../../api/applications'
 import { recordRenewal, reviewRenewal } from '../../api/renewals'
 import { getMember, resetMemberPassword, updateMember } from '../../api/traders'
-import type { MemberDetail, MemberHistoryEntry, MemberChanges, OfficePayment, ReceiptMethod, TraderStatus } from '../../api/types'
+import type { Certificate, MemberDetail, MemberHistoryEntry, MemberChanges, OfficePayment, ReceiptMethod, TraderStatus } from '../../api/types'
 import { ACCEPTED_FILES } from '../../lib/files'
 import { formatDateShort, formatDateTime, MEMBER_STATUS_LABELS, RECEIPT_METHOD_LABELS, sameDayNextYear, todayISO } from '../../lib/format'
 import Modal from '../../components/Modal'
+import CertificateModal from '../../components/CertificateModal'
+import { CERTIFICATE_KIND_LABELS } from '../../lib/certificates'
 import Field from '../../components/Field'
 import { fieldClass, fieldStyle } from '../../lib/form'
 import ReceiptRow from './ReceiptRow'
@@ -121,6 +123,8 @@ export default function MemberModal({
   const [recording, setRecording] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  // A certificate shown in place of this window (Close comes back to it).
+  const [showCertificate, setShowCertificate] = useState<Certificate | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -209,6 +213,8 @@ export default function MemberModal({
       // Clipboard unavailable (e.g. not HTTPS): the password is still on screen to copy by hand.
     }
   }
+
+  if (showCertificate) return <CertificateModal certificate={showCertificate} onClose={() => setShowCertificate(null)} />
 
   if (member && showHistory) {
     return (
@@ -332,6 +338,40 @@ export default function MemberModal({
               Joined {formatDateShort(member.joinDate)}
               {member.approvalDate && <> · Approved {formatDateShort(member.approvalDate)}</>}
             </span>
+          </div>
+
+          <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Certificates</h3>
+          <div className="mb-6">
+            {member.certificates.length === 0 ? (
+              <p className="text-xs" style={labelStyle}>None yet: certificates are issued once the membership is active.</p>
+            ) : (
+              <ul aria-label="Certificates" className="space-y-2">
+                {member.certificates.map(certificate => (
+                  <li key={certificate.number} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2.5 text-sm" style={{ border: '1px solid #E0D8CE' }}>
+                    <span className="font-semibold" style={{ color: '#1B3D2B' }}>{CERTIFICATE_KIND_LABELS[certificate.kind]}</span>
+                    <span className="text-xs" style={labelStyle}>
+                      {certificate.number} · Issued {formatDateShort(certificate.issuedOn)}
+                      {certificate.kind === 'CLEARANCE' && <> · Until {formatDateShort(certificate.validUntil)}</>}
+                    </span>
+                    <span
+                      className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                      title={certificate.invalidReason || undefined}
+                      style={certificate.valid ? { backgroundColor: '#C9E5D4', color: '#1B3D2B' } : { backgroundColor: '#FEE2E2', color: '#991B1B' }}
+                    >
+                      {certificate.valid ? 'Valid' : 'Not valid'}
+                    </span>
+                    <button
+                      onClick={() => setShowCertificate(certificate)}
+                      aria-label={`View ${CERTIFICATE_KIND_LABELS[certificate.kind]} ${certificate.number}`}
+                      className="ml-auto text-xs px-3 py-1 rounded font-semibold"
+                      style={{ border: '1px solid #E0D8CE', color: '#1B3D2B' }}
+                    >
+                      View
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <h3 className="text-sm font-bold mb-3" style={{ color: '#1B3D2B', fontFamily: 'Lora, Georgia, serif' }}>Annual Fee</h3>

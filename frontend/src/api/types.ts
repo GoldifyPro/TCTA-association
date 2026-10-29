@@ -74,6 +74,8 @@ export interface MemberDetail {
   membershipState: MembershipState
   /** Annual fee receipts, newest first. */
   renewalReceipts: AdminRenewalReceipt[]
+  /** Issued certificates, newest first, with whether each is valid today. */
+  certificates: Certificate[]
 }
 
 export interface MemberHistoryEntry {

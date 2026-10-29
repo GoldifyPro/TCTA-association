@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 from apps.accounts.permissions import IsAdminRole, IsMember
+from apps.certificates.issue import ensure_certificates
 from apps.payments import renewals
 from apps.payments.models import Receipt
 from apps.payments.serializers import NewRenewalReceiptSerializer
@@ -49,6 +50,11 @@ class MemberDetailView(generics.RetrieveUpdateAPIView):
     queryset = Trader.objects.select_related("user").prefetch_related("events__author__trader_profile")
     lookup_field = "member_id"
     http_method_names = ["get", "patch", "options"]
+
+    def get_object(self) -> Trader:
+        trader = super().get_object()
+        ensure_certificates(trader)  # so the admin sees what the member has, even before they looked
+        return trader
 
 
 def _member_detail(request, member_id: str, code: int = status.HTTP_200_OK) -> Response:

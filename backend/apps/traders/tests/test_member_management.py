@@ -84,8 +84,9 @@ class TestMemberDetail:
 
 class TestBlocking:
     def test_blocking_needs_a_reason_which_is_emailed_and_kept_with_the_note(
-        self, api_client, admin, trader, django_capture_on_commit_callbacks
+        self, api_client, admin, trader, settings, django_capture_on_commit_callbacks
     ):
+        settings.TCTA_NOTIFY_EMAILS = ["info@tcta.co.tz"]  # TCTA's copy; not set in CI
         refused = api_client.patch(url(trader), {"status": "BLOCKED", "status_reason": "  "})
         assert refused.json() == {"status_reason": ["Give the reason for blocking this member; it is emailed to them."]}
 

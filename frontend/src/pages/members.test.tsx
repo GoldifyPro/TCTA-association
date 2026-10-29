@@ -16,7 +16,14 @@ function openMember(businessName: string) {
   click(/^Members$/)
   const row = screen.getByText(businessName).closest('tr') as HTMLElement
   fireEvent.click(within(row).getByRole('button', { name: 'View' }))
-  return screen.findByRole('dialog')
+  return openedMember()
+}
+
+/** The member window once its details have loaded (slow when every test file runs at once). */
+async function openedMember() {
+  const dialog = await screen.findByRole('dialog')
+  await within(dialog).findByLabelText('Status', {}, { timeout: 5000 })
+  return dialog
 }
 
 describe('admin member management', () => {
@@ -74,6 +81,19 @@ describe('admin member management', () => {
     const expired = screen.getByText('Southern Region Producers').closest('tr') as HTMLElement
     expect(within(expired).getByText('Expired')).toBeInTheDocument()
     expect(screen.getAllByText('Expired')).toHaveLength(1)
+  })
+
+  it('lists the member’s certificates and opens one', async () => {
+    const dialog = await openMember('Global Traders Ltd')
+    const list = within(dialog).getByRole('list', { name: 'Certificates' })
+    expect(within(list).getByText('Certificate of Membership')).toBeInTheDocument()
+    expect(within(list).getByText('Certificate of Clearance')).toBeInTheDocument()
+
+    fireEvent.click(within(list).getAllByRole('button', { name: /^View Certificate of Membership/ })[0])
+    const certificate = screen.getByRole('dialog', { name: 'Certificate of Membership' })
+    expect(within(certificate).getByRole('img', { name: /Global Traders Ltd/ })).toBeInTheDocument()
+    fireEvent.click(within(certificate).getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('dialog', { name: /^Member / })).toBeInTheDocument()
   })
 
   it('adds a year to the membership by hand', async () => {
